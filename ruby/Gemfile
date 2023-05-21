@@ -4,4 +4,6 @@ source 'https://rubygems.org'
 
 gemspec name: 'mutant'
 
+gem 'rspectre', '~> 0.2'
+
 eval_gemfile 'Gemfile.shared'
