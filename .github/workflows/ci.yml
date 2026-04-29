@@ -104,6 +104,7 @@ jobs:
           - rspec integration misc
           - rspec integration rspec
           - rspec integration test-unit
+          - rspec integration tldr
           - rspec unit
           - rubocop
         include:

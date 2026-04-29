@@ -333,6 +333,11 @@ pub mod rspec {
                 /// Additional arguments
                 arguments: Vec<String>,
             },
+            /// Run tldr integration specs
+            Tldr {
+                /// Additional arguments
+                arguments: Vec<String>,
+            },
             /// Run rspec integration specs
             Rspec {
                 /// Additional arguments
@@ -738,6 +743,12 @@ impl Runtime {
                     Some(rspec::integration::Command::TestUnit { arguments }) => {
                         CommandConfig::ruby(bundle_exec_arguments(
                             &["rspec", "spec/integration", "-e", "test-unit"],
+                            &arguments,
+                        ))
+                    }
+                    Some(rspec::integration::Command::Tldr { arguments }) => {
+                        CommandConfig::ruby(bundle_exec_arguments(
+                            &["rspec", "spec/integration", "-e", "tldr"],
                             &arguments,
                         ))
                     }
