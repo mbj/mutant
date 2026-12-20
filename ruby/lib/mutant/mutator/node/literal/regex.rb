@@ -32,12 +32,18 @@ module Mutant
             string = Regexp.regexp_body(input) or return
 
             Regexp
-              .mutate(::Regexp::Parser.parse(string))
+              .mutate(::Regexp::Parser.parse(string, options: parser_options))
               .each(&method(:emit_regexp_body))
           end
 
+          # Of the regexp options only `x` changes how the source is read
+          def parser_options
+            ::Regexp::EXTENDED if options.children.include?(:x)
+          end
+
+          # The parser emits one `str` node per line of the regexp body
           def emit_regexp_body(expression)
-            emit_type(s(:str, expression.to_str), options)
+            emit_type(*expression.to_str.lines.map { |line| s(:str, line) }, options)
           end
         end # Regexp
       end # Literal

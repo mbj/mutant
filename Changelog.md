@@ -1,5 +1,11 @@
 # unreleased
 
+* Fix a crash on extended regexps with an unbalanced parenthesis in a
+  comment. Mutating `/a # :(\n/x` raised
+  `Regexp::Scanner::PrematureEndError`, because mutant ignored the `x`
+  option and read the comment as regexp syntax. Comments in extended
+  regexps are no longer mutated.
+
 * Fix `--start-subject` and `--ignore-subject` on an exact constant, such as
   `Foo::Bar`. The expression matched none of the methods on the constant, so
   `--start-subject Foo::Bar` selected no subjects, and an ignore of `Foo::Bar`
@@ -7,6 +13,10 @@
   constant. Both now match the methods on the constant, but none on constants
   nested in it. Check your `ignore` config for exact constants: they now apply.
   [#1163](https://github.com/mbj/mutant/issues/1163)
+
+* Mutate the body of regexps that span multiple lines. Mutant built these
+  mutations in a shape that unparser rejects, so `mutant util mutation`
+  crashed, and a run discarded them.
 
 * Mutate methods wrapped by a prepended module, such as those memoized with
   the `memosa` gem. Reflection returned the wrapper, whose source lives in

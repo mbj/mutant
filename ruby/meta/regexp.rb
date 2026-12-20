@@ -81,3 +81,43 @@ Mutant::Meta::Example.add :regexp do
   singleton_mutations
   regexp_mutations
 end
+
+# A comment in an extended regexp is not regexp syntax
+Mutant::Meta::Example.add :regexp do
+  source <<~'RUBY'
+    /
+      (?<c>.) # :(
+      \d      # \w
+    /x
+  RUBY
+
+  mutation 'nil'
+  mutation '//x'
+  mutation '/nomatch\A/x'
+  mutation "/\n  (?:.) # :(\n  \\d      # \\w\n/x"
+  mutation "/\n  (?<_c>.) # :(\n  \\d      # \\w\n/x"
+  mutation "/\n  (?<c>.) # :(\n  \\D      # \\w\n/x"
+end
+
+# Without the extended option `#` is a literal
+Mutant::Meta::Example.add :regexp do
+  source '/a # \d/'
+
+  singleton_mutations
+  regexp_mutations
+
+  mutation '/a # \D/'
+end
+
+# A regexp that spans multiple lines
+Mutant::Meta::Example.add :regexp do
+  source <<~'RUBY'
+    /a
+    \d/
+  RUBY
+
+  singleton_mutations
+  regexp_mutations
+
+  mutation "/a\n\\D/"
+end
