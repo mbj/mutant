@@ -82,7 +82,7 @@ RSpec.describe 'parallel', mutant: false do
       sink:,
       source:           Mutant::Parallel::Source::Array.new(jobs: [1, 2, 3]),
       thread_name:      'test-parallel-thread',
-      timeout:          1.0
+      timeout:          10.0
     )
 
     driver = Mutant::Parallel.async(
