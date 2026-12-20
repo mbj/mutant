@@ -1,5 +1,12 @@
 # unreleased
 
+* Fix `--since` with a customized `git diff`. Mutant parsed the output of
+  `git diff`, which follows the git configuration, so with an external diff tool
+  such as difftastic, or with `color.ui = always`, it found no changed lines and
+  selected no subjects. Mutant now uses `git diff-index`, which ignores
+  that configuration.
+  [#1387](https://github.com/mbj/mutant/issues/1387)
+
 * Mutate methods wrapped by a prepended module, such as those memoized with
   the `memosa` gem. Reflection returned the wrapper, whose source lives in
   the gem, so mutant found no subject and skipped the method without a

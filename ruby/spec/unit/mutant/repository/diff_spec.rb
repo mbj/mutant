@@ -93,7 +93,7 @@ RSpec.describe Mutant::Repository::Diff do
           {
             receiver:  world,
             selector:  :capture_command,
-            arguments: [%w[git diff --unified=0 to_rev -- /foo/bar.rb]],
+            arguments: [%w[git diff-index --unified=0 to_rev -- /foo/bar.rb]],
             reaction:  { return: mk_command_status_result(diff_stdout) }
           }
         ]
