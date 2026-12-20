@@ -48,8 +48,9 @@ bundle exec mutant environment subject list
 This command:
 - Loads the mutant environment
 - Resolves all subject expressions
-- Lists each matched subject with its full expression syntax
-- Does not generate or run any mutations
+- Lists each matched subject with its full expression syntax and its number of
+  mutations
+- Does not run any mutations
 
 **Use cases:**
 - Verify subject expressions are matching the intended code
@@ -60,10 +61,11 @@ This command:
 **Example output:**
 ```
 Subjects in environment: 42
-MyApp::UserService#create
-MyApp::UserService#update
-MyApp::UserService#delete
-MyApp::OrderProcessor#process
+Mutations in environment: 1187
+28 MyApp::UserService#create
+41 MyApp::UserService#update
+ 3 MyApp::UserService#delete
+96 MyApp::OrderProcessor#process
 ...
 ```
 
@@ -83,6 +85,37 @@ bundle exec mutant environment subject list MyApp::UserService#
 
 # See subjects changed since a git reference
 bundle exec mutant environment subject list --since main
+```
+
+**Counting mutations:**
+
+The count in front of each subject is how many mutations it has. Mutant
+generates them to count them, but does not run them. The count is a rough
+measure of a subject's complexity, so it can point at methods worth
+refactoring. It sorts with `sort -rn`, biggest subjects first:
+
+```sh
+# Mutation counts for the subjects changed since main
+bundle exec mutant environment subject list --since main
+
+# Mutation count for one subject
+bundle exec mutant environment subject list 'MyApp::UserService#create'
+```
+
+The counts follow the configured operators and ignore patterns, and leave out
+the neutral mutation, so they add up to the mutations a run would kill.
+
+**JSON output:**
+
+For scripts and agents, `--format json` prints the same information as one JSON
+object:
+
+```sh
+bundle exec mutant environment subject list --format json --since main
+```
+
+```json
+{"subjects":[{"expression":"MyApp::UserService#create","mutations":28},{"expression":"MyApp::UserService#delete","mutations":3}],"total_mutations":31}
 ```
 
 ### `mutant environment irb`

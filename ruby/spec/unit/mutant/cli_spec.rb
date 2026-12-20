@@ -17,6 +17,7 @@ RSpec.describe Mutant::CLI do
         kernel:,
         recorder: instance_double(Mutant::Segment::Recorder),
         stderr:,
+        json:     JSON,
         stdout:,
         timer:
       )
@@ -1135,7 +1136,12 @@ RSpec.describe Mutant::CLI do
           [
             :stdout,
             :puts,
-            'Object#send'
+            'Mutations in environment: 2'
+          ],
+          [
+            :stdout,
+            :puts,
+            '2 Object#send'
           ]
         ]
       end
@@ -1143,7 +1149,9 @@ RSpec.describe Mutant::CLI do
       include_examples 'CLI run'
     end
 
-    context 'environment subject list' do
+    context 'environment subject list', mutant_expression: %w[
+      Mutant::CLI::Command::Environment::Subject::List*
+    ] do
       include_context 'environment'
 
       let(:arguments) { %w[environment subject list] }
@@ -1173,12 +1181,166 @@ RSpec.describe Mutant::CLI do
             [
               :stdout,
               :puts,
-              'Object#send'
+              'Mutations in environment: 2'
+            ],
+            [
+              :stdout,
+              :puts,
+              '2 Object#send'
             ]
           ]
         end
 
         include_examples 'CLI run'
+      end
+    end
+
+    context 'environment subject list --help', mutant_expression: %w[
+      Mutant::CLI::Command::Environment::Subject::List*
+    ] do
+      message = <<~MESSAGE
+        usage: mutant environment subject list [options]
+
+        Summary: List subjects
+
+        mutant version: #{Mutant::VERSION}
+
+        Global Options:
+
+                --help                       Print help
+                --version                    Print mutants version
+                --profile                    Profile mutant execution
+                --zombie                     Run mutant zombified
+
+
+        Environment:
+            -I, --include DIRECTORY          Add DIRECTORY to $LOAD_PATH
+            -r, --require NAME               Require file with NAME
+                --env KEY=VALUE              Set environment variable
+
+
+        Runner:
+                --fail-fast                  Fail fast
+            -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
+            -t, --mutation-timeout NUMBER    Per mutation analysis timeout
+
+
+        Integration:
+                --use INTEGRATION            deprecated alias for --integration
+                --integration NAME           Use test integration with NAME
+                --integration-argument ARGUMENT
+                                             Pass ARGUMENT to integration
+
+
+        Matcher:
+                --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
+                --start-subject EXPRESSION   Start mutation testing at a specific subject
+                --since REVISION             Only select subjects touched since REVISION
+
+
+        Selection:
+                --selection STRATEGY         Select tests via STRATEGY: auto|expression|context_map
+                --selection-path PATH        Read the coverage report from PATH
+
+
+        Reporting:
+                --print-warnings             Print warnings
+
+
+        Usage:
+                --usage USAGE_TYPE           License usage: opensource|commercial
+
+
+        List:
+                --format FORMAT              Output format: text|json
+      MESSAGE
+
+      let(:arguments)       { %w[environment subject list --help] }
+      let(:expected_events) { [[:stdout, :puts, message]]          }
+      let(:expected_exit)   { true                                 }
+
+      include_examples 'CLI run'
+    end
+
+    context 'environment subject list with several subjects', mutant_expression: %w[
+      Mutant::CLI::Command::Environment::Subject::List*
+    ] do
+      include_context 'environment'
+
+      let(:subjects) { [subject_a, subject_b, subject_a] }
+
+      let(:subject_b) do
+        Mutant::Subject::Method::Instance.new(
+          config:     Mutant::Subject::Config::DEFAULT,
+          context:    Mutant::Context.new(constant_scope:, scope:, source_path: 'subject.rb'),
+          node:       s(:def, :foo, s(:args), s(:send, s(:int, 1), :+, s(:int, 2))),
+          visibility: :public
+        )
+      end
+
+      let(:expected_exit) { true }
+
+      let(:bootstrap_events) do
+        [
+          %i[
+            record
+            config
+          ],
+          [
+            :load_config,
+            { cli_config: expected_cli_config, world: }
+          ],
+          [
+            :bootstrap,
+            Mutant::Env.empty(world, bootstrap_config)
+          ]
+        ]
+      end
+
+      text_output = [
+        'Subjects in environment: 3',
+        'Mutations in environment: 20',
+        ' 2 Object#send',
+        '16 Object#foo',
+        ' 2 Object#send'
+      ]
+
+      json_output = JSON.generate(
+        'subjects'        => [
+          { 'expression' => 'Object#send', 'mutations' => 2  },
+          { 'expression' => 'Object#foo',  'mutations' => 16 },
+          { 'expression' => 'Object#send', 'mutations' => 2  }
+        ],
+        'total_mutations' => 20
+      )
+
+      {
+        %w[]              => text_output,
+        %w[--format text] => text_output,
+        %w[--format json] => [json_output],
+        %w[--format j]    => [json_output]
+      }.each do |format_arguments, output|
+        context "with #{format_arguments.inspect}" do
+          let(:arguments) { ['environment', 'subject', 'list', *format_arguments] }
+
+          let(:expected_events) do
+            [
+              *bootstrap_events,
+              *output.map { |line| [:stdout, :puts, line] }
+            ]
+          end
+
+          include_examples 'CLI run'
+        end
+      end
+
+      context 'with an unknown format' do
+        let(:arguments) { %w[environment subject list --format yaml] }
+
+        it 'returns expected error' do
+          expect(apply.from_left.lines.first)
+            .to eql("mutant environment subject list: invalid argument: --format yaml\n")
+        end
       end
     end
 
