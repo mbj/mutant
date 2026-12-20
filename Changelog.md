@@ -1,5 +1,13 @@
 # unreleased
 
+* Fix a crash on classes whose `name` looks like a method expression but does
+  not parse. Faker overrides `name` to return random values, so loading it
+  could stop mutant with a `Parser::SyntaxError`, depending on the value.
+  Mutant now skips such a class, like any other without a usable name. RSpec
+  descriptions with such text, such as `describe "foo.'bar"`, no longer crash
+  either.
+  [#1690](https://github.com/mbj/mutant/issues/1690)
+
 * Mutate methods wrapped by a prepended module, such as those memoized with
   the `memosa` gem. Reflection returned the wrapper, whose source lives in
   the gem, so mutant found no subject and skipped the method without a
