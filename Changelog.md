@@ -1,5 +1,15 @@
 # unreleased
 
+* Fix a crash on extended regexps with an unbalanced parenthesis in a
+  comment. Mutating `/a # :(\n/x` raised
+  `Regexp::Scanner::PrematureEndError`, because mutant ignored the `x`
+  option and read the comment as regexp syntax. Comments in extended
+  regexps are no longer mutated.
+
+* Mutate the body of regexps that span multiple lines. Mutant built these
+  mutations in a shape that unparser rejects, so `mutant util mutation`
+  crashed, and a run discarded them.
+
 * Fix `--since` with a customized `git diff`. Mutant parsed the output of
   `git diff`, which follows the git configuration, so with an external diff tool
   such as difftastic, or with `color.ui = always`, it found no changed lines and
