@@ -38,32 +38,13 @@ module Mutant
     # @param [Env] env
     #
     # @return [Either<String, Env>]
-    #
-    # rubocop:disable Metrics/MethodLength
     def self.call(env)
       env.record(:bootstrap) do
-        env = load_hooks(env)
-          .tap(&method(:infect))
-          .with(matchable_scopes: matchable_scopes(env))
-
-        matched_subjects = env.record(:subject_match) do
-          Matcher.expand(env:).call(env)
-        end
-
-        selected_subjects = subject_select(env, matched_subjects)
-
-        mutations = env.record(:mutation_generate) do
-          selected_subjects.flat_map(&:mutations)
-        end
-
-        setup_integration(
-          env:,
-          mutations:,
-          selected_subjects:
-        )
+        Mutant
+          .traverse(:verify.to_proc, env.config.matcher.diffs)
+          .bind { setup_env(env) }
       end
     end
-    # rubocop:enable Metrics/MethodLength
 
     # Run test only bootstrap
     #
@@ -82,6 +63,29 @@ module Mutant
     end
 
     # rubocop:disable Metrics/MethodLength
+    def self.setup_env(env)
+      env = load_hooks(env)
+        .tap(&method(:infect))
+        .with(matchable_scopes: matchable_scopes(env))
+
+      matched_subjects = env.record(:subject_match) do
+        Matcher.expand(env:).call(env)
+      end
+
+      selected_subjects = subject_select(env, matched_subjects)
+
+      mutations = env.record(:mutation_generate) do
+        selected_subjects.flat_map(&:mutations)
+      end
+
+      setup_integration(
+        env:,
+        mutations:,
+        selected_subjects:
+      )
+    end
+    private_class_method :setup_env
+
     def self.setup_integration(env:, mutations:, selected_subjects:)
       env.record(__method__) do
         hooks = env.hooks

@@ -40,6 +40,12 @@
   the wrapper keeps running around each mutation.
   [#1682](https://github.com/mbj/mutant/issues/1682)
 
+* Report git failures on `--since` as an error message. Running with `--since`
+  outside of a git repository, or with a revision git does not know, crashed
+  with a backtrace that did not include the reason. Mutant now prints the
+  message from git, and does so before it loads the application.
+  [#1083](https://github.com/mbj/mutant/issues/1083)
+
 # v0.17.1 2026-10-21
 
 * Mutate methods exposed via `module_function` where callers use them.
