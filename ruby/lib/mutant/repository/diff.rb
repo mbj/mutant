@@ -8,9 +8,16 @@ module Mutant
 
       FORMAT = /\A:\d{6} \d{6} [a-f\d]{40} [a-f\d]{40} [ACDMRTUX]\t(.*)\n\z/
 
+      GIT_FAILURE = 'Failed to find the changes to select subjects by: %s'
+
       private_constant(*constants(false))
 
       class Error < RuntimeError; end
+
+      # Verify git can compute the diff
+      #
+      # @return [Either<String, self>]
+      def verify = touched_paths.fmap { self }
 
       # Test if diff changes file at line range
       #
@@ -35,9 +42,14 @@ module Mutant
     private
 
       def repository_root
-        world
-          .capture_command(%w[git rev-parse --show-toplevel])
+        capture(%w[git rev-parse --show-toplevel])
           .fmap { |status| world.pathname.new(status.stdout.chomp) }
+      end
+
+      def capture(command)
+        world
+          .capture_command(command)
+          .lmap { |status| GIT_FAILURE % status.stderr }
       end
 
       def touched_path(path, &)
@@ -48,8 +60,7 @@ module Mutant
       memoize :touched_paths
 
       def diff_index(root)
-        world
-          .capture_command(%W[git diff-index #{to}])
+        capture(%W[git diff-index #{to}])
           .bind do |status|
             Mutant
               .traverse(->(line) { parse_line(root, line) }, status.stdout.lines)

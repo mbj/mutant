@@ -86,6 +86,31 @@ RSpec.describe Mutant::Bootstrap do
     end
   end
 
+  describe '#call with diffs' do
+    def apply
+      described_class.call(env_initial)
+    end
+
+    let(:diff_a)         { instance_double(Mutant::Repository::Diff, verify: right(nil))     }
+    let(:diff_b)         { instance_double(Mutant::Repository::Diff, verify: left('error'))  }
+    let(:matcher_config) { Mutant::Matcher::Config::DEFAULT.with(diffs: [diff_a, diff_b])    }
+
+    let(:raw_expectations) do
+      [
+        {
+          receiver:  world,
+          selector:  :record,
+          arguments: [:bootstrap],
+          reaction:  { yields: [] }
+        }
+      ]
+    end
+
+    it 'returns the error before loading the environment' do
+      verify_events { expect(apply).to eql(left('error')) }
+    end
+  end
+
   describe '#call' do
     let(:env_with_scopes) { env_initial }
     let(:match_warnings)  { []          }

@@ -1,5 +1,11 @@
 # unreleased
 
+* Report git failures on `--since` as an error message. Running with `--since`
+  outside of a git repository, or with a revision git does not know, crashed
+  with a backtrace that did not include the reason. Mutant now prints the
+  message from git, and does so before it loads the application.
+  [#1083](https://github.com/mbj/mutant/issues/1083)
+
 * Mutate methods wrapped by a prepended module, such as those memoized with
   the `memosa` gem. Reflection returned the wrapper, whose source lives in
   the gem, so mutant found no subject and skipped the method without a

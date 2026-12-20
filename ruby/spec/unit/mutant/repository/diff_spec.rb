@@ -55,6 +55,72 @@ RSpec.describe Mutant::Repository::Diff do
     allow(pathname).to receive(:new, &allowed_paths.public_method(:fetch))
   end
 
+  describe '#verify' do
+    def apply
+      subject.verify
+    end
+
+    def mk_command_failure(stderr)
+      left(instance_double(Mutant::World::CommandStatus, stderr:))
+    end
+
+    context 'when git computes the diff' do
+      let(:index_stdout) { '' }
+
+      it 'returns the diff' do
+        verify_events { expect(apply).to eql(right(subject)) }
+      end
+    end
+
+    context 'when executed outside of a git repository' do
+      let(:raw_expectations) do
+        [
+          {
+            receiver:  world,
+            selector:  :capture_command,
+            arguments: [%w[git rev-parse --show-toplevel]],
+            reaction:  { return: mk_command_failure("fatal: not a git repository\n") }
+          }
+        ]
+      end
+
+      it 'returns the error reported by git' do
+        verify_events do
+          expect(apply).to eql(
+            left("Failed to find the changes to select subjects by: fatal: not a git repository\n")
+          )
+        end
+      end
+    end
+
+    context 'when the revision does not exist' do
+      let(:raw_expectations) do
+        [
+          {
+            receiver:  world,
+            selector:  :capture_command,
+            arguments: [%w[git rev-parse --show-toplevel]],
+            reaction:  { return: mk_command_status_result("/foo\n") }
+          },
+          {
+            receiver:  world,
+            selector:  :capture_command,
+            arguments: [%w[git diff-index to_rev]],
+            reaction:  { return: mk_command_failure("fatal: ambiguous argument 'to_rev'\n") }
+          }
+        ]
+      end
+
+      it 'returns the error reported by git' do
+        verify_events do
+          expect(apply).to eql(
+            left("Failed to find the changes to select subjects by: fatal: ambiguous argument 'to_rev'\n")
+          )
+        end
+      end
+    end
+  end
+
   describe '#touches?' do
     def apply
       subject.touches?(path, line_range)
