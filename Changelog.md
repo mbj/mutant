@@ -1,5 +1,13 @@
 # unreleased
 
+* Fix `--start-subject` and `--ignore-subject` on an exact constant, such as
+  `Foo::Bar`. The expression matched none of the methods on the constant, so
+  `--start-subject Foo::Bar` selected no subjects, and an ignore of `Foo::Bar`
+  had no effect, despite being documented to ignore all subjects on the
+  constant. Both now match the methods on the constant, but none on constants
+  nested in it. Check your `ignore` config for exact constants: they now apply.
+  [#1163](https://github.com/mbj/mutant/issues/1163)
+
 * Mutate methods wrapped by a prepended module, such as those memoized with
   the `memosa` gem. Reflection returned the wrapper, whose source lives in
   the gem, so mutant found no subject and skipped the method without a

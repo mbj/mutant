@@ -63,6 +63,15 @@ module Mutant
 
         REGEXP = /\A#{SCOPE_NAME_PATTERN}\z/
 
+        # Initialize object
+        #
+        # @return [undefined]
+        def initialize(*)
+          super
+
+          @scope_pattern = /\A#{scope_name}(?:[.#]|\z)/
+        end
+
         # Matcher matcher on expression
         #
         # @return [Matcher]
@@ -81,6 +90,22 @@ module Mutant
         # @return [String]
         alias_method :syntax, :scope_name
         public :syntax
+
+        # Length of match with other expression
+        #
+        # Matches the scope itself and the methods defined on it, but unlike
+        # the recursive expression no nested scopes.
+        #
+        # @param [Expression] expression
+        #
+        # @return [Integer]
+        def match_length(expression)
+          if @scope_pattern.match?(expression.syntax)
+            scope_name.length
+          else
+            0
+          end
+        end
 
       private
 

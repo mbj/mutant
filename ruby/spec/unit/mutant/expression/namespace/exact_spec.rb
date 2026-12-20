@@ -45,5 +45,29 @@ RSpec.describe Mutant::Expression::Namespace::Exact do
 
       it { is_expected.to be(0) }
     end
+
+    %w[TestApp::Literal#foo TestApp::Literal.foo].each do |syntax|
+      context "when other is the method #{syntax}" do
+        let(:other) { parse_expression(syntax) }
+
+        it { is_expected.to be(object.syntax.length) }
+      end
+    end
+
+    %w[
+      Other::TestApp::Literal#foo
+      TestApp#foo
+      TestApp::Literal*
+      TestApp::Literal::Deep
+      TestApp::Literal::Deep#foo
+      TestApp::LiteralFoo
+      TestApp::LiteralFoo#foo
+    ].each do |syntax|
+      context "when other is outside of the scope, as in #{syntax}" do
+        let(:other) { parse_expression(syntax) }
+
+        it { is_expected.to be(0) }
+      end
+    end
   end
 end
