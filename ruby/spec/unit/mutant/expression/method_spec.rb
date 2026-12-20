@@ -97,7 +97,7 @@ RSpec.describe Mutant::Expression::Method do
       end
     end
 
-    (%w[0 1 . foo()] + ['', ' ', "\n", "\0", "foo\nbar"]).each do |invalid|
+    (%w[0 1 . @ foo()] + ['', ' ', "\n", "\0", "foo\nbar", " Patrick O'Keefe"]).each do |invalid|
       context "with method name #{invalid.inspect}" do
         let(:input) { "SomeClass##{invalid}" }
 

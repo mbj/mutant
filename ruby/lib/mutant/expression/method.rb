@@ -72,6 +72,8 @@ module Mutant
         ::Parser::CurrentRuby
           .new
           .parse(buffer).eql?(s(:def, name.to_sym, s(:args), nil))
+      rescue ::Parser::SyntaxError
+        false
       end
       private_class_method :valid_method_name?
 

@@ -1,5 +1,13 @@
 # unreleased
 
+* Fix a crash on classes whose `name` looks like a method expression but does
+  not parse. Faker overrides `name` to return random values, so loading it
+  could stop mutant with a `Parser::SyntaxError`, depending on the value.
+  Mutant now skips such a class, like any other without a usable name. RSpec
+  descriptions with such text, such as `describe "foo.'bar"`, no longer crash
+  either.
+  [#1690](https://github.com/mbj/mutant/issues/1690)
+
 * Fix a crash on extended regexps with an unbalanced parenthesis in a
   comment. Mutating `/a # :(\n/x` raised
   `Regexp::Scanner::PrematureEndError`, because mutant ignored the `x`
