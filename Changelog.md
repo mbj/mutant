@@ -1,10 +1,14 @@
 # unreleased
 
-* Report git failures on `--since` as an error message. Running with `--since`
-  outside of a git repository, or with a revision git does not know, crashed
-  with a backtrace that did not include the reason. Mutant now prints the
-  message from git, and does so before it loads the application.
-  [#1083](https://github.com/mbj/mutant/issues/1083)
+* Fix a crash on extended regexps with an unbalanced parenthesis in a
+  comment. Mutating `/a # :(\n/x` raised
+  `Regexp::Scanner::PrematureEndError`, because mutant ignored the `x`
+  option and read the comment as regexp syntax. Comments in extended
+  regexps are no longer mutated.
+
+* Mutate the body of regexps that span multiple lines. Mutant built these
+  mutations in a shape that unparser rejects, so `mutant util mutation`
+  crashed, and a run discarded them.
 
 * Mutate methods wrapped by a prepended module, such as those memoized with
   the `memosa` gem. Reflection returned the wrapper, whose source lives in
@@ -12,6 +16,12 @@
   warning. Mutant now matches the method defined on the scope itself, and
   the wrapper keeps running around each mutation.
   [#1682](https://github.com/mbj/mutant/issues/1682)
+
+* Report git failures on `--since` as an error message. Running with `--since`
+  outside of a git repository, or with a revision git does not know, crashed
+  with a backtrace that did not include the reason. Mutant now prints the
+  message from git, and does so before it loads the application.
+  [#1083](https://github.com/mbj/mutant/issues/1083)
 
 # v0.17.1 2026-10-21
 
