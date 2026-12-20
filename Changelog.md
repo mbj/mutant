@@ -14,6 +14,14 @@
   option and read the comment as regexp syntax. Comments in extended
   regexps are no longer mutated.
 
+* Fix `--start-subject` and `--ignore-subject` on an exact constant, such as
+  `Foo::Bar`. The expression matched none of the methods on the constant, so
+  `--start-subject Foo::Bar` selected no subjects, and an ignore of `Foo::Bar`
+  had no effect, despite being documented to ignore all subjects on the
+  constant. Both now match the methods on the constant, but none on constants
+  nested in it. Check your `ignore` config for exact constants: they now apply.
+  [#1163](https://github.com/mbj/mutant/issues/1163)
+
 * Mutate the body of regexps that span multiple lines. Mutant built these
   mutations in a shape that unparser rejects, so `mutant util mutation`
   crashed, and a run discarded them.
