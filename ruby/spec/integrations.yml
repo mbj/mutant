@@ -52,6 +52,9 @@
   - test/corpus/literal/since/30.rb
   # invalid regexp on <3.1 parser
   - test/corpus/literal/since/31.rb
+  # not UTF-8, read via vim encoding comments, see https://github.com/mbj/unparser/pull/562
+  - test/corpus/semantic/encoding/vim-binary.rb
+  - test/corpus/semantic/encoding/vim-euc-jp.rb
 - name: axiom
   namespace: Axiom
   repo_uri: 'https://github.com/dkubb/axiom.git'
