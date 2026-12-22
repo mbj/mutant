@@ -1,5 +1,11 @@
 # unreleased
 
+* `mutant environment subject list` now prints the number of mutations of each
+  selected subject, along with their total, without running them. Combined
+  with `--since` it reports the counts for the subjects in a diff. The new
+  `--format json` option prints the same as JSON, for scripts and agents.
+  [#1698](https://github.com/mbj/mutant/issues/1698)
+
 * Fix a crash on classes whose `name` looks like a method expression but does
   not parse. Faker overrides `name` to return random values, so loading it
   could stop mutant with a `Parser::SyntaxError`, depending on the value.
