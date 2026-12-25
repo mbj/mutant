@@ -1,5 +1,8 @@
 # unreleased
 
+* Allow unparser 0.10. Mutant now accepts unparser versions from 0.8.2 up to,
+  but not including, 0.11.
+
 * `mutant environment subject list` now prints the number of mutations of each
   selected subject, along with their total, without running them. Combined
   with `--since` it reports the counts for the subjects in a diff. The new
