@@ -18,7 +18,7 @@ module Mutant
             emit_type
             mutate_body
             return unless children.one?
-            emit(first) unless n_splat?(first)
+            emit(first) unless n_splat?(first) || n_kwargs?(first)
           end
 
           def mutate_body

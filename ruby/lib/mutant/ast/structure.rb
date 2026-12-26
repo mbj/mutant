@@ -562,6 +562,11 @@ module Mutant
           variable: Node::Variable::Descendants.new(name: :members, range: 0..)
         ),
         Node.new(
+          type:     :blocknilarg,
+          fixed:    EMPTY_ARRAY,
+          variable: nil
+        ),
+        Node.new(
           type:     :kwnilarg,
           fixed:    EMPTY_ARRAY,
           variable: nil
