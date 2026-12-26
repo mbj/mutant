@@ -13,8 +13,34 @@ jobs:
     - uses: actions/checkout@v7
     - name: Check Whitespace
       run: git diff --check -- HEAD~1
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      test: ${{ steps.detect.outputs.test }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        # A pull request is checked out as a merge commit, whose first parent is
+        # the base branch.
+        fetch-depth: 2
+    # Skip the tests on pull requests that only change Markdown files. Changes to
+    # docs/rails.md still run them, as rails_docs_hooks_spec.rb reads that file.
+    # Any failure of git diff also runs them.
+    - id: detect
+      run: |
+        if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+          git diff --quiet --no-renames HEAD^1 HEAD -- . ':(exclude)*.md' &&
+          git diff --quiet --no-renames HEAD^1 HEAD -- docs/rails.md
+        then
+          echo 'test=false' >> "$GITHUB_OUTPUT"
+        else
+          echo 'test=true' >> "$GITHUB_OUTPUT"
+        fi
   rust-build:
     name: Rust Build (${{ matrix.target }})
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
