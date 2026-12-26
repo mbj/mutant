@@ -52,9 +52,9 @@ GEM
     test-unit (3.7.8)
       power_assert
     tsort (0.2.0)
-    unparser (0.9.0)
+    unparser (0.10.0)
       diff-lcs (>= 1.6, < 3)
-      parser (>= 3.3.0)
+      parser (>= 3.3.7.2)
       prism (>= 1.5.1)
 
 PLATFORMS
@@ -90,7 +90,7 @@ CHECKSUMS
   sorbet-runtime (0.6.13427) sha256=62ceb3186afd62694bf854a455adb00f6804291b44eba8554b357b9fb93a9275
   test-unit (3.7.8) sha256=689d1ca53f4d46f678b4e5d68d8e4294f87fc5e8b9238cc4de7c5727e8d65943
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
-  unparser (0.9.0) sha256=4331f174a73a23b69250b13d47da3794ed1449711ee0f9ed8947dc020ba76067
+  unparser (0.10.0) sha256=2ea4c1e8cce0735cc0c6bc06a4074a1ca49d3bd43a921c71c9184787068f50d0
 
 BUNDLED WITH
   4.1.3

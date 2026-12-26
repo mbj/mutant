@@ -24,6 +24,12 @@ RSpec.describe Mutant::AST::Structure do
     end
   end
 
+  describe '::ALL' do
+    it 'has a structure for every node type unparser emits' do
+      expect(described_class::ALL.keys).to include(*Unparser::Emitter::REGISTRY.keys)
+    end
+  end
+
   describe '#each_node' do
     def all_nodes(node)
       [node, *node.children.grep(Parser::AST::Node).flat_map { |child| all_nodes(child) }]
@@ -48,6 +54,13 @@ RSpec.describe Mutant::AST::Structure do
 
         expect(walked_nodes(node).map(&:__id__)).to match_array(all_nodes(node).map(&:__id__))
       end
+    end
+
+    # Built by hand, as only Ruby 4.1 and later parse it
+    it 'visits every node of def foo(&nil); end' do
+      node = s(:def, :foo, s(:args, s(:blocknilarg)), nil)
+
+      expect(walked_nodes(node).map(&:__id__)).to match_array(all_nodes(node).map(&:__id__))
     end
   end
 end

@@ -3,6 +3,14 @@
 * Allow unparser 0.10. Mutant now accepts unparser versions from 0.8.2 up to,
   but not including, 0.11.
 
+* Fix a crash on the Ruby 4.1 `&nil` parameter, which unparser 0.10 supports.
+  Mutating a block without parameters whose body used it, such as
+  `foo { def bar(&nil) = 1 }`, raised `KeyError: key not found: :blocknilarg`.
+
+* Fix the mutations of `[**a]` with unparser 0.10. Mutant emitted a bare `**a`,
+  so `mutant util mutation` reported a Mutation-Generation-Error, and a run
+  discarded it.
+
 * `mutant environment subject list` now prints the number of mutations of each
   selected subject, along with their total, without running them. Combined
   with `--since` it reports the counts for the subjects in a diff. The new
