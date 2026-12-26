@@ -63,6 +63,11 @@
   message from git, and does so before it loads the application.
   [#1083](https://github.com/mbj/mutant/issues/1083)
 
+* Keep pattern matches that bind local variables. Mutating
+  `h => { a: }; a.upcase` emitted `a.upcase` alone, and `x in { a: }; a`
+  emitted `false; a`. Both read an undefined `a`, so `mutant util mutation`
+  reported a Mutation-Generation-Error, and a run discarded them.
+
 # v0.17.1 2026-10-21
 
 * Mutate methods exposed via `module_function` where callers use them.
@@ -70,11 +75,6 @@
   mutant only redefined the private instance method, so calls such as
   `Utils.camelize` kept running the original and every mutation survived.
   Mutant now copies each inserted mutation onto the singleton class again.
-
-* Keep pattern matches that bind local variables. Mutating
-  `h => { a: }; a.upcase` emitted `a.upcase` alone, and `x in { a: }; a`
-  emitted `false; a`. Both read an undefined `a`, so `mutant util mutation`
-  reported a Mutation-Generation-Error, and a run discarded them.
 
 * Fix a crash on pattern matching and `**nil` parameters. Mutating a block
   without parameters whose body used either, such as `foo { x in {a: 1} }`,
