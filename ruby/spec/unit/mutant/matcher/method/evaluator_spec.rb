@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
-RSpec.describe Mutant::Matcher::Method.const_get(:Evaluator), '#source_location' do
+RSpec.describe(
+  Mutant::Matcher::Method.const_get(:Evaluator),
+  '#source_location',
+  mutant_expression: 'Mutant::Matcher::Method'
+) do
   subject { object.__send__(:source_location) }
 
   let(:object) { Class.new(described_class).new(scope: nil, target_method:, env: nil) }
