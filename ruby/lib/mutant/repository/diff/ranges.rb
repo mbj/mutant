@@ -5,34 +5,64 @@ module Mutant
     class Diff
       module Ranges
         DECIMAL = /(?:0|[1-9]\d*)/
-        REGEXP  = /\A@@ -(#{DECIMAL})(?:,(#{DECIMAL}))? \+(#{DECIMAL})(?:,(#{DECIMAL}))? @@/
+        REGEXP  = /\A@@ -#{DECIMAL}(?:,#{DECIMAL})? \+(#{DECIMAL})(?:,(#{DECIMAL}))? @@/
+
+        REMOVED_REGEXP         = /\A-/
+        REMOVED_COMMENT_REGEXP = /\A-\s*(?:#|\z)/
+        REMOVED_DISABLE_REGEXP = /\A-\s*#(?:.*\s)?mutant:disable\s/
+        COMMENT_REGEXP         = /\A\s*(?:#|\z)/
 
         private_constant(*constants(false))
 
-        # Parse a unified diff into ranges
+        # Parse a unified diff into ranges of lines in the new file
         #
-        # @param [String]
+        # Git reports removed lines as an empty range after the line before them.
+        # These become the point halfway to the next line, which only overlaps
+        # line ranges that contain both of these lines.
         #
-        # @return [Set<Range<Integer>>]
-        def self.parse(diff)
-          diff.lines.flat_map(&method(:parse_ranges)).to_set
+        # Removing only the disable directive of a subject also changes that
+        # subject, so the first line of code after the change is included as well.
+        #
+        # @param [String] diff
+        # @param [Pathname] path of the new file
+        #
+        # @return [Set<Range<Numeric>>]
+        def self.parse(diff, path)
+          diff.lines.slice_before(REGEXP).flat_map { |lines| parse_ranges(lines, path) }.to_set
         end
 
-        def self.parse_ranges(line)
-          match = REGEXP.match(line) or return EMPTY_ARRAY
+        def self.parse_ranges(lines, path)
+          match = REGEXP.match(lines.first) or return EMPTY_ARRAY
 
-          match
-            .captures
-            .each_slice(2)
-            .map { |start, offset| mk_range(start, offset) }
-            .reject { |range| range.end < range.begin }
+          start, length = match.captures.map { |capture| Integer(capture || 1) }
+
+          ranges = [mk_range(start, length)]
+          ranges << mk_range(code_line(path, start + [length, 1].max), 1) if enables_subject?(lines)
+          ranges
         end
         private_class_method :parse_ranges
 
-        def self.mk_range(start, offset)
-          start = Integer(start)
+        def self.enables_subject?(lines)
+          lines
+            .grep(REMOVED_REGEXP)
+            .reverse
+            .take_while { |line| REMOVED_COMMENT_REGEXP.match?(line) }
+            .any?(REMOVED_DISABLE_REGEXP)
+        end
+        private_class_method :enables_subject?
 
-          ::Range.new(start, start + (offset ? Integer(offset).pred : 0))
+        def self.code_line(path, line)
+          line + path.binread.lines.drop(line.pred).take_while { |text| COMMENT_REGEXP.match?(text) }.length
+        end
+        private_class_method :code_line
+
+        def self.mk_range(start, length)
+          if length.zero?
+            point = start + 0.5
+            point..point
+          else
+            start..(start + length.pred)
+          end
         end
         private_class_method :mk_range
       end # Ranges

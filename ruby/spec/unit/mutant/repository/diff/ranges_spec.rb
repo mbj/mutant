@@ -3,8 +3,10 @@
 RSpec.describe Mutant::Repository::Diff::Ranges do
   describe '.parse' do
     def apply
-      described_class.parse(diff)
+      described_class.parse(diff, path)
     end
+
+    let(:path) { instance_double(Pathname, binread: new.b) }
 
     let(:diff) do
       Tempfile.open('old') do |old_file|
@@ -83,7 +85,7 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
         end
 
         it 'returns expected set' do
-          expect(apply).to eql([1..1].to_set)
+          expect(apply).to eql([0.5..0.5].to_set)
         end
       end
 
@@ -96,7 +98,7 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
         end
 
         it 'returns expected set' do
-          expect(apply).to eql([1..2].to_set)
+          expect(apply).to eql([0.5..0.5].to_set)
         end
       end
     end
@@ -171,6 +173,373 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
 
         it 'returns expected set' do
           expect(apply).to eql([3..4].to_set)
+        end
+      end
+
+      context 'line removal' do
+        let(:old) do
+          <<~'STR'
+            a
+            b
+            c
+            d
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            d
+          STR
+        end
+
+        it 'returns the point between the lines around it' do
+          expect(apply).to eql([1.5..1.5].to_set)
+        end
+      end
+
+      context 'modification after a line removal' do
+        let(:old) do
+          <<~'STR'
+            a
+            b
+            c
+            d
+            e
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            d
+            f
+          STR
+        end
+
+        it 'returns line numbers of the new file' do
+          expect(apply).to eql([1.5..1.5, 3..3].to_set)
+        end
+      end
+
+      context 'modification that removes lines' do
+        let(:old) do
+          <<~'STR'
+            a
+            b
+            c
+            d
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            e
+            d
+          STR
+        end
+
+        it 'returns line numbers of the new file' do
+          expect(apply).to eql([2..2].to_set)
+        end
+      end
+
+      context 'removal of a disable directive' do
+        let(:old) do
+          <<~'STR'
+            a
+              # mutant:disable
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            b
+          STR
+        end
+
+        it 'includes the line after it' do
+          expect(apply).to eql([1.5..1.5, 2..2].to_set)
+        end
+      end
+
+      context 'removal of a disable directive with a reason' do
+        let(:old) do
+          <<~'STR'
+            a
+            # foo mutant:disable -- bar
+            # baz
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            b
+          STR
+        end
+
+        it 'includes the line after it' do
+          expect(apply).to eql([1.5..1.5, 2..2].to_set)
+        end
+      end
+
+      context 'replacement of a disable directive' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            # foo
+            # bar
+            b
+          STR
+        end
+
+        it 'includes the line after the replacement' do
+          expect(apply).to eql([2..3, 4..4].to_set)
+        end
+      end
+
+      context 'removal of a disable directive before other comments' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+              # é
+
+            # foo
+            b
+            c
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+              # é
+
+            # foo
+            b
+            c
+          STR
+        end
+
+        it 'includes the first line of code after it' do
+          expect(apply).to eql([1.5..1.5, 5..5].to_set)
+        end
+      end
+
+      context 'removal of a disable directive with the blank line after it' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            b
+          STR
+        end
+
+        it 'includes the line after it' do
+          expect(apply).to eql([1.5..1.5, 2..2].to_set)
+        end
+      end
+
+      context 'replacement of a disable directive before other comments' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            # foo
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            # bar
+            # foo
+            b
+          STR
+        end
+
+        it 'includes the first line of code after the replacement' do
+          expect(apply).to eql([2..2, 4..4].to_set)
+        end
+      end
+
+      context 'removal of a disable directive before trailing comments' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            # foo
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            # foo
+          STR
+        end
+
+        it 'includes the line after the end of the file' do
+          expect(apply).to eql([1.5..1.5, 3..3].to_set)
+        end
+      end
+
+      context 'replacement of a disable directive with code' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            c
+            d
+            b
+          STR
+        end
+
+        it 'includes the line after the replacement' do
+          expect(apply).to eql([2..3, 4..4].to_set)
+        end
+      end
+
+      context 'addition of a disable directive' do
+        let(:old) do
+          <<~'STR'
+            a
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            # mutant:disable
+            b
+          STR
+        end
+
+        it 'does not include the line after it' do
+          expect(apply).to eql([2..2].to_set)
+        end
+      end
+
+      context 'removal of lines that only resemble a disable directive' do
+        let(:old) do
+          <<~'STR'
+            a
+            b # mutant:disable
+            # mutant:disabled
+            # nomutant:disable
+            c
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            c
+          STR
+        end
+
+        it 'does not include the line after it' do
+          expect(apply).to eql([1.5..1.5].to_set)
+        end
+      end
+
+      context 'removal of a disable directive before another modification' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            b
+            c
+            d
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            b
+            c
+            e
+          STR
+        end
+
+        it 'only includes the line after the directive' do
+          expect(apply).to eql([1.5..1.5, 2..2, 4..4].to_set)
+        end
+      end
+
+      context 'removal of a disable directive with its subject' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            b
+            c
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            c
+          STR
+        end
+
+        it 'does not include the line after it' do
+          expect(apply).to eql([1.5..1.5].to_set)
+        end
+      end
+
+      context 'removal of a disable directive after a subject' do
+        let(:old) do
+          <<~'STR'
+            a
+            b
+            # mutant:disable
+            c
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            c
+          STR
+        end
+
+        it 'includes the line after it' do
+          expect(apply).to eql([1.5..1.5, 2..2].to_set)
         end
       end
     end

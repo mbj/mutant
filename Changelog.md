@@ -49,6 +49,13 @@
   mutations in a shape that unparser rejects, so `mutant util mutation`
   crashed, and a run discarded them.
 
+* Fix `--since` selecting subjects that did not change. Mutant compared the line
+  numbers of both the old and the new file with the subjects in the new file, so
+  removing a method selected the ones that moved up into its place. Removed
+  lines now only select the subject they were removed from, and removing a
+  `mutant:disable` comment selects the subject below it.
+  [#966](https://github.com/mbj/mutant/issues/966)
+
 * Fix `--since` with a customized `git diff`. Mutant parsed the output of
   `git diff`, which follows the git configuration, so with an external diff tool
   such as difftastic, or with `color.ui = always`, it found no changed lines and

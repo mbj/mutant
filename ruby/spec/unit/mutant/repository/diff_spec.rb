@@ -184,6 +184,74 @@ RSpec.describe Mutant::Repository::Diff do
         end
       end
 
+      context 'and diff removes a line inside of the line range' do
+        let(:diff_stdout) do
+          <<~'DIFF'
+            --- bar.rb
+            +++ bar.rb
+            @@ -5 +4,0 @@ header
+            -a
+          DIFF
+        end
+
+        it 'returns true' do
+          verify_events { expect(apply).to be(true) }
+        end
+      end
+
+      context 'and diff removes a line right before the line range' do
+        let(:diff_stdout) do
+          <<~'DIFF'
+            --- bar.rb
+            +++ bar.rb
+            @@ -4 +3,0 @@ header
+            -a
+          DIFF
+        end
+
+        it 'returns false' do
+          verify_events { expect(apply).to be(false) }
+        end
+      end
+
+      context 'and diff removes a line right after the line range' do
+        let(:diff_stdout) do
+          <<~'DIFF'
+            --- bar.rb
+            +++ bar.rb
+            @@ -6 +5,0 @@ header
+            -a
+          DIFF
+        end
+
+        it 'returns false' do
+          verify_events { expect(apply).to be(false) }
+        end
+      end
+
+      context 'and diff removes a disable directive before comments above the line range' do
+        let(:diff_stdout) do
+          <<~'DIFF'
+            --- bar.rb
+            +++ bar.rb
+            @@ -3 +2,0 @@ header
+            -# mutant:disable
+          DIFF
+        end
+
+        before do
+          root = allowed_paths.fetch('/foo')
+
+          allow(path).to receive_messages(binread: "a\nb\n# c\nd\ne\n")
+          allow(root).to receive(:join).and_call_original
+          allow(root).to receive(:join).with(allowed_paths.fetch('bar.rb').to_s).and_return(path)
+        end
+
+        it 'returns true' do
+          verify_events { expect(apply).to be(true) }
+        end
+      end
+
       context 'and diff does not touch the line range' do
         let(:diff_stdout) do
           <<~'DIFF'
