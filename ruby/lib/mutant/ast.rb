@@ -17,7 +17,38 @@ module Mutant
       end
     end
 
+    # Comments on a method definition
+    #
+    # These include the comments on the macros it is an argument of, such as
+    # `private def foo`, and on the sorbet signature before it.
+    #
+    # @param [View] view
+    #
+    # @return [Array<::Parser::Source::Comment>]
+    def comments(view)
+      macros    = view.stack.reverse.take_while { |node| node.type.equal?(:send) }
+      statement = macros.last || view.node
+      parent    = view.stack.at(-macros.length.succ)
+
+      [view.node, *macros, *signature(parent, statement)].flat_map do |node|
+        comment_associations.fetch(node, EMPTY_ARRAY)
+      end
+    end
+
   private
+
+    def signature(parent, statement)
+      siblings = parent&.type.equal?(:begin) ? parent.children : EMPTY_ARRAY
+
+      siblings
+        .each_cons(2)
+        .select { |previous, current| current.equal?(statement) && signature?(previous) }
+        .map(&:first)
+    end
+
+    def signature?(node)
+      node.type.equal?(:block) && node.children.first.children.at(1).equal?(:sig)
+    end
 
     def line_map
       line_map = {}

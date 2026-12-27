@@ -72,6 +72,12 @@
   signature of its own.
   [#1682](https://github.com/mbj/mutant/issues/1682)
 
+* Apply `mutant:disable` to methods that are an argument of a macro, such as
+  `private def foo` or `memoize def foo`, and to methods with a Sorbet signature
+  when the comment is above the signature. Mutant ignored these comments. Check
+  your code for them: they now apply.
+  [#1399](https://github.com/mbj/mutant/issues/1399)
+
 * Report git failures on `--since` as an error message. Running with `--since`
   outside of a git repository, or with a revision git does not know, crashed
   with a backtrace that did not include the reason. Mutant now prints the
