@@ -32,4 +32,5 @@ Mutant::Meta::Example.add :array do
   singleton_mutations
   mutation '[]'
   mutation '[**nil]'
+  mutation '[a]'
 end
