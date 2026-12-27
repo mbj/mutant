@@ -98,9 +98,7 @@ module Mutant
           )
         end
 
-        def method_name
-          target_method.name
-        end
+        def method_name = target_method.name
 
         def context
           Context.new(constant_scope:, scope:, source_path:)
@@ -134,9 +132,7 @@ module Mutant
         end
         memoize :source_path
 
-        def source_line
-          source_location.last
-        end
+        def source_line = source_location.last
 
         def source_location
           signature = sorbet_signature
@@ -149,8 +145,11 @@ module Mutant
         end
 
         def sorbet_signature
-          T::Private::Methods.signature_for_method(target_method) || prepended_sorbet_signature
+          T::Private::Methods.maybe_run_sig_block_for_method(target_method) ||
+            T::Private::Methods.signature_for_method(target_method) ||
+            prepended_sorbet_signature
         end
+        memoize :sorbet_signature
 
         def prepended_sorbet_signature
           method = target_method.owner.instance_method(method_name)

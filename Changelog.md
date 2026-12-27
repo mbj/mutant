@@ -55,6 +55,8 @@
   the gem, so mutant found no subject and skipped the method without a
   warning. Mutant now matches the method defined on the scope itself, and
   the wrapper keeps running around each mutation.
+  This includes methods with a Sorbet signature, also when the wrapper has a
+  signature of its own.
   [#1682](https://github.com/mbj/mutant/issues/1682)
 
 * Report git failures on `--since` as an error message. Running with `--since`
