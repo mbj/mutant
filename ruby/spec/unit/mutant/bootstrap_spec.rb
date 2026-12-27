@@ -382,6 +382,42 @@ RSpec.describe Mutant::Bootstrap do
         include_examples 'bootstrap call'
       end
 
+      context 'when generating the mutations of a subject raises an exception' do
+        let(:all_subjects)      { Mutant::Matcher::Scope.new(scope:).call(env_initial) }
+        let(:expected_subjects) { all_subjects.drop(1)                                 }
+        let(:failing_subject)   { all_subjects.first                                   }
+        let(:stderr)            { instance_double(IO, :stderr, puts: nil)              }
+
+        before do
+          allow(world).to receive_messages(stderr:)
+          expected_env
+
+          allow(Mutant::Mutator::Node).to receive(:mutate).and_wrap_original do |original, **arguments|
+            fail KeyError, 'some-message', %w[line-a line-b] if arguments.fetch(:node).eql?(failing_subject.node)
+
+            original.call(**arguments)
+          end
+        end
+
+        include_examples 'bootstrap call'
+
+        it 'reports the subject and the exception' do
+          verify_events { apply }
+
+          expect(stderr).to have_received(:puts).once.with(<<~MESSAGE)
+            === Mutation-Generation-Exception ===
+            Mutant failed to generate the mutations of a subject, and skips it.
+            This is a mutant internal issue. Please report it with the details below.
+
+            Subject: #{failing_subject.identification}
+
+            KeyError: some-message
+            line-a
+            line-b
+          MESSAGE
+        end
+      end
+
       context 'when matcher configures a start subject' do
         context 'when the start subject fully excludes all subjects' do
           let(:start_expressions) { [parse_expression('Foo*')] }

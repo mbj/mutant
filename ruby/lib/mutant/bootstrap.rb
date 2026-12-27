@@ -31,6 +31,17 @@ module Mutant
     CLASS_NAME_TYPE_MISMATCH_FORMAT =
       '%<scope_class>s#name from: %<raw_scope>s returned %<name>s'
 
+    GENERATION_EXCEPTION_FORMAT = <<~'MESSAGE'
+      === Mutation-Generation-Exception ===
+      Mutant failed to generate the mutations of a subject, and skips it.
+      This is a mutant internal issue. Please report it with the details below.
+
+      Subject: %<subject>s
+
+      %<exception>s: %<message>s
+      %<backtrace>s
+    MESSAGE
+
     private_constant(*constants(false))
 
     # Run Bootstrap
@@ -74,17 +85,31 @@ module Mutant
 
       selected_subjects = subject_select(env, matched_subjects)
 
-      mutations = env.record(:mutation_generate) do
-        selected_subjects.flat_map(&:mutations)
+      mutable_subjects = env.record(:mutation_generate) do
+        selected_subjects.select { |subject| generate_mutations(env.world, subject) }
       end
 
       setup_integration(
         env:,
-        mutations:,
-        selected_subjects:
+        mutations:         mutable_subjects.flat_map(&:mutations),
+        selected_subjects: mutable_subjects
       )
     end
     private_class_method :setup_env
+
+    def self.generate_mutations(world, subject)
+      subject.mutations
+    rescue => exception
+      world.stderr.puts(
+        GENERATION_EXCEPTION_FORMAT % {
+          backtrace: exception.backtrace.join("\n"),
+          exception: exception.class,
+          message:   exception,
+          subject:   subject.identification
+        }
+      )
+    end
+    private_class_method :generate_mutations
 
     def self.setup_integration(env:, mutations:, selected_subjects:)
       env.record(__method__) do
