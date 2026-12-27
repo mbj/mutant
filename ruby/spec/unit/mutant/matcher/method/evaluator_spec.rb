@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
-RSpec.describe Mutant::Matcher::Method.const_get(:Evaluator), '#source_location' do
+RSpec.describe(
+  Mutant::Matcher::Method.const_get(:Evaluator),
+  '#source_location',
+  mutant_expression: 'Mutant::Matcher::Method'
+) do
   subject { object.__send__(:source_location) }
 
   let(:object) { Class.new(described_class).new(scope: nil, target_method:, env: nil) }
@@ -82,6 +86,74 @@ RSpec.describe Mutant::Matcher::Method.const_get(:Evaluator), '#source_location'
 
     it 'resolves the singleton implementation' do
       expect(subject.first).to eql(__FILE__)
+    end
+  end
+
+  context 'when the wrapper has a signature too' do
+    let(:wrapper) do
+      Module.new do
+        extend T::Sig
+
+        sig { returns(Integer) }
+        def foo
+          super + 1
+        end
+      end
+    end
+
+    let(:implementation) { [__FILE__, __LINE__ + 7] }
+
+    let(:owner) do
+      Class.new do
+        extend T::Sig
+
+        sig { returns(Integer) }
+        def foo
+          42
+        end
+      end
+    end
+
+    it 'resolves the implementation' do
+      expect(subject).to eql(implementation)
+    end
+
+    it 'resolves the implementation each time' do
+      object.__send__(:source_location)
+
+      expect(subject).to eql(implementation)
+    end
+
+    context 'when the signatures have already been resolved' do
+      before { receiver.foo }
+
+      it 'resolves the implementation' do
+        expect(subject).to eql(implementation)
+      end
+    end
+  end
+
+  context 'without a wrapper, when the signature has already been resolved' do
+    let(:target_method)  { owner.instance_method(:foo) }
+    let(:implementation) { [__FILE__, __LINE__ + 7] }
+
+    let(:owner) do
+      Class.new do
+        extend T::Sig
+
+        sig { returns(Integer) }
+        def foo
+          42
+        end
+      end
+    end
+
+    let(:wrapper) { Module.new }
+
+    before { receiver.foo }
+
+    it 'resolves the implementation' do
+      expect(subject).to eql(implementation)
     end
   end
 
