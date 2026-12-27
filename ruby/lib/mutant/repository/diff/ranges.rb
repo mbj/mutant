@@ -5,34 +5,39 @@ module Mutant
     class Diff
       module Ranges
         DECIMAL = /(?:0|[1-9]\d*)/
-        REGEXP  = /\A@@ -(#{DECIMAL})(?:,(#{DECIMAL}))? \+(#{DECIMAL})(?:,(#{DECIMAL}))? @@/
+        REGEXP  = /\A@@ -#{DECIMAL}(?:,#{DECIMAL})? \+(#{DECIMAL})(?:,(#{DECIMAL}))? @@/
 
         private_constant(*constants(false))
 
-        # Parse a unified diff into ranges
+        # Parse a unified diff into ranges of lines in the new file
+        #
+        # Git reports removed lines as an empty range after the line before them.
+        # These become the point halfway to the next line, which only overlaps
+        # line ranges that contain both of these lines.
         #
         # @param [String]
         #
-        # @return [Set<Range<Integer>>]
+        # @return [Set<Range<Numeric>>]
         def self.parse(diff)
-          diff.lines.flat_map(&method(:parse_ranges)).to_set
+          diff.lines.filter_map(&method(:parse_range)).to_set
         end
 
-        def self.parse_ranges(line)
-          match = REGEXP.match(line) or return EMPTY_ARRAY
+        def self.parse_range(line)
+          match = REGEXP.match(line) or return
 
-          match
-            .captures
-            .each_slice(2)
-            .map { |start, offset| mk_range(start, offset) }
-            .reject { |range| range.end < range.begin }
+          start, length = match.captures
+
+          mk_range(Integer(start), Integer(length || 1))
         end
-        private_class_method :parse_ranges
+        private_class_method :parse_range
 
-        def self.mk_range(start, offset)
-          start = Integer(start)
-
-          ::Range.new(start, start + (offset ? Integer(offset).pred : 0))
+        def self.mk_range(start, length)
+          if length.zero?
+            point = start + 0.5
+            point..point
+          else
+            start..(start + length.pred)
+          end
         end
         private_class_method :mk_range
       end # Ranges

@@ -83,7 +83,7 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
         end
 
         it 'returns expected set' do
-          expect(apply).to eql([1..1].to_set)
+          expect(apply).to eql([0.5..0.5].to_set)
         end
       end
 
@@ -96,7 +96,7 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
         end
 
         it 'returns expected set' do
-          expect(apply).to eql([1..2].to_set)
+          expect(apply).to eql([0.5..0.5].to_set)
         end
       end
     end
@@ -171,6 +171,75 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
 
         it 'returns expected set' do
           expect(apply).to eql([3..4].to_set)
+        end
+      end
+
+      context 'line removal' do
+        let(:old) do
+          <<~'STR'
+            a
+            b
+            c
+            d
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            d
+          STR
+        end
+
+        it 'returns the point between the lines around it' do
+          expect(apply).to eql([1.5..1.5].to_set)
+        end
+      end
+
+      context 'modification after a line removal' do
+        let(:old) do
+          <<~'STR'
+            a
+            b
+            c
+            d
+            e
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            d
+            f
+          STR
+        end
+
+        it 'returns line numbers of the new file' do
+          expect(apply).to eql([1.5..1.5, 3..3].to_set)
+        end
+      end
+
+      context 'modification that removes lines' do
+        let(:old) do
+          <<~'STR'
+            a
+            b
+            c
+            d
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            e
+            d
+          STR
+        end
+
+        it 'returns line numbers of the new file' do
+          expect(apply).to eql([2..2].to_set)
         end
       end
     end
