@@ -16,4 +16,3 @@ cmd-proc = "0.4"
 log = "0.4"
 ociman = "0.3"
 tokio = { version = "1", features = ["rt"] }
-toml = "0.8"
