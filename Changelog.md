@@ -1,7 +1,8 @@
 # unreleased
 
-* Allow unparser 0.10. Mutant now accepts unparser versions from 0.8.2 up to,
-  but not including, 0.11.
+* Require unparser 0.10. Older versions unparse the block parameter `|(a)|` as
+  `|a|`, so mutant reported a neutral failure on methods that use it.
+  [#1675](https://github.com/mbj/mutant/issues/1675)
 
 * Fix a crash on the Ruby 4.1 `&nil` parameter, which unparser 0.10 supports.
   Mutating a block without parameters whose body used it, such as
