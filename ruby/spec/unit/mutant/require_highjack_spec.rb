@@ -65,5 +65,27 @@ RSpec.describe Mutant::RequireHighjack do
           .not_to change { require_calls }.from([])
       end
     end
+
+    context 'on methods defined through def' do
+      let(:target_module) do
+        Module.new do
+          def require(_logical_name); end
+
+          def self.require(_logical_name); end
+        end
+      end
+
+      around do |example|
+        verbose = $VERBOSE
+        $VERBOSE = true
+        example.run
+      ensure
+        $VERBOSE = verbose
+      end
+
+      it 'does not warn about redefined methods' do
+        expect { apply }.not_to output.to_stderr
+      end
+    end
   end
 end

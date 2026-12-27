@@ -255,6 +255,31 @@ RSpec.describe Mutant::Integration::Rspec do
       it 'freezes object' do
         expect { subject }.to change { object.frozen? }.from(false).to(true)
       end
+
+      it 'measures the time setup takes' do
+        subject
+        expect(world.timer).to have_received(:elapsed)
+      end
+
+      it 'indexes example groups ahead of the first call' do
+        subject
+        expect(root_example_group).to have_received(:descendants)
+      end
+
+      it 'forces color mode on' do
+        subject
+        expect(rspec_configuration).to have_received(:force).with(color_mode: :on)
+      end
+
+      it 'initializes the reporter' do
+        subject
+        expect(rspec_configuration).to have_received(:reporter)
+      end
+
+      it 'deselects all examples' do
+        subject
+        expect(filtered_examples.values).to all(be_empty)
+      end
     end
 
     context 'on success' do

@@ -19,6 +19,10 @@ matcher:
   ignore:
   - Mutant::Isolation::Fork::Parent#call
   - Mutant::Zombifier#call
+  # Killed by crashing the process: rspec requires files through the mutated method
+  - Mutant::Zombifier#include?
+  # Killed by crashing the process: the zombie's world shares this timer
+  - Mutant::Timer#now
   # Mutation only alive for ruby < 3.1
   - Mutant::Mutator::Node::Arguments#anonymous_block_arg?
   - Mutant::Mutator::Node::Arguments#emit_argument_presence
