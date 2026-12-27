@@ -50,7 +50,7 @@ module Mutant
     end
 
     def include?(logical_name)
-      !@zombified.include?(logical_name) && includes =~ logical_name
+      !@zombified.include?(logical_name) && includes.match?(logical_name)
     end
 
     def require(logical_name)

@@ -6,10 +6,6 @@ module Mutant
       # Mutator for kwargs node
       class Kwargs < self
 
-        DISALLOW = %i[nil self].freeze
-
-        private_constant(*constants(false))
-
         handle(:kwargs)
 
       private
@@ -36,7 +32,7 @@ module Mutant
         end
 
         def forbid_argument?(node)
-          n_pair?(node) && DISALLOW.include?(node.children.first.type)
+          n_pair?(node) && n_self?(node.children.first)
         end
       end # Kwargs
     end # Node

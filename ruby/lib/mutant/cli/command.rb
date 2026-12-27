@@ -224,11 +224,9 @@ module Mutant
         world.stdout
       end
 
-      def puts(message)
+      def print(message)
         output.puts(message)
       end
-
-      alias_method :print, :puts
 
       def parse_remaining_arguments(arguments)
         if arguments.empty?

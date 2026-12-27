@@ -29,6 +29,22 @@ RSpec.describe Mutant::Reporter::CLI::Format::Progressive do
     )
   end
 
+  describe '#start' do
+    let(:tty?) { false }
+
+    it 'returns environment report' do
+      expect(format.start(env)).to include("Mutant environment:\n", "Subjects:        1\n")
+    end
+  end
+
+  describe '#test_start' do
+    let(:tty?) { false }
+
+    it 'returns test environment report' do
+      expect(format.test_start(env)).to include("Test environment:\n", "Tests:        2\n")
+    end
+  end
+
   describe '#progress' do
     subject { format.progress(status) }
 

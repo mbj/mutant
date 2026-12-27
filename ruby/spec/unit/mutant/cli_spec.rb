@@ -2,7 +2,7 @@
 
 RSpec.describe Mutant::CLI do
 
-  describe '.parse' do
+  describe '.parse', mutant_expression: 'Mutant::CLI::Command*' do
     let(:events)                 { []                                        }
     let(:expected_print_profile) { false                                     }
     let(:expected_zombie)        { false                                     }
@@ -1149,9 +1149,7 @@ RSpec.describe Mutant::CLI do
       include_examples 'CLI run'
     end
 
-    context 'environment subject list', mutant_expression: %w[
-      Mutant::CLI::Command::Environment::Subject::List*
-    ] do
+    context 'environment subject list' do
       include_context 'environment'
 
       let(:arguments) { %w[environment subject list] }
@@ -1195,9 +1193,7 @@ RSpec.describe Mutant::CLI do
       end
     end
 
-    context 'environment subject list --help', mutant_expression: %w[
-      Mutant::CLI::Command::Environment::Subject::List*
-    ] do
+    context 'environment subject list --help' do
       message = <<~MESSAGE
         usage: mutant environment subject list [options]
 
@@ -1262,9 +1258,7 @@ RSpec.describe Mutant::CLI do
       include_examples 'CLI run'
     end
 
-    context 'environment subject list with several subjects', mutant_expression: %w[
-      Mutant::CLI::Command::Environment::Subject::List*
-    ] do
+    context 'environment subject list with several subjects' do
       include_context 'environment'
 
       let(:subjects) { [subject_a, subject_b, subject_a] }
@@ -1398,10 +1392,7 @@ RSpec.describe Mutant::CLI do
       end
     end
 
-    context 'run', mutant_expression: %w[
-      Mutant::CLI.parse
-      Mutant::CLI::Command::Environment::Run*
-    ] do
+    context 'run' do
       include_context 'environment'
 
       let(:expected_events) do
@@ -1601,10 +1592,7 @@ RSpec.describe Mutant::CLI do
         end
       end
 
-      context 'on invalid --selection', mutant_expression: %w[
-        Mutant::CLI::Command::Environment#add_selection_options
-        Mutant::CLI::Command::Environment#selection
-      ] do
+      context 'on invalid --selection' do
         let(:arguments) { %w[run --selection invalid] }
 
         it 'returns expected error' do
@@ -1665,10 +1653,7 @@ RSpec.describe Mutant::CLI do
         end
       end
 
-      context 'on --selection', mutant_expression: %w[
-        Mutant::CLI::Command::Environment#add_selection_options
-        Mutant::CLI::Command::Environment#selection
-      ] do
+      context 'on --selection' do
         let(:arguments) { %w[run --selection context_map] }
 
         let(:expected_cli_config) do
@@ -1678,10 +1663,7 @@ RSpec.describe Mutant::CLI do
         include_examples 'CLI run'
       end
 
-      context 'on --selection-path', mutant_expression: %w[
-        Mutant::CLI::Command::Environment#add_selection_options
-        Mutant::CLI::Command::Environment#selection
-      ] do
+      context 'on --selection-path' do
         let(:arguments) { %w[run --selection-path tmp/coverage] }
 
         let(:expected_cli_config) do
