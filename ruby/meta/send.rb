@@ -2279,6 +2279,14 @@ Mutant::Meta::Example.add :send do
 end
 
 Mutant::Meta::Example.add :send do
+  source 'foo(nil => bar)'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'foo(nil => nil)'
+end
+
+Mutant::Meta::Example.add :send do
   source 'foo(**self.bar)'
 
   singleton_mutations

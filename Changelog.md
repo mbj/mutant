@@ -32,6 +32,9 @@
   option and read the comment as regexp syntax. Comments in extended
   regexps are no longer mutated.
 
+* Mutate the values of `nil` keys in keyword arguments. Mutant emitted no
+  mutations of `bar` in `foo(nil => bar)`.
+
 * Fail `mutant run` when it finds no subjects. A typo in a subject expression, or
   a renamed class, reported 100% coverage and exited successfully without testing
   anything. Runs with `--since` still succeed when no subject changed.
