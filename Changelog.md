@@ -32,6 +32,11 @@
   option and read the comment as regexp syntax. Comments in extended
   regexps are no longer mutated.
 
+* Fail `mutant run` when it finds no subjects. A typo in a subject expression, or
+  a renamed class, reported 100% coverage and exited successfully without testing
+  anything. Runs with `--since` still succeed when no subject changed.
+  [#1143](https://github.com/mbj/mutant/issues/1143)
+
 * Fix `--start-subject` and `--ignore-subject` on an exact constant, such as
   `Foo::Bar`. The expression matched none of the methods on the constant, so
   `--start-subject Foo::Bar` selected no subjects, and an ignore of `Foo::Bar`
