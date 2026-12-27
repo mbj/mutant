@@ -242,6 +242,185 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
           expect(apply).to eql([2..2].to_set)
         end
       end
+
+      context 'removal of a disable directive' do
+        let(:old) do
+          <<~'STR'
+            a
+              # mutant:disable
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            b
+          STR
+        end
+
+        it 'includes the line after it' do
+          expect(apply).to eql([1.5..1.5, 2..2].to_set)
+        end
+      end
+
+      context 'removal of a disable directive with a reason' do
+        let(:old) do
+          <<~'STR'
+            a
+            # foo mutant:disable -- bar
+            # baz
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            b
+          STR
+        end
+
+        it 'includes the line after it' do
+          expect(apply).to eql([1.5..1.5, 2..2].to_set)
+        end
+      end
+
+      context 'replacement of a disable directive' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            # foo
+            # bar
+            b
+          STR
+        end
+
+        it 'includes the line after the replacement' do
+          expect(apply).to eql([2..3, 4..4].to_set)
+        end
+      end
+
+      context 'addition of a disable directive' do
+        let(:old) do
+          <<~'STR'
+            a
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            # mutant:disable
+            b
+          STR
+        end
+
+        it 'does not include the line after it' do
+          expect(apply).to eql([2..2].to_set)
+        end
+      end
+
+      context 'removal of lines that only resemble a disable directive' do
+        let(:old) do
+          <<~'STR'
+            a
+            b # mutant:disable
+            # mutant:disabled
+            # nomutant:disable
+            c
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            c
+          STR
+        end
+
+        it 'does not include the line after it' do
+          expect(apply).to eql([1.5..1.5].to_set)
+        end
+      end
+
+      context 'removal of a disable directive before another modification' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            b
+            c
+            d
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            b
+            c
+            e
+          STR
+        end
+
+        it 'only includes the line after the directive' do
+          expect(apply).to eql([1.5..1.5, 2..2, 4..4].to_set)
+        end
+      end
+
+      context 'removal of a disable directive with its subject' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            b
+            c
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            c
+          STR
+        end
+
+        it 'does not include the line after it' do
+          expect(apply).to eql([1.5..1.5].to_set)
+        end
+      end
+
+      context 'removal of a disable directive after a subject' do
+        let(:old) do
+          <<~'STR'
+            a
+            b
+            # mutant:disable
+            c
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            c
+          STR
+        end
+
+        it 'includes the line after it' do
+          expect(apply).to eql([1.5..1.5, 2..2].to_set)
+        end
+      end
     end
   end
 end
