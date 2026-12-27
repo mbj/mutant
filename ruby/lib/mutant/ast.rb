@@ -7,6 +7,10 @@ module Mutant
       :comment_associations
     )
 
+    METHOD_TYPES = %i[def defs].freeze
+
+    private_constant(*constants(false))
+
     class View
       include Adamantium, Anima.new(:node, :stack)
     end
@@ -26,37 +30,47 @@ module Mutant
     #
     # @return [Array<::Parser::Source::Comment>]
     def comments(view)
-      macros    = view.stack.reverse.take_while { |node| node.type.equal?(:send) }
-      statement = macros.last || view.node
-      parent    = view.stack.at(-macros.length.succ)
-
-      [view.node, *macros, *signature(parent, statement)].flat_map do |node|
-        comment_associations.fetch(node, EMPTY_ARRAY)
-      end
+      commented_nodes(view).flat_map { |node| comment_associations.fetch(node, EMPTY_ARRAY) }
     end
 
-    # Line of the statement after a sorbet signature
+    # Lines of the methods that comments before a line of code apply to
     #
     # @param [Integer] line
     #
-    # @return [Integer]
-    #   the line itself, unless a signature with a statement after it starts there
-    def signed_line(line)
-      on_line(line)
-        .select { |view| signature?(view.node) }
-        .flat_map { |view| statement_pairs(view.stack.last).select { |previous, _| previous.equal?(view.node) } }
-        .map { |_, current| current.location.line }
-        .first || line
+    # @return [Array<Integer>]
+    #   the line itself when there is no such method
+    def method_lines(line)
+      commented_method_lines.fetch(line) { [line] }
     end
 
   private
 
-    def statement_pairs(parent)
-      (parent&.type.equal?(:begin) ? parent.children : EMPTY_ARRAY).each_cons(2)
+    def commented_nodes(view)
+      macros    = view.stack.reverse.take_while { |node| node.type.equal?(:send) }
+      statement = macros.last || view.node
+      parent    = view.stack.at(-macros.length.succ)
+
+      [view.node, *macros, *signature(parent, statement)]
     end
 
+    def commented_method_lines
+      line_map.each_key.with_object({}) do |method_line, lines|
+        on_line(method_line).each do |view|
+          next unless METHOD_TYPES.include?(view.node.type)
+
+          commented_nodes(view).map { |node| node.location.line }.uniq.each do |line|
+            (lines[line] ||= []) << method_line
+          end
+        end
+      end
+    end
+    memoize :commented_method_lines
+
     def signature(parent, statement)
-      statement_pairs(parent)
+      siblings = parent&.type.equal?(:begin) ? parent.children : EMPTY_ARRAY
+
+      siblings
+        .each_cons(2)
         .select { |previous, current| current.equal?(statement) && signature?(previous) }
         .map(&:first)
     end

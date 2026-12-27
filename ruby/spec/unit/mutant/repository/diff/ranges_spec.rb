@@ -530,6 +530,60 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
         end
       end
 
+      context 'removal of a disable directive before a multi-line macro' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            memoize(
+              def b; end
+            )
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            memoize(
+              def b; end
+            )
+          STR
+        end
+
+        it 'includes the line of the method' do
+          expect(apply).to eql([1.5..1.5, 3..3].to_set)
+        end
+      end
+
+      context 'removal of several disable directives' do
+        let(:old) do
+          <<~'STR'
+            # mutant:disable
+            def a; end
+            # mutant:disable
+            def b; end
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            def a; end
+            def b; end
+          STR
+        end
+
+        it 'includes the lines of all methods' do
+          expect(apply).to eql([0.5..0.5, 1..1, 1.5..1.5, 2..2].to_set)
+        end
+
+        it 'reads the new file once' do
+          apply
+
+          expect(path).to have_received(:read).once
+          expect(path).to have_received(:binread).once
+        end
+      end
+
       context 'addition of a disable directive' do
         let(:old) do
           <<~'STR'
@@ -548,6 +602,13 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
 
         it 'does not include the line after it' do
           expect(apply).to eql([2..2].to_set)
+        end
+
+        it 'does not read the new file' do
+          apply
+
+          expect(path).not_to have_received(:read)
+          expect(path).not_to have_received(:binread)
         end
       end
 

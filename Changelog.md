@@ -57,7 +57,7 @@
   removing a method selected the ones that moved up into its place. Removed
   lines now only select the subject they were removed from, and removing a
   `mutant:disable` comment selects the subject below it, also when it was above
-  a Sorbet signature.
+  a macro or a Sorbet signature.
   [#966](https://github.com/mbj/mutant/issues/966)
 
 * Fix `--since` with a customized `git diff`. Mutant parsed the output of

@@ -47,84 +47,63 @@ RSpec.describe Mutant::AST do
     end
   end
 
-  describe '#signed_line' do
+  describe '#method_lines' do
     def apply(line)
-      Mutant::Parser
-        .new
-        .call(instance_double(Pathname, expand_path: 'path', read: source))
-        .signed_line(line)
+      ast.method_lines(line)
     end
 
-    context 'on several statements' do
-      let(:source) do
-        <<~'RUBY'
+    let(:ast) do
+      Mutant::Parser.new.call(instance_double(Pathname, expand_path: 'path', read: <<~'RUBY'))
+        foo
+        class Bar
           sig { void }
           # comment
-          def foo; end
+          def a; end
 
           sig do
             void
           end
-          private def bar; end
-          foo { void }
-          baz
-          sig { void }
-        RUBY
-      end
+          private memoize(
+            def self.b
+              baz
+            end
+          )
 
-      it 'returns the line of the statement after a signature' do
-        expect([1, 5].map(&method(:apply))).to eql([3, 8])
-      end
-
-      it 'returns the line itself for any other line' do
-        lines = [2, 3, 4, 6, 8, 9, 10, 12]
-
-        expect(lines.map(&method(:apply))).to eql(lines)
-      end
-
-      it 'returns the line itself for a signature without a statement after it' do
-        expect(apply(11)).to be(11)
-      end
-    end
-
-    context 'on several signatures on the same line' do
-      let(:source) { "sig { void }; sig { void }\ndef foo; end\n" }
-
-      it 'returns the line of the statement after the first one' do
-        expect(apply(1)).to be(1)
-      end
-    end
-
-    context 'on a signature in a class' do
-      let(:source) do
-        <<~'RUBY'
-          foo
-          class Bar
-            sig { void }
-            def baz; end
+          attr_reader(
+            :c
+          )
+          included do
+            def d; end
           end
-        RUBY
-      end
-
-      it 'returns the line of the statement after the signature' do
-        expect(apply(3)).to be(4)
-      end
+          foo(def e; end, def f; end)
+          sig { void }
+        end
+      RUBY
     end
 
-    context 'on a signature that is the only statement' do
-      let(:source) { "\nsig { void }\n" }
-
-      it 'returns the line itself' do
-        expect(apply(2)).to be(2)
-      end
+    it 'returns the lines of methods for the lines their comments can precede' do
+      expect([3, 5, 7, 10, 11, 20].to_h { |line| [line, apply(line)] }).to eql(
+        3  => [5],
+        5  => [5],
+        7  => [11],
+        10 => [11],
+        11 => [11],
+        20 => [20]
+      )
     end
 
-    context 'on a signature that is an argument' do
-      let(:source) { "\nfoo(sig { void },\n  bar)\n" }
+    it 'returns the lines of all methods that are arguments of the same macro' do
+      expect(apply(22)).to eql([22, 22])
+    end
 
-      it 'returns the line itself' do
-        expect(apply(2)).to be(2)
-      end
+    it 'returns the line itself for any other line' do
+      lines = [1, 2, 4, 6, 8, 12, 16, 17, 19, 23, 99]
+
+      expect(lines.map(&method(:apply))).to eql(lines.map { |line| [line] })
+    end
+
+    it 'does not build the lines again' do
+      expect(apply(3)).to be(apply(3))
     end
   end
 
