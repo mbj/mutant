@@ -23,21 +23,21 @@ Use the `--since git-reference` flag to enable automatic filtering of the
 matched subjects to the ones that have a line changed since the reference
 point.
 
-Internally mutant will use the semantics of `git diff git-reference` to
-determine which subjects have changes. A subject is selected by this mechanism
-when `git diff` reports a hunk that overlaps with the current subjects line
-range.
+Internally mutant uses `git diff-index git-reference`, which compares your working
+tree with the reference point. A subject is selected by this mechanism when git
+reports a hunk that overlaps with the current subjects line range. Uncommitted
+changes to tracked files count as well, but files you did not `git add` yet do not.
 
 ## Example
 
 On a branch, executing:
 
 ```
-mutant --since master 'ProjectNamespace*'
+mutant run --since main 'ProjectNamespace*'
 ```
 
 Will run mutation testing against all subjects that have a direct source code
-since the `master` branch. Assuming your project has 100 subjects, and you
+change since the `main` branch. Assuming your project has 100 subjects, and you
 touched 2 of them in your branch: Mutant will only select these 2 subjects for
 mutation testing.
 
@@ -57,8 +57,58 @@ nightly job.
 Incremental is also a good mode to retrofit mutation testing into a legacy
 project.
 
-Good selectors for reference points are `HEAD~1` (the previous commit) or
-`master` (the integration branch).
+## Choosing a reference point
+
+Mutant accepts any revision that `git diff-index` does. Good reference points are:
+
+* `HEAD~1`, the previous commit.
+* `main`, the integration branch, as long as your branch is up to date with it.
+* The commit where your branch forked off, if `main` has moved on since then:
+
+  ```sh
+  mutant run --since "$(git merge-base main HEAD)" 'ProjectNamespace*'
+  ```
+
+Mutant compares with the latest commit of the branch you name. When `main` has
+commits that your branch does not, it also selects the subjects those commits
+changed, even though you did not touch them. The merge base avoids that.
+
+Ranges such as `main..HEAD` or `main...HEAD` do not work, as mutant needs a single
+revision.
+
+## Continuous integration
+
+Many CI systems only fetch the latest commit by default, which is known as a
+shallow clone. It contains neither `HEAD~1` nor `main`, so mutant fails with:
+
+```
+Failed to find the changes to select subjects by: fatal: ambiguous argument 'HEAD~1': unknown revision or path not in the working tree.
+```
+
+Configure your CI to fetch the history up to your reference point. On GitHub
+Actions, `actions/checkout` fetches one commit unless you set `fetch-depth`. In a
+workflow for pull requests, it checks out a merge of the pull request into its base
+branch, so `HEAD~1` is the base branch and two commits are enough:
+
+```yaml
+on: pull_request
+
+jobs:
+  mutant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - run: bundle exec mutant run --since HEAD~1
+```
+
+To use a branch or a merge base as the reference point, set `fetch-depth: 0`, which
+fetches the whole history. CI usually has no local `main` branch, so name the remote
+one, as in `--since origin/main`.
 
 ## Limitations
 

@@ -107,15 +107,48 @@ RSpec.describe Mutant::Repository::Diff do
             selector:  :capture_command,
             arguments: [%w[git diff-index to_rev]],
             reaction:  { return: mk_command_failure("fatal: ambiguous argument 'to_rev'\n") }
+          },
+          {
+            receiver:  world,
+            selector:  :capture_command,
+            arguments: [%w[git rev-parse --is-shallow-repository]],
+            reaction:  { return: shallow_result }
           }
         ]
       end
 
-      it 'returns the error reported by git' do
-        verify_events do
-          expect(apply).to eql(
-            left("Failed to find the changes to select subjects by: fatal: ambiguous argument 'to_rev'\n")
-          )
+      let(:git_error) do
+        "Failed to find the changes to select subjects by: fatal: ambiguous argument 'to_rev'\n"
+      end
+
+      context 'in a full clone' do
+        let(:shallow_result) { mk_command_status_result("false\n") }
+
+        it 'returns the error reported by git' do
+          verify_events { expect(apply).to eql(left(git_error)) }
+        end
+      end
+
+      context 'in a shallow clone' do
+        let(:shallow_result) { mk_command_status_result("true\n") }
+
+        it 'returns the error reported by git and explains how to fetch the revision' do
+          verify_events do
+            expect(apply).to eql(left(<<~MESSAGE))
+              #{git_error}
+              This repository is a shallow clone, so it may not contain the revision.
+              Many CI systems only fetch the latest commit. Configure yours to fetch more, see:
+              https://github.com/mbj/mutant/blob/main/docs/incremental.md#continuous-integration
+            MESSAGE
+          end
+        end
+      end
+
+      context 'when git cannot tell if the clone is shallow' do
+        let(:shallow_result) { mk_command_failure("fatal: other\n") }
+
+        it 'returns the error reported by git' do
+          verify_events { expect(apply).to eql(left(git_error)) }
         end
       end
     end

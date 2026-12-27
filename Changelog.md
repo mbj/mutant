@@ -84,8 +84,11 @@
 * Report git failures on `--since` as an error message. Running with `--since`
   outside of a git repository, or with a revision git does not know, crashed
   with a backtrace that did not include the reason. Mutant now prints the
-  message from git, and does so before it loads the application.
+  message from git, and does so before it loads the application. In a shallow
+  clone, which is the default on many CI systems, it also explains how to fetch
+  the missing history.
   [#1083](https://github.com/mbj/mutant/issues/1083)
+  [#1011](https://github.com/mbj/mutant/issues/1011)
 
 * Keep pattern matches that bind local variables. Mutating
   `h => { a: }; a.upcase` emitted `a.upcase` alone, and `x in { a: }; a`
