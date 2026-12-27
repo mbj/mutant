@@ -35,13 +35,28 @@ module Mutant
       end
     end
 
+    # Line of the statement after a sorbet signature
+    #
+    # @param [Integer] line
+    #
+    # @return [Integer]
+    #   the line itself, unless a signature with a statement after it starts there
+    def signed_line(line)
+      on_line(line)
+        .select { |view| signature?(view.node) }
+        .flat_map { |view| statement_pairs(view.stack.last).select { |previous, _| previous.equal?(view.node) } }
+        .map { |_, current| current.location.line }
+        .first || line
+    end
+
   private
 
-    def signature(parent, statement)
-      siblings = parent&.type.equal?(:begin) ? parent.children : EMPTY_ARRAY
+    def statement_pairs(parent)
+      (parent&.type.equal?(:begin) ? parent.children : EMPTY_ARRAY).each_cons(2)
+    end
 
-      siblings
-        .each_cons(2)
+    def signature(parent, statement)
+      statement_pairs(parent)
         .select { |previous, current| current.equal?(statement) && signature?(previous) }
         .map(&:first)
     end

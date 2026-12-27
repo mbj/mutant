@@ -47,6 +47,87 @@ RSpec.describe Mutant::AST do
     end
   end
 
+  describe '#signed_line' do
+    def apply(line)
+      Mutant::Parser
+        .new
+        .call(instance_double(Pathname, expand_path: 'path', read: source))
+        .signed_line(line)
+    end
+
+    context 'on several statements' do
+      let(:source) do
+        <<~'RUBY'
+          sig { void }
+          # comment
+          def foo; end
+
+          sig do
+            void
+          end
+          private def bar; end
+          foo { void }
+          baz
+          sig { void }
+        RUBY
+      end
+
+      it 'returns the line of the statement after a signature' do
+        expect([1, 5].map(&method(:apply))).to eql([3, 8])
+      end
+
+      it 'returns the line itself for any other line' do
+        lines = [2, 3, 4, 6, 8, 9, 10, 12]
+
+        expect(lines.map(&method(:apply))).to eql(lines)
+      end
+
+      it 'returns the line itself for a signature without a statement after it' do
+        expect(apply(11)).to be(11)
+      end
+    end
+
+    context 'on several signatures on the same line' do
+      let(:source) { "sig { void }; sig { void }\ndef foo; end\n" }
+
+      it 'returns the line of the statement after the first one' do
+        expect(apply(1)).to be(1)
+      end
+    end
+
+    context 'on a signature in a class' do
+      let(:source) do
+        <<~'RUBY'
+          foo
+          class Bar
+            sig { void }
+            def baz; end
+          end
+        RUBY
+      end
+
+      it 'returns the line of the statement after the signature' do
+        expect(apply(3)).to be(4)
+      end
+    end
+
+    context 'on a signature that is the only statement' do
+      let(:source) { "\nsig { void }\n" }
+
+      it 'returns the line itself' do
+        expect(apply(2)).to be(2)
+      end
+    end
+
+    context 'on a signature that is an argument' do
+      let(:source) { "\nfoo(sig { void },\n  bar)\n" }
+
+      it 'returns the line itself' do
+        expect(apply(2)).to be(2)
+      end
+    end
+  end
+
   describe '#comments' do
     def apply
       ast  = Mutant::Parser.new.call(instance_double(Pathname, expand_path: 'path', read: source))

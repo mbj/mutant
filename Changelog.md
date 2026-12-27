@@ -56,7 +56,8 @@
   numbers of both the old and the new file with the subjects in the new file, so
   removing a method selected the ones that moved up into its place. Removed
   lines now only select the subject they were removed from, and removing a
-  `mutant:disable` comment selects the subject below it.
+  `mutant:disable` comment selects the subject below it, also when it was above
+  a Sorbet signature.
   [#966](https://github.com/mbj/mutant/issues/966)
 
 * Fix `--since` with a customized `git diff`. Mutant parsed the output of

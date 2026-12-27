@@ -6,7 +6,7 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
       described_class.parse(diff, path)
     end
 
-    let(:path) { instance_double(Pathname, binread: new.b) }
+    let(:path) { instance_double(Pathname, binread: new.b, expand_path: 'path', read: new) }
 
     let(:diff) do
       Tempfile.open('old') do |old_file|
@@ -427,6 +427,106 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
 
         it 'includes the line after the replacement' do
           expect(apply).to eql([2..3, 4..4].to_set)
+        end
+      end
+
+      context 'removal of a disable directive before a signature' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            sig { void }
+            def b; end
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            sig { void }
+            def b; end
+          STR
+        end
+
+        it 'includes the line of the method' do
+          expect(apply).to eql([1.5..1.5, 3..3].to_set)
+        end
+      end
+
+      context 'removal of a disable directive before a multi-line signature and comments' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            # foo
+            sig do
+              void
+            end
+
+            # bar
+            def b; end
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            # foo
+            sig do
+              void
+            end
+
+            # bar
+            def b; end
+          STR
+        end
+
+        it 'includes the line of the method' do
+          expect(apply).to eql([1.5..1.5, 8..8].to_set)
+        end
+      end
+
+      context 'removal of a disable directive before a signature without a method' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            sig { void }
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            sig { void }
+          STR
+        end
+
+        it 'includes the line of the signature' do
+          expect(apply).to eql([1.5..1.5, 2..2].to_set)
+        end
+      end
+
+      context 'removal of a disable directive before a block that is not a signature' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            foo { void }
+            def b; end
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            foo { void }
+            def b; end
+          STR
+        end
+
+        it 'includes the line of the block' do
+          expect(apply).to eql([1.5..1.5, 2..2].to_set)
         end
       end
 

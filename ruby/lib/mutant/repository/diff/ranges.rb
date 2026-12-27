@@ -21,7 +21,8 @@ module Mutant
         # line ranges that contain both of these lines.
         #
         # Removing only the disable directive of a subject also changes that
-        # subject, so the first line of code after the change is included as well.
+        # subject, so the first line of code after the change is included as well,
+        # or the one after it when it's a sorbet signature.
         #
         # @param [String] diff
         # @param [Pathname] path of the new file
@@ -37,7 +38,7 @@ module Mutant
           start, length = match.captures.map { |capture| Integer(capture || 1) }
 
           ranges = [mk_range(start, length)]
-          ranges << mk_range(code_line(path, start + [length, 1].max), 1) if enables_subject?(lines)
+          ranges << mk_range(subject_line(path, start + [length, 1].max), 1) if enables_subject?(lines)
           ranges
         end
         private_class_method :parse_ranges
@@ -50,6 +51,11 @@ module Mutant
             .any?(REMOVED_DISABLE_REGEXP)
         end
         private_class_method :enables_subject?
+
+        def self.subject_line(path, line)
+          Parser.new.call(path).signed_line(code_line(path, line))
+        end
+        private_class_method :subject_line
 
         def self.code_line(path, line)
           line + path.binread.lines.drop(line.pred).take_while { |text| COMMENT_REGEXP.match?(text) }.length
