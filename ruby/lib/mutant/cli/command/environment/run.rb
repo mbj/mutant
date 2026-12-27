@@ -24,12 +24,32 @@ module Mutant
             ===============
           MESSAGE
 
+          NO_SUBJECTS_MESSAGE = <<~'MESSAGE'
+            ===============
+            Mutant found no subjects to mutate.
+            Mutation testing cannot be started.
+
+            This can have various reasons:
+
+            * You did not specify a subject expression, see:
+              https://github.com/mbj/mutant/blob/main/docs/configuration.md#matcher
+            * Your subject expressions, or `--start-subject`, do not match any method.
+              Check them for typos.
+            * The code they match is not loaded, see:
+              https://github.com/mbj/mutant/blob/main/docs/configuration.md#requires
+            * All matching subjects are ignored, or disabled via `mutant:disable`.
+
+            To list the subjects mutant finds, run `mutant environment subject list`.
+            ===============
+          MESSAGE
+
         private
 
           def action
             bootstrap
               .bind(&method(:verify_usage))
               .bind(&method(:validate_tests))
+              .bind(&method(:validate_subjects))
               .bind(&Mutation::Runner.public_method(:call))
               .bind(&method(:from_result))
           end
@@ -37,6 +57,15 @@ module Mutant
           def validate_tests(environment)
             if environment.integration.available_tests.empty?
               Either::Left.new(NO_TESTS_MESSAGE)
+            else
+              Either::Right.new(environment)
+            end
+          end
+
+          # A diff without changes to any subject is a success
+          def validate_subjects(environment)
+            if environment.subjects.empty? && environment.config.matcher.diffs.empty?
+              Either::Left.new(NO_SUBJECTS_MESSAGE)
             else
               Either::Right.new(environment)
             end

@@ -1398,7 +1398,10 @@ RSpec.describe Mutant::CLI do
       end
     end
 
-    context 'run' do
+    context 'run', mutant_expression: %w[
+      Mutant::CLI.parse
+      Mutant::CLI::Command::Environment::Run*
+    ] do
       include_context 'environment'
 
       let(:expected_events) do
@@ -1481,6 +1484,41 @@ RSpec.describe Mutant::CLI do
           end
 
           let(:expected_exit) { false }
+
+          include_examples 'CLI run'
+        end
+      end
+
+      context 'on not having found subjects' do
+        let(:subjects) { [] }
+
+        context 'without a diff' do
+          let(:expected_exit) { false }
+
+          let(:expected_events) do
+            [
+              *super()[..-2],
+              [
+                :stderr,
+                :puts,
+                Mutant::CLI::Command::Environment::Run::NO_SUBJECTS_MESSAGE
+              ]
+            ]
+          end
+
+          include_examples 'CLI run'
+        end
+
+        context 'with a diff' do
+          let(:load_config_result) do
+            super().fmap do |config|
+              config.with(
+                matcher: config.matcher.with(
+                  diffs: [instance_double(Mutant::Repository::Diff)]
+                )
+              )
+            end
+          end
 
           include_examples 'CLI run'
         end
