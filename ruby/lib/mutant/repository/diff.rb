@@ -115,7 +115,7 @@ module Mutant
         def diff_ranges
           world
             .capture_command(%W[git diff-index --unified=0 #{to} -- #{path}])
-            .fmap { |status| Ranges.parse(status.stdout) }
+            .fmap { |status| Ranges.parse(status.stdout, path) }
             .from_right
         end
         memoize :diff_ranges

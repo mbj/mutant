@@ -3,8 +3,10 @@
 RSpec.describe Mutant::Repository::Diff::Ranges do
   describe '.parse' do
     def apply
-      described_class.parse(diff)
+      described_class.parse(diff, path)
     end
+
+    let(:path) { instance_double(Pathname, binread: new.b) }
 
     let(:diff) do
       Tempfile.open('old') do |old_file|
@@ -300,6 +302,125 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
             a
             # foo
             # bar
+            b
+          STR
+        end
+
+        it 'includes the line after the replacement' do
+          expect(apply).to eql([2..3, 4..4].to_set)
+        end
+      end
+
+      context 'removal of a disable directive before other comments' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+              # é
+
+            # foo
+            b
+            c
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+              # é
+
+            # foo
+            b
+            c
+          STR
+        end
+
+        it 'includes the first line of code after it' do
+          expect(apply).to eql([1.5..1.5, 5..5].to_set)
+        end
+      end
+
+      context 'removal of a disable directive with the blank line after it' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            b
+          STR
+        end
+
+        it 'includes the line after it' do
+          expect(apply).to eql([1.5..1.5, 2..2].to_set)
+        end
+      end
+
+      context 'replacement of a disable directive before other comments' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            # foo
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            # bar
+            # foo
+            b
+          STR
+        end
+
+        it 'includes the first line of code after the replacement' do
+          expect(apply).to eql([2..2, 4..4].to_set)
+        end
+      end
+
+      context 'removal of a disable directive before trailing comments' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            # foo
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            # foo
+          STR
+        end
+
+        it 'includes the line after the end of the file' do
+          expect(apply).to eql([1.5..1.5, 3..3].to_set)
+        end
+      end
+
+      context 'replacement of a disable directive with code' do
+        let(:old) do
+          <<~'STR'
+            a
+            # mutant:disable
+            b
+          STR
+        end
+
+        let(:new) do
+          <<~'STR'
+            a
+            c
+            d
             b
           STR
         end
