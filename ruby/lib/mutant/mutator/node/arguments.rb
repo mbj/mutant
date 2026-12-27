@@ -18,10 +18,6 @@ module Mutant
           emit_procarg0_removal
         end
 
-        def forward_type?(removed)
-          n_forward_arg?(removed) || n_restarg?(removed) || n_kwrestarg?(removed)
-        end
-
         def removed_block_arg?(new_arguments)
           anonymous_block_arg? && new_arguments.none?(&ANONYMOUS_BLOCKARG_PRED)
         end
@@ -63,7 +59,10 @@ module Mutant
           return unless children.one? && n_procarg0?(procarg0 = Mutant::Util.one(children))
 
           arguments = procarg0.children
-          emit_type(*arguments) if arguments.count > 1
+
+          return if arguments.one?
+
+          emit_type(*arguments)
         end
 
       end # Arguments

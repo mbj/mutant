@@ -7,7 +7,7 @@ module Mutant
       # Mutation emitter to handle noop nodes
       class Noop < self
 
-        handle(:__ENCODING__, :cbase, :lambda)
+        handle(:__ENCODING__, :cbase, :lambda, :procarg0)
 
       private
 

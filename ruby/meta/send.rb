@@ -2268,3 +2268,43 @@ Mutant::Meta::Example.add :send do
   mutation 'bar'
   mutation 'self.grep_v(bar)'
 end
+
+Mutant::Meta::Example.add :send do
+  source 'foo(self.bar => baz)'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'foo(bar => baz)'
+  mutation 'foo(self.bar => nil)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'foo(**self.bar)'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'foo(**nil)'
+  mutation 'foo(**bar)'
+  mutation 'foo(**self)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'Date.parse(foo)'
+
+  singleton_mutations
+  mutation 'Date.jd(foo)'
+  mutation 'Date.civil(foo)'
+  mutation 'Date.strptime(foo)'
+  mutation 'Date.iso8601(foo)'
+  mutation 'Date.rfc3339(foo)'
+  mutation 'Date.xmlschema(foo)'
+  mutation 'Date.rfc2822(foo)'
+  mutation 'Date.rfc822(foo)'
+  mutation 'Date.httpdate(foo)'
+  mutation 'Date.jisx0301(foo)'
+  mutation 'Date.parse'
+  mutation 'Date.parse(nil)'
+  mutation 'self.parse(foo)'
+  mutation 'Date'
+  mutation 'foo'
+end

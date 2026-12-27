@@ -116,13 +116,6 @@ module Mutant
         range.begin.upto(children.length + range.end)
       end
 
-      def mutate_single_child
-        children.each_with_index do |child, index|
-          mutate_child(index)
-          yield child, index unless children.one?
-        end
-      end
-
       def run(mutator)
         mutator.call(
           config:,
@@ -139,9 +132,9 @@ module Mutant
 
       def contains_lvar_assignment?(node)
         case node.type
-        when Unparser::AST::ASSIGN_NODES, :match_var
+        when Unparser::AST::ASSIGN_NODES
           true
-        when *Unparser::AST::RESET_NODES
+        when Unparser::AST::RESET_NODES
           false
         else
           node.children.any? do |child|

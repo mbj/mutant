@@ -159,15 +159,17 @@ RSpec.describe Mutant::Mutator::Node do
             s(:def, :foo, s(:args), s(:send, nil, :bar))
           end
 
+          let(:expected) do
+            [
+              s(:def, :foo, s(:args), nil),
+              s(:def, :foo, s(:args), s(:nil)),
+              s(:def, :foo, s(:args), s(:send, nil, :raise)),
+              s(:def, :foo, s(:args), s(:zsuper))
+            ].to_set
+          end
+
           it 'returns all mutations' do
-            expect(apply).to eql(
-              [
-                s(:def, :foo, s(:args), nil),
-                s(:def, :foo, s(:args), s(:nil)),
-                s(:def, :foo, s(:args), s(:send, nil, :raise)),
-                s(:def, :foo, s(:args), s(:zsuper))
-              ].to_set
-            )
+            expect(apply).to eql(expected)
           end
         end
       end

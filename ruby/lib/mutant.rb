@@ -185,7 +185,6 @@ module Mutant
     require 'mutant/mutator/node/ensure'
     require 'mutant/mutator/node/match_current_line'
     require 'mutant/mutator/node/index'
-    require 'mutant/mutator/node/procarg_zero'
     require 'mutant/mutator/node/kwargs'
     require 'mutant/mutator/node/numblock'
     require 'mutant/mutator/node/itblock' if RUBY_VERSION > '3.4.0'
