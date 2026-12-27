@@ -91,7 +91,7 @@ module Mutant
 
         def subject
           self.class::SUBJECT_CLASS.new(
-            config:     subject_config(matched_view.node),
+            config:     subject_config,
             context:,
             node:       matched_view.node,
             visibility:
@@ -162,9 +162,9 @@ module Mutant
           end
         end
 
-        def subject_config(node)
+        def subject_config
           Subject::Config.parse(
-            comments: ast.comment_associations.fetch(node, []),
+            comments: ast.comments(matched_view),
             mutation: env.config.mutation
           )
         end

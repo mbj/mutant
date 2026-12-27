@@ -21,6 +21,22 @@ class SomeClass
 end
 ```
 
+The comment also applies when the method is an argument of a macro, or has a Sorbet
+signature:
+
+```ruby
+class SomeClass
+  # mutant:disable
+  private def some_method
+  end
+
+  # mutant:disable
+  sig { void }
+  def other_method
+  end
+end
+```
+
 More inline configuration will be made available over time.
 
 ### Configuration File
