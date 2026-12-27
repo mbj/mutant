@@ -124,10 +124,10 @@ Mutant is supported on Linux and macOS.
 
 | Version | Runtime | Syntax | Mutations |
 | ------- | ------- | ------ | --------- |
-| 3.2     | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | 3.3     | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | 3.4     | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | 4.0     | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| 4.1     | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 
 ## Rails
 
