@@ -21,26 +21,33 @@ module Mutant
         # line ranges that contain both of these lines.
         #
         # Removing only the disable directive of a subject also changes that
-        # subject, so the first line of code after the change is included as well.
+        # subject, so the line of the method after the change is included as well.
         #
         # @param [String] diff
         # @param [Pathname] path of the new file
         #
         # @return [Set<Range<Numeric>>]
         def self.parse(diff, path)
-          diff.lines.slice_before(REGEXP).flat_map { |lines| parse_ranges(lines, path) }.to_set
+          hunks    = diff.lines.slice_before(REGEXP).select { |lines| REGEXP.match?(lines.first) }
+          enabling = hunks.select(&method(:enables_subject?)).map { |lines| following_line(lines) }
+
+          [
+            *hunks.map { |lines| mk_range(*position(lines)) },
+            *method_lines(path, enabling).map { |line| line..line }
+          ].to_set
         end
 
-        def self.parse_ranges(lines, path)
-          match = REGEXP.match(lines.first) or return EMPTY_ARRAY
-
-          start, length = match.captures.map { |capture| Integer(capture || 1) }
-
-          ranges = [mk_range(start, length)]
-          ranges << mk_range(code_line(path, start + [length, 1].max), 1) if enables_subject?(lines)
-          ranges
+        def self.position(lines)
+          REGEXP.match(lines.first).captures.map { |capture| Integer(capture || 1) }
         end
-        private_class_method :parse_ranges
+        private_class_method :position
+
+        def self.following_line(lines)
+          start, length = position(lines)
+
+          start + [length, 1].max
+        end
+        private_class_method :following_line
 
         def self.enables_subject?(lines)
           lines
@@ -51,8 +58,18 @@ module Mutant
         end
         private_class_method :enables_subject?
 
-        def self.code_line(path, line)
-          line + path.binread.lines.drop(line.pred).take_while { |text| COMMENT_REGEXP.match?(text) }.length
+        def self.method_lines(path, lines)
+          return EMPTY_ARRAY if lines.empty?
+
+          ast    = Parser.new.call(path)
+          source = path.binread.lines
+
+          lines.flat_map { |line| ast.method_lines(code_line(source, line)) }
+        end
+        private_class_method :method_lines
+
+        def self.code_line(source, line)
+          line + source.drop(line.pred).take_while { |text| COMMENT_REGEXP.match?(text) }.length
         end
         private_class_method :code_line
 

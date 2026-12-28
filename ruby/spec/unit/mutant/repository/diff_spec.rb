@@ -242,7 +242,7 @@ RSpec.describe Mutant::Repository::Diff do
         before do
           root = allowed_paths.fetch('/foo')
 
-          allow(path).to receive_messages(binread: "a\nb\n# c\nd\ne\n")
+          allow(path).to receive_messages(binread: "a\nb\n# c\nd\ne\n", read: "a\nb\n# c\nd\ne\n")
           allow(root).to receive(:join).and_call_original
           allow(root).to receive(:join).with(allowed_paths.fetch('bar.rb').to_s).and_return(path)
         end
