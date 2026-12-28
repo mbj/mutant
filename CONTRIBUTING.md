@@ -32,6 +32,7 @@ Mutant is tested on CI across the following dimensions:
   * rspec integration-misc: Integration tests for isolation and parallelism
   * rspec integration-minitest: Integration tests for minitest support
   * rspec integration-test-unit: Integration tests for test-unit support
+  * rspec integration-tldr: Integration tests for tldr support
   * rspec integration-rspec: Integration tests for rspec support
   * rspec integration-generation: Tests for mutation generation
   * rspectre: Detection of unused test setup in the unit specs

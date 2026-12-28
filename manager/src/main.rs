@@ -72,6 +72,7 @@ fn release() -> ruby::RunResult {
         "mutant-rspec.gemspec",
         "mutant-minitest.gemspec",
         "mutant-test-unit.gemspec",
+        "mutant-tldr.gemspec",
     ];
 
     for gemspec in GEMSPECS {

@@ -15,8 +15,8 @@ Gem::Specification.new do |gem|
   gem.require_paths = %w[lib]
 
   exclusion = Dir.glob([
-    'lib/mutant/integration/{minitest,rspec,test_unit,test-unit}.rb',
-    'lib/mutant/{minitest,test_unit}/**.rb'
+    'lib/mutant/integration/{minitest,rspec,test_unit,test-unit,tldr}.rb',
+    'lib/mutant/{minitest,test_unit,tldr}/**.rb'
   ])
 
   gem.files            = Dir.glob('{VERSION,lib/**/*}') - exclusion

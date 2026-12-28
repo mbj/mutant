@@ -12,7 +12,7 @@ Two strategies are available, and by default mutant chooses between them.
 
 Each test carries one or more expressions. RSpec derives them from the leading
 token of an example's full description, or from `mutant_expression` metadata.
-Minitest and Test::Unit take them from the `cover` declaration. A subject
+Minitest, Test::Unit and tldr take them from the `cover` declaration. A subject
 selects the tests whose expression it prefixes.
 
 This costs nothing to set up and keeps the selection tight, but it only sees
@@ -94,7 +94,7 @@ tests are handed over in decides whether one test runs or all of them. Under
    id, so the order depends on the recording's content and not on the order the
    coverage tool happened to write it.
 
-Minitest and Test::Unit run the tests in the order they are given and stop at
+Minitest, Test::Unit and tldr run the tests in the order they are given and stop at
 the first failure, so the ranking arrives intact. Rspec picks its own order for
 groups and for the examples inside them, so mutant installs an ordering strategy
 that sorts both by the ranking. Rspec runs one group at a time, so a group is

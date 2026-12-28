@@ -215,4 +215,5 @@ Style/OneClassPerFile:
   Exclude:
     - 'lib/mutant/integration/minitest.rb'
     - 'lib/mutant/integration/test_unit.rb'
+    - 'lib/mutant/integration/tldr.rb'
     - 'spec/spec_helper.rb'
