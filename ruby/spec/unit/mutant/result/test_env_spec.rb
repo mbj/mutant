@@ -41,10 +41,6 @@ RSpec.describe Mutant::Result::TestEnv do
     instance_double(Mutant::Test, :b)
   end
 
-  let(:test_c) do
-    instance_double(Mutant::Test, :c)
-  end
-
   let(:fail_fast)    { false }
   let(:test_results) { [test_result] }
 

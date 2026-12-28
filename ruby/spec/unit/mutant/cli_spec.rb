@@ -76,7 +76,6 @@ RSpec.describe Mutant::CLI do
 
       context 'with loaded config not exactly equal cli config' do
         let(:load_config_config) { super().with(jobs: 10) }
-        let(:boostrap_config)    { load_config_config     }
 
         it 'uses the modified config for bootstrappin' do
           apply.from_right.call

@@ -6,9 +6,6 @@ RSpec.describe Mutant::Matcher::Config do
       original.merge(other)
     end
 
-    let(:proc_a) { instance_double(Proc, :a) }
-    let(:proc_b) { instance_double(Proc, :b) }
-
     let(:diff_a) { instance_double(Mutant::Repository::Diff, :a) }
     let(:diff_b) { instance_double(Mutant::Repository::Diff, :b) }
 

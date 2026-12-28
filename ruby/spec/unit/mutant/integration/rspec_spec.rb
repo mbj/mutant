@@ -18,7 +18,6 @@ RSpec.describe Mutant::Integration::Rspec do
   let(:rspec_options)         { instance_double(RSpec::Core::ConfigurationOptions) }
   let(:rspec_runner)          { instance_double(RSpec::Core::Runner)               }
   let(:world)                 { fake_world                                         }
-  let(:is_quitting)           { false                                              }
   let(:wants_to_quit)         { false                                              }
 
   let(:example_a) do

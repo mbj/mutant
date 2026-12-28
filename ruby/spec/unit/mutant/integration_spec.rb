@@ -9,9 +9,8 @@ RSpec.describe Mutant::Integration do
     )
   end
 
-  let(:expression_parser)     { instance_double(Mutant::Expression::Parser) }
-  let(:integration_arguments) { %w[argument-a argument-b]                   }
-  let(:world)                 { fake_world                                  }
+  let(:expression_parser) { instance_double(Mutant::Expression::Parser) }
+  let(:world)             { fake_world                                  }
 
   describe '#setup' do
     def apply

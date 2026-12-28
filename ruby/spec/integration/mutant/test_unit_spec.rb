@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require './spec/shared/framework_integration_behavior'
+
 RSpec.describe 'test-unit integration', mutant: false do
   let(:base_cmd) do
     %w[
