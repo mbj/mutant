@@ -13,20 +13,41 @@ module Mutant
           STATS_FORMAT    = 'tests: %d, runtime: %.2fs, killtime: %.2fs'
           NO_DIFF_MESSAGE = 'BUG: No diff generated, please report circumstances to https://github.com/mbj/mutant'
 
+          UNTESTED_EXPLANATION = <<~'MESSAGE'
+            Subjects without tests detected, exiting nonzero!
+            Mutant selected no tests for these subjects, so it did not run their mutations.
+            They count as alive. Add tests for the subjects, or check why mutant did not
+            select the existing ones:
+            https://github.com/mbj/mutant/blob/main/docs/test-selection.md
+          MESSAGE
+
           private_constant(*constants(false))
 
           # Run printer
           #
           # @return [undefined]
           def run
-            unless failed_subject_results.empty?
-              puts(AliveResults::ALIVE_EXPLANATION)
-              failed_subject_results.each(&method(:print_subject_summary))
-            end
+            untested, tested = failed_subject_results.partition { |subject_result| subject_result.tests.empty? }
+
+            print_subjects(AliveResults::ALIVE_EXPLANATION, tested, :print_subject_summary)
+            print_subjects(UNTESTED_EXPLANATION, untested, :print_untested_subject)
             visit(EnvProgress, object)
           end
 
         private
+
+          def print_subjects(explanation, subject_results, printer)
+            return if subject_results.empty?
+
+            puts(explanation)
+            subject_results.each(&method(printer))
+          end
+
+          def print_untested_subject(subject_result)
+            amount = subject_result.amount_mutations_alive
+
+            status("#{subject_result.identification} (#{amount} #{amount.equal?(1) ? 'mutation' : 'mutations'})")
+          end
 
           def print_subject_summary(subject_result)
             uncovered = subject_result.uncovered_results
