@@ -178,6 +178,40 @@ RSpec.describe Mutant::Env do
     end
   end
 
+  describe '#cover_index without selected tests' do
+    before do
+      allow(selector).to receive(:call).with(subject_a).and_return([])
+      allow(isolation).to receive(:call)
+    end
+
+    def apply
+      subject.cover_index(0)
+    end
+
+    it 'returns the result of passing tests' do
+      expect(apply).to eql(
+        Mutant::Result::MutationIndex.new(
+          isolation_result: isolation_success(
+            Mutant::Result::Test.new(
+              job_index: nil,
+              output:    Mutant::LogCapture::String.new(content: ''),
+              passed:    true,
+              runtime:   0.0
+            )
+          ),
+          mutation_index:   0,
+          runtime:          1.0
+        )
+      )
+    end
+
+    it 'does not run the mutation' do
+      apply
+
+      expect(isolation).not_to have_received(:call)
+    end
+  end
+
   describe '#emit_mutation_worker_process_start' do
     let(:index) { 0 }
 

@@ -71,6 +71,20 @@ Mutation output is grouped by selection groups. Each group contains three sectio
    -----------------------
    ```
 
+## Subjects without tests
+
+Mutant does not run the mutations of a subject when it selected no tests for it,
+as nothing could kill them. They count as alive, and the report lists these
+subjects on their own, without diffs:
+
+```text
+Book#remove_page:/home/dev/mutant-examples/lib/book.rb:24 (7 mutations)
+```
+
+Add tests for the subject, or see [Test Selection](/docs/test-selection.md) if you
+expected mutant to select existing ones. `mutant session subject 'Book#remove_page'`
+prints the mutations.
+
 See [What is an Alive Mutation?](/README.md#what-is-an-alive-mutation) for how to act on each
 surviving mutation in the report.
 

@@ -307,6 +307,110 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
     end
   end
 
+  context 'with alive mutations on a subject without selected tests' do
+    with(:mutation_a_criteria_result) { { test_result: false } }
+    with(:mutation_b_criteria_result) { { test_result: false } }
+    with(:subject_a_result)           { { tests: [] } }
+
+    describe '.call' do
+      it_reports <<~'STR'
+        Subjects without tests detected, exiting nonzero!
+        Mutant selected no tests for these subjects, so it did not run their mutations.
+        They count as alive. Add tests for the subjects, or check why mutant did not
+        select the existing ones:
+        https://github.com/mbj/mutant/blob/main/docs/test-selection.md
+        subject-a (2 mutations)
+        Mutant environment:
+        Usage:           unknown
+        Matcher:         #<Mutant::Matcher::Config empty>
+        Integration:     null
+        Jobs:            auto
+        Includes:        []
+        Requires:        []
+        Operators:       light
+        MutationTimeout: 5
+        Selection:       null
+        Subjects:        1
+        All-Tests:       2
+        Available-Tests: 1
+        Selected-Tests:  1
+        Tests/Subject:   1.00 avg
+        Mutations:       2
+        Results:         2
+        Kills:           0
+        Alive:           2
+        Timeouts:        0
+        Runtime:         4.00s
+        Killtime:        2.00s
+        Efficiency:      50.00%
+        Mutations/s:     0.50
+        Coverage:        0.00%
+      STR
+    end
+  end
+
+  context 'with alive mutations on subjects with and without selected tests' do
+    with(:mutation_a_criteria_result) { { test_result: false } }
+    with(:env_result) do
+      {
+        subject_results: [
+          subject_a_result.with(identification: 'subject-b', tests: []),
+          subject_a_result
+        ]
+      }
+    end
+
+    describe '.call' do
+      it_reports <<~'STR'
+        Uncovered mutations detected, exiting nonzero!
+        Alive mutations require one of two actions:
+        A) Keep the mutated code: Your tests specify the correct semantics,
+           and the original code is redundant. Accept the mutation.
+        B) Add a missing test: The original code is correct, but the tests
+           do not verify the behavior the mutation removed.
+        subject-a
+        tests: 1, runtime: 2.00s, killtime: 2.00s
+        evil:subject-a:d27d2
+        -----------------------
+        @@ -1 +1 @@
+        -true
+        +false
+        -----------------------
+        Subjects without tests detected, exiting nonzero!
+        Mutant selected no tests for these subjects, so it did not run their mutations.
+        They count as alive. Add tests for the subjects, or check why mutant did not
+        select the existing ones:
+        https://github.com/mbj/mutant/blob/main/docs/test-selection.md
+        subject-b (1 mutation)
+        Mutant environment:
+        Usage:           unknown
+        Matcher:         #<Mutant::Matcher::Config empty>
+        Integration:     null
+        Jobs:            auto
+        Includes:        []
+        Requires:        []
+        Operators:       light
+        MutationTimeout: 5
+        Selection:       null
+        Subjects:        1
+        All-Tests:       2
+        Available-Tests: 1
+        Selected-Tests:  1
+        Tests/Subject:   1.00 avg
+        Mutations:       2
+        Results:         4
+        Kills:           2
+        Alive:           2
+        Timeouts:        0
+        Runtime:         4.00s
+        Killtime:        4.00s
+        Efficiency:      100.00%
+        Mutations/s:     1.00
+        Coverage:        50.00%
+      STR
+    end
+  end
+
   context 'without alive mutations' do
     describe '.call' do
       it_reports <<~'STR'

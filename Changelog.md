@@ -59,6 +59,11 @@
   anything. Runs with `--since` still succeed when no subject changed.
   [#1143](https://github.com/mbj/mutant/issues/1143)
 
+* Do not run the mutations of subjects without selected tests, as nothing could
+  kill them. They still count as alive, and the report lists these subjects on
+  their own instead of printing a diff for each.
+  [#1203](https://github.com/mbj/mutant/issues/1203)
+
 * Fix `--start-subject` and `--ignore-subject` on an exact constant, such as
   `Foo::Bar`. The expression matched none of the methods on the constant, so
   `--start-subject Foo::Bar` selected no subjects, and an ignore of `Foo::Bar`

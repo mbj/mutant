@@ -59,7 +59,7 @@ module Mutant
       tests = selections.fetch(mutation.subject)
 
       Result::MutationIndex.new(
-        isolation_result: run_mutation_tests(mutation, tests),
+        isolation_result: tests.empty? ? untested_result : run_mutation_tests(mutation, tests),
         mutation_index:,
         runtime:          timer.now - start
       )
@@ -162,6 +162,19 @@ module Mutant
           ->(_) { integration.call(tests) }
         )
       end
+    end
+
+    # Without tests nothing can fail, so there is no need to insert the mutation
+    def untested_result
+      log = LogCapture::String.new(content: '')
+
+      Isolation::Result.new(
+        exception:      nil,
+        log:,
+        process_status: nil,
+        timeout:        nil,
+        value:          Result::Test.new(job_index: nil, output: log, passed: true, runtime: 0.0)
+      )
     end
 
     def timer = world.timer
