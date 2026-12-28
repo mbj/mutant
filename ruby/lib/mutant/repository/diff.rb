@@ -10,6 +10,13 @@ module Mutant
 
       GIT_FAILURE = 'Failed to find the changes to select subjects by: %s'
 
+      SHALLOW_CLONE_HINT = <<~'MESSAGE'
+
+        This repository is a shallow clone, so it may not contain the revision.
+        Many CI systems only fetch the latest commit. Configure yours to fetch more, see:
+        https://github.com/mbj/mutant/blob/main/docs/incremental.md#continuous-integration
+      MESSAGE
+
       private_constant(*constants(false))
 
       class Error < RuntimeError; end
@@ -52,6 +59,13 @@ module Mutant
           .lmap { |status| GIT_FAILURE % status.stderr }
       end
 
+      def shallow_clone?
+        capture(%w[git rev-parse --is-shallow-repository]).either(
+          ->(_message) {},
+          ->(status) { status.stdout.eql?("true\n") }
+        )
+      end
+
       def touched_path(path, &)
         touched_paths.from_right { |message| fail Error, message }.fetch(path, &)
       end
@@ -61,6 +75,7 @@ module Mutant
 
       def diff_index(root)
         capture(%W[git diff-index #{to}])
+          .lmap { |message| shallow_clone? ? message + SHALLOW_CLONE_HINT : message }
           .bind do |status|
             Mutant
               .traverse(->(line) { parse_line(root, line) }, status.stdout.lines)

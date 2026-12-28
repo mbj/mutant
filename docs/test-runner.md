@@ -174,6 +174,11 @@ Use the test runner in CI before running mutation testing:
 
 ```sh
 # .github/workflows/ci.yml or similar
+# Comparing with HEAD~1 needs the last two commits, see incremental.md
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 2
+
 - name: Run tests in parallel
   run: bundle exec mutant test
 
