@@ -34,9 +34,10 @@ Mutant is tested on CI across the following dimensions:
   * rspec integration-test-unit: Integration tests for test-unit support
   * rspec integration-rspec: Integration tests for rspec support
   * rspec integration-generation: Tests for mutation generation
+  * rspectre: Detection of unused test setup in the unit specs
   * rubocop: Style and lint checks
 
-This results in 200 test jobs per commit (4 Ruby versions x 5 targets x 10 test suites).
+This results in 220 test jobs per commit (4 Ruby versions x 5 targets x 11 test suites).
 
 ## Running Tests Locally
 
@@ -49,6 +50,9 @@ This results in 200 test jobs per commit (4 Ruby versions x 5 targets x 10 test 
 
 # Rubocop
 ./bin/manager ruby rubocop
+
+# Unused test setup
+./bin/manager ruby rspectre
 
 # Mutation testing on changed code
 ./bin/manager ruby mutant run -- --since HEAD~1

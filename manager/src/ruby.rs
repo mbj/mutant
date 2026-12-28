@@ -5,6 +5,10 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::thread;
 
+/// Replaces the options of `.rspec`, as its `--warnings` floods the output of rspectre
+const RSPECTRE_RSPEC_ARGUMENTS: &str =
+    "--options /dev/null --require spec_helper --order random --fail-fast spec/unit";
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum RunResult {
     Success,
@@ -236,6 +240,11 @@ pub enum Command {
     },
     /// Run rubocop
     Rubocop {
+        /// Additional arguments
+        arguments: Vec<String>,
+    },
+    /// Run rspectre to detect unused test setup in the unit specs
+    Rspectre {
         /// Additional arguments
         arguments: Vec<String>,
     },
@@ -767,6 +776,10 @@ impl Runtime {
             Command::Rubocop { arguments } => {
                 CommandConfig::ruby(bundle_exec_arguments(&["rubocop"], &arguments))
             }
+            Command::Rspectre { arguments } => CommandConfig::ruby(bundle_exec_arguments(
+                &["rspectre", "--rspec", RSPECTRE_RSPEC_ARGUMENTS],
+                &arguments,
+            )),
             Command::QuickStartVerify => {
                 unreachable!("QuickStartVerify is handled separately in run()")
             }

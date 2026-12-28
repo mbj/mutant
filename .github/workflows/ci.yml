@@ -105,6 +105,7 @@ jobs:
           - rspec integration rspec
           - rspec integration test-unit
           - rspec unit
+          - rspectre
           - rubocop
         include:
           - target: aarch64-apple-darwin

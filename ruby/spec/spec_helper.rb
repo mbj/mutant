@@ -15,7 +15,6 @@ module MutantSpec
   Equalizer    = Mutant::Equalizer
 end
 
-require './spec/shared/framework_integration_behavior'
 require './spec/shared/method_matcher_behavior'
 require './spec/shared/config_merge_behavior'
 require './spec/support/corpus'
