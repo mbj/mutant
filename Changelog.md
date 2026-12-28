@@ -121,6 +121,12 @@
   emitted `false; a`. Both read an undefined `a`, so `mutant util mutation`
   reported a Mutation-Generation-Error, and a run discarded them.
 
+* Add `mutant-tldr`, an integration for
+  [tldr](https://github.com/tendersearls/tldr). Tests declare the subjects they
+  cover with `cover`, the same way `mutant-minitest` does, and run with
+  `--integration tldr`. See [mutant-tldr](/docs/mutant-tldr.md).
+  [#1624](https://github.com/mbj/mutant/pull/1624)
+
 # v0.17.1 2026-10-21
 
 * Mutate methods exposed via `module_function` where callers use them.

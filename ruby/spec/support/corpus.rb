@@ -226,10 +226,9 @@ module MutantSpec
         relative = ROOT.relative_path_from(repo_path)
         remove_mutant_gemfile_sources
         repo_path.join('Gemfile').open('a') do |file|
-          file << "gem 'mutant', path: '#{relative}'\n"
-          file << "gem 'mutant-rspec', path: '#{relative}'\n"
-          file << "gem 'mutant-minitest', path: '#{relative}'\n"
-          file << "gem 'mutant-test-unit', path: '#{relative}'\n"
+          %w[mutant mutant-rspec mutant-minitest mutant-test-unit mutant-tldr].each do |name|
+            file << "gem '#{name}', path: '#{relative}'\n"
+          end
           file << "eval_gemfile File.expand_path('#{relative.join('Gemfile.shared')}')\n"
         end
         remove_mutant_gemspec_constraints
