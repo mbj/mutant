@@ -1,75 +1,63 @@
 Reading Reports
 ===============
 
-Mutation output is grouped by selection groups. Each group contains three sections:
+`mutant run` prints a report of the alive mutations, grouped by subject. It shows
+the first alive mutation of each subject:
 
-1. An identifier for the current group.
+```text
+Book#add_page:/home/dev/mutant-examples/lib/book.rb:18
+tests: 2, runtime: 0.62s, killtime: 0.28s
+evil:Book#add_page:/home/dev/mutant-examples/lib/book.rb:18:710fd
+-----------------------
+@@ -1,5 +1,5 @@
+ def add_page(page)
+-  @pages << page
++  @pages << nil
+   @index[page.number] = page
+   self
+ end
+-----------------------
+(4 more alive mutation(s), use `mutant session subject Book#add_page` to see all details)
+```
 
-   **Format**:
+1. The first line identifies the subject:
 
    ```text
-   [SUBJECT EXPRESSION]:[SOURCE LOCATION]:[LINENO]
+   [SUBJECT EXPRESSION]:[SOURCE PATH]:[SOURCE LINENO]
    ```
 
-   **Example**:
+2. The second line has the number of tests that mutant selected for the subject, and
+   the time it took to run them against its mutations.
+
+3. Each mutation starts with a line that identifies it, followed by a diff against
+   the original unparsed source:
 
    ```text
-   Book#add_page:Book#add_page:/home/dev/mutant-examples/lib/book.rb:18
-   ```
-
-2. A list of specs that mutant ran to try to kill mutations for the current group.
-
-   **Format**:
-
-   ```text
-   - [INTEGRATION]:0:[SPEC LOCATION]:[SPEC DESCRIPTION]
-   - [INTEGRATION]:1:[SPEC LOCATION]:[SPEC DESCRIPTION]
-   ```
-
-   **Example**:
-
-   ```text
-   - rspec:0:./spec/unit/book_spec.rb:9/Book#add_page should return self
-   - rspec:1:./spec/unit/book_spec.rb:13/Book#add_page should add page to book
-   ```
-
-3. A list of unkilled mutations diffed against the original unparsed source
-
-   **Format**:
-
-   ```text
-   [MUTATION TYPE]:[SUBJECT EXPRESSION]:[SOURCE LOCATION]:[SOURCE LINENO]:[IDENTIFIER]
-   [DIFF]
-   -----------------------
+   [MUTATION TYPE]:[SUBJECT EXPRESSION]:[SOURCE PATH]:[SOURCE LINENO]:[IDENTIFIER]
    ```
 
    - `[MUTATION TYPE]` will be one of the following:
       - `evil` - a mutation of your source was not killed by your tests
-      - `neutral` your original source was injected and one or more tests failed
+      - `neutral` - your original source was injected and one or more tests failed
    - `[IDENTIFIER]` - Unique identifier for this mutation
 
-   **Example**:
+## All alive mutations
 
-   ```diff
-   evil:Book#add_page:Book#add_page:/home/dev/mutant-examples/lib/book.rb:18:01f69
-   @@ -1,6 +1,6 @@
-    def add_page(page)
-   -  @pages << page
-   +  @pages
-      @index[page.number] = page
-      self
-    end
-   -----------------------
-   evil:Book#add_page:Book#add_page:/home/dev/mutant-examples/lib/book.rb:18:b1ff2
-   @@ -1,6 +1,6 @@
-    def add_page(page)
-   -  @pages << page
-   +  self
-      @index[page.number] = page
-      self
-    end
-   -----------------------
-   ```
+Mutant records the full results of each run, so you can read them without running
+it again:
+
+```bash
+# List all subjects with their alive and total mutation counts
+mutant session subject
+
+# Show all alive mutations of one subject, and the tests selected for it
+mutant session subject 'Book#add_page'
+
+# Show all alive mutations of all subjects
+mutant session show
+```
+
+See [Session History](/README.md#session-history) for how to read earlier runs.
 
 ## Subjects without tests
 
@@ -88,7 +76,9 @@ prints the mutations.
 See [What is an Alive Mutation?](/README.md#what-is-an-alive-mutation) for how to act on each
 surviving mutation in the report.
 
-At this time no machine readable output exists in the opensourced versions of mutant.
+For machine readable results, read the JSON files that mutant writes to
+`.mutant/results/`. They are gzip compressed, and the
+[Session JSON Schema](/docs/session-json-schema.yml) describes their format.
 
 ## Coverage
 
