@@ -94,7 +94,8 @@
   with a backtrace that did not include the reason. Mutant now prints the
   message from git, and does so before it loads the application. In a shallow
   clone, which is the default on many CI systems, it also explains how to fetch
-  the missing history.
+  the missing history. A missing `git` command is now an error message as well.
+  [#1082](https://github.com/mbj/mutant/issues/1082)
   [#1083](https://github.com/mbj/mutant/issues/1083)
   [#1011](https://github.com/mbj/mutant/issues/1011)
 
