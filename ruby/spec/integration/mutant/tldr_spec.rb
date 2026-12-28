@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'open3'
+require './spec/shared/framework_integration_behavior'
 
 RSpec.describe 'tldr integration', mutant: false do
   let(:base_cmd) do
