@@ -111,6 +111,11 @@ module Mutant
     def diff = Unparser::Diff.build(original_source, source)
     memoize :diff
 
+    # Test if tests are supposed to fail on the mutation
+    #
+    # @return [Boolean]
+    def evil? = instance_of?(Evil)
+
   private
 
     def sha1 = Digest::SHA1.hexdigest(subject.identification + CODE_DELIMITER + source)

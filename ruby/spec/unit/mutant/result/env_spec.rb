@@ -14,11 +14,11 @@ RSpec.describe Mutant::Result::Env do
   let(:env) do
     instance_double(
       Mutant::Env,
-      config:      instance_double(Mutant::Config, fail_fast:),
+      amount_mutations: 1,
+      config:           instance_double(Mutant::Config, fail_fast:),
       integration:,
-      mutations:   [instance_double(Mutant::Mutation)],
       selections:,
-      subjects:    [subject_a, subject_b]
+      subjects:         [subject_a, subject_b]
     )
   end
 

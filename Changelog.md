@@ -1,5 +1,12 @@
 # unreleased
 
+* Remove passing neutral mutations from the coverage and the mutation counts.
+  Mutant runs the tests of each subject once against the original code, and
+  counted that as a kill, so code without any tests had more than 0% coverage.
+  The reported coverage is a little lower when mutations are alive, and still
+  100% when none are. A failing neutral mutation still counts as alive.
+  [#180](https://github.com/mbj/mutant/issues/180)
+
 * Require unparser 0.10. Older versions unparse the block parameter `|(a)|` as
   `|a|`, so mutant reported a neutral failure on methods that use it.
   [#1675](https://github.com/mbj/mutant/issues/1675)

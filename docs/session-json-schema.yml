@@ -71,7 +71,7 @@ components:
       properties:
         amount_mutations:
           type: integer
-          description: Total number of mutations in scope for this subject.
+          description: Number of evil mutations in scope for this subject.
         coverage_results:
           type: array
           items:

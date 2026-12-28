@@ -75,3 +75,11 @@ See [What is an Alive Mutation?](/README.md#what-is-an-alive-mutation) for how t
 surviving mutation in the report.
 
 At this time no machine readable output exists in the opensourced versions of mutant.
+
+## Coverage
+
+The report ends with the number of mutations, and how many of them your tests
+killed. Mutant also runs the tests of each subject once against the original
+code, as a `neutral` mutation. When they pass, it does not count, as no test
+detected anything. When they fail, it counts as alive: mutant cannot tell whether
+the tests fail because of a mutation, so the kills of that subject mean nothing.

@@ -31,9 +31,8 @@ module Mutant
               end
             end
 
-            # Counts exclude the neutral mutation, which every subject has once
             def list_subjects(env)
-              counts = env.subjects.map { |subject| subject.mutations.length - 1 }
+              counts = env.subjects.map(&:amount_mutations)
 
               if @format.eql?(FORMAT_JSON)
                 print_json(env, counts)

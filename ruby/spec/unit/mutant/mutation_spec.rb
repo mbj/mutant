@@ -219,4 +219,18 @@ RSpec.describe Mutant::Mutation do
 
     it_behaves_like 'an idempotent method'
   end
+
+  describe '#evil?' do
+    {
+      Mutant::Mutation::Evil    => true,
+      Mutant::Mutation::Neutral => false,
+      Mutant::Mutation::Noop    => false
+    }.each do |mutation_class, expected|
+      it "returns #{expected} on #{mutation_class}" do
+        mutation = mutation_class.from_node(subject: mutation_subject, node: s(:nil)).from_right
+
+        expect(mutation.evil?).to be(expected)
+      end
+    end
+  end
 end

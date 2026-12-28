@@ -68,6 +68,38 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvProgress do
       STR
     end
 
+    context 'on a passing neutral mutation' do
+      with(:mutation_a_result) { { mutation_type: 'neutral' } }
+
+      it_reports <<~'STR'
+        Mutant environment:
+        Usage:           unknown
+        Matcher:         #<Mutant::Matcher::Config empty>
+        Integration:     null
+        Jobs:            auto
+        Includes:        []
+        Requires:        []
+        Operators:       light
+        MutationTimeout: 5
+        Selection:       null
+        Subjects:        1
+        All-Tests:       2
+        Available-Tests: 1
+        Selected-Tests:  1
+        Tests/Subject:   1.00 avg
+        Mutations:       2
+        Results:         1
+        Kills:           1
+        Alive:           0
+        Timeouts:        0
+        Runtime:         4.00s
+        Killtime:        2.00s
+        Efficiency:      50.00%
+        Mutations/s:     0.25
+        Coverage:        100.00%
+      STR
+    end
+
     context 'on partial coverage' do
       with(:mutation_a_criteria_result) { { test_result: false } }
 

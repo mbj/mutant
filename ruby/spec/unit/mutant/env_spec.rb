@@ -254,8 +254,24 @@ RSpec.describe Mutant::Env do
       subject.amount_mutations
     end
 
-    it 'returns expected value' do
-      expect(apply).to be(1)
+    context 'on an evil mutation' do
+      before do
+        allow(mutation).to receive(:evil?).and_return(true)
+      end
+
+      it 'counts the mutation' do
+        expect(apply).to be(1)
+      end
+    end
+
+    context 'on a neutral mutation' do
+      before do
+        allow(mutation).to receive(:evil?).and_return(false)
+      end
+
+      it 'does not count the mutation' do
+        expect(apply).to be(0)
+      end
     end
   end
 

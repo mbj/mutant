@@ -100,10 +100,10 @@ module Mutant
     def selected_tests = selections.values.flatten.to_set
     memoize :selected_tests
 
-    # Amount of mutations
+    # Amount of evil mutations
     #
     # @return [Integer]
-    def amount_mutations = mutations.length
+    def amount_mutations = mutations.count(&:evil?)
     memoize :amount_mutations
 
     # Amount of all tests the integration provides
