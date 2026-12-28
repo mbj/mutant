@@ -39,6 +39,9 @@
 * Mutate the values of `nil` keys in keyword arguments. Mutant emitted no
   mutations of `bar` in `foo(nil => bar)`.
 
+* Mutate `foo(**bar)` to `foo(bar)`, when `**bar` is the only keyword argument.
+  [#708](https://github.com/mbj/mutant/issues/708)
+
 * Fail `mutant run` when it finds no subjects. A typo in a subject expression, or
   a renamed class, reported 100% coverage and exited successfully without testing
   anything. Runs with `--since` still succeed when no subject changed.

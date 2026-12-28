@@ -13,6 +13,7 @@ module Mutant
         def dispatch
           emit_argument_presence
           emit_argument_mutations
+          emit_double_splat_removal
         end
 
         def emit_argument_presence
@@ -29,6 +30,14 @@ module Mutant
               end
             end
           end
+        end
+
+        def emit_double_splat_removal
+          return unless children.one?
+
+          argument = Mutant::Util.one(children)
+
+          emit(Mutant::Util.one(argument.children)) if n_kwsplat?(argument)
         end
 
         def forbid_argument?(node)

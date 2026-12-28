@@ -2294,6 +2294,30 @@ Mutant::Meta::Example.add :send do
   mutation 'foo(**nil)'
   mutation 'foo(**bar)'
   mutation 'foo(**self)'
+  mutation 'foo(self.bar)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'foo(a, **bar)'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'foo(a)'
+  mutation 'foo(**bar)'
+  mutation 'foo(nil, **bar)'
+  mutation 'foo(a, **nil)'
+  mutation 'foo(a, bar)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'foo(**bar, **baz)'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'foo(**bar)'
+  mutation 'foo(**baz)'
+  mutation 'foo(**nil, **baz)'
+  mutation 'foo(**bar, **nil)'
 end
 
 Mutant::Meta::Example.add :send do
