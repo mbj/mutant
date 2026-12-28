@@ -26,6 +26,10 @@
   either.
   [#1690](https://github.com/mbj/mutant/issues/1690)
 
+* Report an exception while generating the mutations of a subject, and continue
+  without that subject. Such an exception used to stop the whole run.
+  [#1105](https://github.com/mbj/mutant/issues/1105)
+
 * Fix a crash on extended regexps with an unbalanced parenthesis in a
   comment. Mutating `/a # :(\n/x` raised
   `Regexp::Scanner::PrematureEndError`, because mutant ignored the `x`
