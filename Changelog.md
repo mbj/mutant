@@ -39,6 +39,11 @@
 * Mutate the values of `nil` keys in keyword arguments. Mutant emitted no
   mutations of `bar` in `foo(nil => bar)`.
 
+* Mutate the body of blocks with numbered parameters. Mutant did not emit any
+  mutations inside of a block such as `foo.select { _1.bar > 1 }`, so it did
+  not report a body without tests.
+  [#1256](https://github.com/mbj/mutant/issues/1256)
+
 * Mutate `foo(**bar)` to `foo(bar)`, when `**bar` is the only keyword argument.
   [#708](https://github.com/mbj/mutant/issues/708)
 
