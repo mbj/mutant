@@ -89,10 +89,10 @@ module Mutant
       sum :amount_timeouts,         :subject_results
       sum :killtime,                :subject_results
 
-      # Amount of mutations
+      # Amount of evil mutations
       #
       # @return [Integer]
-      def amount_mutations = env.mutations.length
+      def amount_mutations = env.amount_mutations
 
       # Test if processing needs to stop
       #
@@ -274,6 +274,11 @@ module Mutant
       delegate :success?, :criteria_result
       delegate :timeout?, :mutation_result
 
+      # Test if tests killed an evil mutation
+      #
+      # @return [Boolean]
+      def kill? = success? && mutation_result.mutation_type.eql?(Mutant::Mutation::Evil::SYMBOL)
+
       dump = Transform::Success.new(
         block: lambda do |object|
           {
@@ -329,10 +334,13 @@ module Mutant
       def uncovered_results = coverage_results.reject(&:success?)
       memoize :uncovered_results
 
-      # Amount of mutations
+      # Amount of mutation results that count towards coverage
+      #
+      # Passing neutral mutations do not: they only show that the tests pass on
+      # the original code. Failing ones do, as the kills cannot be trusted.
       #
       # @return [Integer]
-      def amount_mutation_results = coverage_results.length
+      def amount_mutation_results = amount_mutations_killed + amount_mutations_alive
 
       # Amount of mutations
       #
@@ -342,17 +350,12 @@ module Mutant
       # Number of killed mutations
       #
       # @return [Integer]
-      def amount_mutations_killed = covered_results.length
+      def amount_mutations_killed = coverage_results.count(&:kill?)
 
       # Number of alive mutations
       #
       # @return [Integer]
       def amount_mutations_alive = uncovered_results.length
-
-    private
-
-      def covered_results = coverage_results.select(&:success?)
-      memoize :covered_results
 
       dump = Transform::Success.new(
         block: lambda do |object|

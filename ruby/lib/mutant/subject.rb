@@ -30,6 +30,11 @@ module Mutant
     end
     memoize :mutations
 
+    # Amount of evil mutations
+    #
+    # @return [Integer]
+    def amount_mutations = mutations.count(&:evil?)
+
     def inline_disabled?
       config.inline_disable
     end

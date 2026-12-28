@@ -55,7 +55,7 @@ module Mutant
           coverage        = coverage_result(mutation_result)
 
           @subject_results[subject] = Result::Subject.new(
-            amount_mutations:  subject.mutations.length,
+            amount_mutations:  subject.amount_mutations,
             coverage_results:  previous_coverage_results(subject).dup << coverage,
             expression_syntax: subject.expression.syntax,
             identification:    subject.identification,

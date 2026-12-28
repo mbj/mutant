@@ -107,6 +107,18 @@ RSpec.describe Mutant::Subject do
     end
   end
 
+  describe '#amount_mutations' do
+    subject { object.amount_mutations }
+
+    before do
+      allow(Mutant::Mutator::Node).to receive(:mutate).and_return([s(:true), s(:false)])
+    end
+
+    it 'counts the evil mutations' do
+      is_expected.to be(2)
+    end
+  end
+
   describe '#inline_disabled?' do
     subject { object.inline_disabled? }
 

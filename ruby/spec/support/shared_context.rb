@@ -62,7 +62,7 @@ module SharedContext
     let(:env) do
       instance_double(
         Mutant::Env,
-        amount_mutations:       mutations.length,
+        amount_mutations:       mutations.count(&:evil?),
         amount_selected_tests:  selections.values.flatten.to_set.length,
         amount_subjects:        subjects.length,
         amount_all_tests:       integration.all_tests.length,
@@ -146,12 +146,13 @@ module SharedContext
     let(:subject_a) do
       instance_double(
         Mutant::Subject,
-        context:        subject_a_context,
-        expression:     subject_a_expression,
-        node:           subject_a_node,
-        source:         Unparser.unparse(subject_a_node),
-        source_path:    Pathname.new('subject-a.rb'),
-        identification: 'subject-a'
+        amount_mutations: 2,
+        context:          subject_a_context,
+        expression:       subject_a_expression,
+        node:             subject_a_node,
+        source:           Unparser.unparse(subject_a_node),
+        source_path:      Pathname.new('subject-a.rb'),
+        identification:   'subject-a'
       )
     end
 
