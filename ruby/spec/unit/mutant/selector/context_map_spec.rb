@@ -48,7 +48,7 @@ RSpec.describe Mutant::Selector::ContextMap do
   end
 
   def mk_test(location, id = location.to_s, expressions = [])
-    Mutant::Test.new(expressions:, id:, location:)
+    Mutant::Test.new(expressions:, id:, locations: [*location])
   end
 
   describe '#name' do
@@ -81,6 +81,37 @@ RSpec.describe Mutant::Selector::ContextMap do
       let(:available_tests) { [test_a, test_b, test_c, test_d] }
 
       it 'returns each of them' do
+        expect(apply).to eql([test_d, test_a])
+      end
+    end
+
+    context 'with a test recorded under another of its locations' do
+      let(:test_a) { mk_test(%w[./spec/z_spec.rb[1:1] spec/a_spec.rb:10], 'a') }
+
+      it 'returns it' do
+        expect(apply).to eql([test_a])
+      end
+    end
+
+    context 'with a recording of what a test file ran outside its tests' do
+      let(:test_a) { mk_test(%w[spec/a_spec.rb:10 spec/a_spec.rb], 'a') }
+      let(:test_d) { mk_test(%w[spec/a_spec.rb:20 spec/a_spec.rb], 'd') }
+
+      let(:available_tests) { [test_d, test_b, test_a] }
+
+      let(:context_map) do
+        Mutant::ContextMap.new(
+          root:,
+          tables: {
+            source => {
+              '/project/spec/a_spec.rb'    => 0b100,
+              '/project/spec/a_spec.rb:20' => 0b1100
+            }
+          }
+        )
+      end
+
+      it 'returns every test in the file once, ranked by its best location' do
         expect(apply).to eql([test_d, test_a])
       end
     end

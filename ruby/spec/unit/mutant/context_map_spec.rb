@@ -51,11 +51,35 @@ RSpec.describe Mutant::ContextMap do
       end
     end
 
-    context 'on a location without a line' do
-      let(:location) { 'SomeClass#some_test' }
+    context 'on the id rspec gives an example in its file' do
+      let(:location) { './spec/a_spec.rb[1:2:1]' }
 
-      it 'returns the location unchanged' do
-        expect(apply).to eql('SomeClass#some_test')
+      it 'returns the absolute location' do
+        expect(apply).to eql('/project/spec/a_spec.rb[1:2:1]')
+      end
+    end
+
+    context 'on a line shared by several named tests' do
+      let(:location) { 'test/a_test.rb:10[ATest#test_b]' }
+
+      it 'returns the absolute location' do
+        expect(apply).to eql('/project/test/a_test.rb:10[ATest#test_b]')
+      end
+    end
+
+    context 'on a test file' do
+      let(:location) { './spec/a_spec.rb' }
+
+      it 'returns the absolute path' do
+        expect(apply).to eql('/project/spec/a_spec.rb')
+      end
+    end
+
+    context 'on a location starting like a home directory' do
+      let(:location) { '~nobody#some_test' }
+
+      it 'does not expand it' do
+        expect(apply).to eql('/project/~nobody#some_test')
       end
     end
   end
@@ -70,14 +94,6 @@ RSpec.describe Mutant::ContextMap do
 
       it 'resolves against the recording root' do
         expect(apply).to eql(test_a)
-      end
-    end
-
-    context 'on a location without a line' do
-      let(:location) { 'SomeClass#some_test' }
-
-      it 'returns the location unchanged' do
-        expect(apply).to eql('SomeClass#some_test')
       end
     end
   end

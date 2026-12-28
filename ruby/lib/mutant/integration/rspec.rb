@@ -188,7 +188,7 @@ module Mutant
         Test.new(
           expressions: parse_metadata(metadata),
           id:          test_id(metadata, index),
-          location:    metadata.fetch(:location)
+          locations:   [example.id, metadata.fetch(:location), metadata.fetch(:rerun_file_path)]
         )
       end
 

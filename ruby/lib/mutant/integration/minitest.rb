@@ -52,16 +52,6 @@ module Mutant
           reporter.passed?
         end
 
-        # Where the test method is defined
-        #
-        # @return [String, nil]
-        def location
-          path, line = klass.instance_method(test_method).source_location
-
-          "#{path}:#{line}" if path
-        end
-        memoize :location
-
         # Parse expressions
         #
         # @param [ExpressionParser] parser
@@ -151,7 +141,7 @@ module Mutant
         Test.new(
           expressions: test_case.expressions(expression_parser),
           id:          test_case.identification,
-          location:    test_case.location
+          locations:   Test.method_locations(klass: test_case.klass, method_name: test_case.test_method)
         )
       end
 

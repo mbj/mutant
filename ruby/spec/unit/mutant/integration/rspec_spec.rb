@@ -26,6 +26,7 @@ RSpec.describe Mutant::Integration::Rspec do
       id:       'example-a',
       metadata: {
         location:         'example-a-location',
+        rerun_file_path:  'example-a-file',
         full_description: 'example-a-full-description'
       }
     )
@@ -37,6 +38,7 @@ RSpec.describe Mutant::Integration::Rspec do
       id:       'example-b',
       metadata: {
         location:         'example-b-location',
+        rerun_file_path:  'example-b-file',
         full_description: 'example-b-full-description',
         mutant:           false
       }
@@ -49,6 +51,7 @@ RSpec.describe Mutant::Integration::Rspec do
       id:       'example-c',
       metadata: {
         location:         'example-c-location',
+        rerun_file_path:  'example-c-file',
         full_description: 'Example::C blah'
       }
     )
@@ -60,6 +63,7 @@ RSpec.describe Mutant::Integration::Rspec do
       id:       'example-d',
       metadata: {
         location:         'example-d-location',
+        rerun_file_path:  'example-d-file',
         full_description: "Example::D\nblah"
       }
     )
@@ -71,6 +75,7 @@ RSpec.describe Mutant::Integration::Rspec do
       id:       'example-e',
       metadata: {
         location:          'example-e-location',
+        rerun_file_path:   'example-e-file',
         full_description:  'Example::E',
         mutant_expression: 'Foo'
       }
@@ -83,6 +88,7 @@ RSpec.describe Mutant::Integration::Rspec do
       id:       'example-f',
       metadata: {
         location:          'example-f-location',
+        rerun_file_path:   'example-f-file',
         full_description:  'Example::F',
         mutant_expression: %w[Foo Bar]
       }
@@ -95,6 +101,7 @@ RSpec.describe Mutant::Integration::Rspec do
       id:       'example-g',
       metadata: {
         location:         'example-g-location',
+        rerun_file_path:  'example-g-file',
         full_description: ''
       }
     )
@@ -144,37 +151,37 @@ RSpec.describe Mutant::Integration::Rspec do
       Mutant::Test.new(
         id:          'rspec:0:example-a-location/example-a-full-description',
         expressions: [parse_expression('*')],
-        location:    'example-a-location'
+        locations:   %w[example-a example-a-location example-a-file]
       ),
       Mutant::Test.new(
         id:          'rspec:1:example-b-location/example-b-full-description',
         expressions: [parse_expression('*')],
-        location:    'example-b-location'
+        locations:   %w[example-b example-b-location example-b-file]
       ),
       Mutant::Test.new(
         id:          'rspec:2:example-c-location/Example::C blah',
         expressions: [parse_expression('Example::C')],
-        location:    'example-c-location'
+        locations:   %w[example-c example-c-location example-c-file]
       ),
       Mutant::Test.new(
         id:          "rspec:3:example-d-location/Example::D\nblah",
         expressions: [parse_expression('*')],
-        location:    'example-d-location'
+        locations:   %w[example-d example-d-location example-d-file]
       ),
       Mutant::Test.new(
         id:          'rspec:4:example-e-location/Example::E',
         expressions: [parse_expression('Foo')],
-        location:    'example-e-location'
+        locations:   %w[example-e example-e-location example-e-file]
       ),
       Mutant::Test.new(
         id:          'rspec:5:example-f-location/Example::F',
         expressions: [parse_expression('Foo'), parse_expression('Bar')],
-        location:    'example-f-location'
+        locations:   %w[example-f example-f-location example-f-file]
       ),
       Mutant::Test.new(
         id:          'rspec:6:example-g-location/',
         expressions: [parse_expression('*')],
-        location:    'example-g-location'
+        locations:   %w[example-g example-g-location example-g-file]
       )
     ]
   end
