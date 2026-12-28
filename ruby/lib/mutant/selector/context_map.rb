@@ -58,10 +58,12 @@ module Mutant
       # asserts on it where a feature spec passing through may swallow the
       # difference. Reach breaks the remaining ties, because a test that ran
       # more of the subject's lines is likelier to have run the mutated one.
+      #
+      # A test found under several of its locations keeps the best place.
       def order(covering, subject)
         named, rest = covering.partition { |test, _lines, _footprint| expression_match?(subject, test) }
 
-        (by_focus(named) + by_focus(rest)).map(&:first)
+        (by_focus(named) + by_focus(rest)).map(&:first).uniq
       end
 
       # The test id breaks a full tie, so the order depends on the recording's
@@ -78,14 +80,14 @@ module Mutant
         end
       end
 
-      # Tests by the location the recording would name them under. A location
-      # holds more than one test whenever a framework generates examples from
-      # one line, so the value is a list.
+      # Tests by each location the recording may name them under. The tests of
+      # a file share the location of what the file ran outside of them, such as
+      # its `before(:all)` hooks, so the value is a list.
       def index
         integration.available_tests.each_with_object({}) do |test, index|
-          location = test.location or next
-
-          (index[context_map.normalize(location)] ||= []) << test
+          test.locations.each do |location|
+            (index[context_map.normalize(location)] ||= []) << test
+          end
         end
       end
       memoize :index

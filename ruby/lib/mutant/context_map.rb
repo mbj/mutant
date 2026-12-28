@@ -19,25 +19,20 @@ module Mutant
     # Report schema versions this reader understands
     SUPPORTED_SCHEMA = /\A1\./
 
-    # Absolute `path:line` form of a location
+    # Absolute form of a location
     #
     # Test ids are recorded relative to the project root, while the
     # integrations report locations the way their framework spells them. Both
-    # sides pass through here so that they compare as strings.
+    # sides pass through here so that they compare as strings, whether they
+    # name a line, one of the tests sharing a line, or a whole test file.
     #
     # @param [String] location
     # @param [String] root
     #
     # @return [String]
-    def self.normalize(location, root)
-      path, separator, line = location.rpartition(':')
+    def self.normalize(location, root) = File.absolute_path(location, root)
 
-      return location if separator.empty?
-
-      "#{File.expand_path(path, root)}:#{line}"
-    end
-
-    # Absolute `path:line` form of a location, against this recording's root
+    # Absolute form of a location, against this recording's root
     #
     # @param [String] location
     #

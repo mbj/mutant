@@ -477,7 +477,7 @@ RSpec.describe Mutant::Bootstrap do
       end
 
       let(:available_tests) do
-        [Mutant::Test.new(expressions: [], id: 'test-a', location: test_location)]
+        [Mutant::Test.new(expressions: [], id: 'test-a', locations: [test_location])]
       end
 
       let(:selector_events) do
@@ -504,7 +504,7 @@ RSpec.describe Mutant::Bootstrap do
       end
 
       let(:foreign_tests) do
-        [Mutant::Test.new(expressions: [], id: 'test-a', location: 'spec/elsewhere_spec.rb:1')]
+        [Mutant::Test.new(expressions: [], id: 'test-a', locations: ['spec/elsewhere_spec.rb:1'])]
       end
 
       context 'when the recording names a test of this suite' do

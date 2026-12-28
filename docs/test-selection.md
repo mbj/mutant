@@ -51,6 +51,12 @@ as does `SimpleCov::Formatter::JSONFormatter`.
 Mutant reads the file, never writes it, and does not depend on simplecov at
 runtime. Any tool that writes the same schema will do.
 
+A recording can name a test by its line, by its line and name, or by the id
+rspec gives it in its file. Mutant matches all of these, so shared examples and
+tests defined in a loop are found. What a spec file runs outside its tests, such
+as a `before(:all)` hook, is recorded for the file, and selects every test in
+it. Simplecov 1.4.0 is the first version to record those hooks that way.
+
 ## Choosing a strategy
 
 The default is `auto`. Mutant reads `coverage/coverage.json` when it is there and

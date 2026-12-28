@@ -378,7 +378,7 @@ module Mutant
       end
 
       load_test = Transform::Success.new(
-        block: ->(id) { Mutant::Test.new(expressions: EMPTY_ARRAY, id:, location: nil) }
+        block: ->(id) { Mutant::Test.new(expressions: EMPTY_ARRAY, id:, locations: EMPTY_ARRAY) }
       )
 
       derive_node = Transform::Success.new(

@@ -1,5 +1,16 @@
 # unreleased
 
+* Fix `context_map` selection missing tests in simplecov 1.4 recordings. It left
+  out shared examples, tests that share a line, and tests that depend on a
+  `before(:all)` hook, and reported mutations alive that these tests kill. The
+  default `auto` strategy uses `context_map` whenever a recording exists.
+
+* Support recordings made with `track_tests granularity: :file`. `auto` ignored
+  them, and `context_map` refused to run.
+
+* Integrations now pass a list of `locations:` to `Mutant::Test.new` instead of
+  one `location:`. This only affects integrations maintained outside of mutant.
+
 * Remove passing neutral mutations from the coverage and the mutation counts.
   Mutant runs the tests of each subject once against the original code, and
   counted that as a kill, so code without any tests had more than 0% coverage.
