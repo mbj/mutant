@@ -35,31 +35,48 @@ triggers:
 
 ## Reading Output
 
-Every `mutant run` automatically records results as JSON in
-`.mutant/results/`. Use the session commands to review results
-without re-parsing terminal output:
+The report that `mutant run` prints shows only the first alive
+mutation of each subject. Every run also records its full results in
+`.mutant/results/`. Use the session commands to read them, without
+running mutant again:
 
 ```sh
-bundle exec mutant session subjects   # list subjects with alive counts
-bundle exec mutant session show       # show alive mutation diffs
+# List all subjects with their alive and total mutation counts
+bundle exec mutant session subject
+
+# Show all alive mutations of one subject
+bundle exec mutant session subject 'YourClass#method'
+
+# Show all alive mutations of all subjects
+bundle exec mutant session show
 ```
 
-Both default to the most recent session. Pass a session ID to
-inspect a specific run (`mutant session list` shows all sessions).
+These commands read the most recent run. To read an earlier one, find
+its ID with `bundle exec mutant session list` and pass it as
+`--session-id ID`.
 
-In the terminal output, an alive mutation looks like:
+An alive mutation looks like:
 
 ```text
-evil:YourClass#method:YourClass#method:lib/your_class.rb:42:abc12
+evil:YourClass#method:/path/to/lib/your_class.rb:42:abc12
+-----------------------
 @@ -1,3 +1,3 @@
  def method
 -  @value >= threshold
 +  @value > threshold
  end
+-----------------------
 ```
 
 - `evil` means no test killed this mutation.
 - The diff shows original (minus) and mutated (plus) code.
+- `neutral` instead of `evil` means the tests fail on the original
+  code. Fix the tests first, as the other results of that subject mean
+  nothing until they pass.
+- `no selected tests` below the mutations means mutant found no tests
+  for the subject, so it did not run them. The report of `mutant run`
+  lists these subjects without diffs. Add tests, or check why mutant
+  did not select the existing ones.
 
 ## Reporting Format
 
@@ -183,16 +200,16 @@ Every ignored subject must have a comment. No uncommented entries.
    ```
 
    If the command succeeds, coverage is 100% — done.
-   If it fails, use the session commands to review results:
+   If it fails, show the alive mutations it found:
 
    ```sh
-   bundle exec mutant session subjects   # which subjects have alive mutations?
-   bundle exec mutant session show       # show diffs for each alive mutation
+   bundle exec mutant session show
    ```
 
-   Or find the `evil:` line in the terminal output — it has the
-   subject name, file path, and line number. The diff block
-   immediately after shows the original and mutated code.
+   The `evil:` line has the subject name, file path, and line number.
+   The diff block immediately after shows the original and mutated
+   code. With `--fail-fast` the run stops early, so there can be more
+   alive mutations than it shows.
 
 2. Read the source file and existing test file for the subject.
 
@@ -221,20 +238,23 @@ list so the burn-down process can start from a passing baseline:
 
 ```sh
 bundle exec mutant run
-bundle exec mutant session subjects
+bundle exec mutant session subject
 ```
 
-`session subjects` lists each subject with its alive and total
-mutation counts, sorted by alive count descending:
+`session subject` lists every subject with its alive and total
+mutation counts, the most alive mutations first:
 
 ```text
 ALIVE   TOTAL   SUBJECT
 38      53      MyApp::Foo#bar
 12      20      MyApp::Baz.qux
+0       14      MyApp::Baz#quux
 ```
 
-Add each subject to the `ignore` list in the mutant config with an
-inline comment (e.g. `# 38 alive`) and commit as a baseline.
+Add each subject with alive mutations to the `ignore` list in the
+mutant config with an inline comment (e.g. `# 38 alive`) and commit
+as a baseline. Leave out the subjects with 0 alive mutations, so
+mutant keeps checking them.
 Then remove one subject at a time from the ignore list and follow
 the Usage instructions above to kill its alive mutations. Commit
 each subject's fix with the ignore list removal included.
