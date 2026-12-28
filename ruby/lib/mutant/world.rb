@@ -56,6 +56,8 @@ module Mutant
           stdout:
         )
       )
+    rescue Errno::ENOENT
+      Either::Left.new(command_not_found(command.first))
     end
 
     # Try const get
@@ -97,6 +99,16 @@ module Mutant
 
     def process_warmup
       process.warmup if process.respond_to?(:warmup)
+    end
+
+  private
+
+    def command_not_found(name)
+      CommandStatus.new(
+        process_status: nil,
+        stderr:         "#{name}: command not found\n",
+        stdout:         ''
+      )
     end
   end # World
 end # Mutant

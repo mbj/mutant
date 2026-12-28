@@ -101,6 +101,26 @@ RSpec.describe Mutant::World do
         expect(apply).to eql(Mutant::Either::Left.new(command_status))
       end
     end
+
+    context 'when the command is not installed' do
+      let(:command)  { %w[mutant-missing-command --version] }
+      let(:open3)    { Open3                                }
+      let(:success?) { false                                }
+
+      before { allow(open3).to receive(:capture3).and_call_original }
+
+      it 'returns an error that names the command' do
+        expect(apply).to eql(
+          left(
+            described_class::CommandStatus.new(
+              process_status: nil,
+              stderr:         "mutant-missing-command: command not found\n",
+              stdout:         ''
+            )
+          )
+        )
+      end
+    end
   end
 
   describe '#deadline' do
