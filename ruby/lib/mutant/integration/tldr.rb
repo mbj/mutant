@@ -6,10 +6,10 @@ require 'mutant/tldr/coverage'
 
 class TLDR
   module Run
-    # Prevent autorun from running tests when the VM closes.
+    # Prevent autorun from running tests when the VM closes
     #
-    # Mutant needs control about the exit status of the VM and the moment of test
-    # execution.
+    # Mutant needs control about the exit status of the VM and
+    # the moment of test execution
     #
     # @api private
     #
@@ -17,10 +17,12 @@ class TLDR
     def self.at_exit!(*); end
   end # Run
 
-  # Defang argv parsing — `tldr/autorun` evaluates `ArgvParser.new.parse(ARGV)`
-  # eagerly before passing the result to the no-op'd `at_exit!`, which would
-  # raise on mutant's own CLI flags.
   class ArgvParser
+    # Prevent autorun from parsing the arguments of mutant
+    #
+    # @api private
+    #
+    # @return [nil]
     def parse(*); end
   end # ArgvParser
 end # TLDR
@@ -29,64 +31,74 @@ module Mutant
   class Integration
     # tldr integration
     class Tldr < self
-      TEST_FILE_PATTERN     = './{test,tldr}/**/{test_*,*_test}.rb'
       IDENTIFICATION_FORMAT = 'tldr:%s#%s'
-      CONFIG_OPTIONS        = {
-        cli_defaults:  false,
-        config_path:   nil,
-        emoji:         false,
-        fail_fast:     false,
-        helper_paths:  [],
-        load_paths:    [],
-        no_helper:     true,
-        no_prepend:    true,
-        parallel:      false,
-        prepend_paths: [],
-        reporter:      'Mutant::Integration::Tldr::Reporter',
-        timeout:       -1,
-        warnings:      false
+
+      # Take precedence over the `.tldr.yml` of the project
+      CONFIG_OPTIONS = {
+        cli_defaults: true,
+        config_path:  ::TLDR::Config::DEFAULT_YAML_PATH,
+        fail_fast:    false,
+        no_prepend:   true,
+        parallel:     false,
+        reporter:     'Mutant::Integration::Tldr::Reporter',
+        timeout:      -1,
+        warnings:     false
       }.freeze
 
-      # Quiet tldr reporter
+      # Reporter that only prints failing tests
       class Reporter
-        def after_test(*) = nil
+        def after_test(result)
+          return unless result.failing?
+
+          test = result.test
+
+          puts(IDENTIFICATION_FORMAT % [test.test_class, test.method_name])
+          puts(result.error.full_message(highlight: false))
+        end
       end # Reporter
 
       # Compose a test class with one of its test methods
       class TestCase
         include Adamantium, Anima.new(:tldr_test)
 
+        STRATEGY = ::TLDR::Strategizer::Strategy.new(parallel?: false).freeze
+
         # Identification string
         #
         # @return [String]
-        def identification = IDENTIFICATION_FORMAT % [klass, test_method]
+        def identification = IDENTIFICATION_FORMAT % [klass, tldr_test.method_name]
         memoize :identification
 
         # Run test case
         #
-        # TLDR::Runner terminates via Kernel.exit after every run. Kernel.exit
-        # raises SystemExit, so we can safely catch that here and convert the
-        # runner status into mutant's boolean result. Timeouts and fail-fast are
-        # disabled in the config, avoiding TLDR's hard-exit paths.
+        # The runner of tldr always exits. It also does not rescue exceptions
+        # like SystemStackError, which count as test failures.
         #
         # @param [TLDR::Config] config
-        # @param [TLDR::Strategizer::Strategy] strategy
         #
         # @return [Boolean]
-        def call(config, strategy)
-          runner = ::TLDR::Runner.new
-          runner.run(config, ::TLDR::Plan.new([tldr_test], strategy))
+        #
+        # rubocop:disable Lint/RescueException
+        def call(config)
+          ::TLDR::Runner.new.run(config, ::TLDR::Plan.new([tldr_test], STRATEGY))
         rescue SystemExit => exception
-          exception.status.zero?
-        rescue StandardError
+          exception.success?
+        rescue NoMemoryError, SignalException
+          raise
+        rescue Exception => exception
+          puts(identification)
+          puts(exception.full_message(highlight: false))
           false
         end
+        # rubocop:enable Lint/RescueException
 
         # Where the test method is defined
         #
         # @return [String, nil]
         def location
-          "#{tldr_test.file}:#{tldr_test.line}" if tldr_test.file
+          path = tldr_test.file
+
+          "#{path}:#{tldr_test.line}" if path
         end
         memoize :location
 
@@ -101,11 +113,9 @@ module Mutant
           end
         end
 
-        def klass = tldr_test.test_class
-
-        def test_method = tldr_test.method_name.to_sym
-
       private
+
+        def klass = tldr_test.test_class
 
         def expand_constant(value)
           case value
@@ -117,13 +127,13 @@ module Mutant
         end
       end # TestCase
 
-      private_constant(*constants(false))
+      private_constant(*constants(false) - %i[Reporter])
 
       # Setup integration
       #
       # @return [self]
       def setup
-        plan
+        all_tests_index
 
         self
       end
@@ -137,7 +147,7 @@ module Mutant
         test_cases = tests.map(&all_tests_index.public_method(:fetch))
         start      = timer.now
 
-        passed = test_cases.all? { |test_case| test_case.call(config, sequential_strategy) }
+        passed = test_cases.all? { |test_case| test_case.call(config) }
 
         Result::Test.new(
           job_index: nil,
@@ -172,37 +182,15 @@ module Mutant
         )
       end
 
+      # Planning loads the test helper and the tests
       def all_test_cases
-        plan.tests.map do |test|
+        ::TLDR::Planner.new.plan(config.dup).tests.map do |test|
           TestCase.new(tldr_test: test)
         end
       end
 
-      def test_paths
-        Pathname.glob(TEST_FILE_PATTERN)
-          .map(&:to_s)
-          .reject { |path| path.include?('/vendor/') }
-      end
-      memoize :test_paths
-
-      def config
-        ::TLDR::Config.new(
-          **CONFIG_OPTIONS,
-          paths: test_paths,
-          seed:  world.random.srand
-        ).freeze
-      end
+      def config = ::TLDR::Config.new(**CONFIG_OPTIONS, seed: world.random.srand)
       memoize :config
-
-      def plan
-        ::TLDR::Planner.new.plan(config)
-      end
-      memoize :plan
-
-      def sequential_strategy
-        ::TLDR::Strategizer::Strategy.new(parallel?: false)
-      end
-      memoize :sequential_strategy
     end # Tldr
   end # Integration
 end # Mutant
