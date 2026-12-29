@@ -11,8 +11,10 @@ RSpec.describe Mutant::WarningRecorder do
     log        = events
 
     Module.new do
+      extend self
+
       define_singleton_method(:[], &categories.public_method(:fetch))
-      define_singleton_method(:warn) { |message, category: nil| log << [message, category] }
+      define_method(:warn) { |message, category: nil| log << [message, category] }
     end
   end
 
@@ -64,23 +66,57 @@ RSpec.describe Mutant::WarningRecorder do
       end
     end
 
-    context 'when the original method does not support categories' do
-      let(:warning) do
-        log = events
-
+    context 'when the project overrides the method' do
+      let(:filter) do
         Module.new do
-          define_singleton_method(:[]) { |_category| true }
-          define_singleton_method(:warn) { |message| log << message }
+          def warn(message) = message.start_with?('known') ? nil : super
         end
       end
 
-      it 'does not pass the category' do
+      def warn_twice
+        warning.warn('known')
+        warning.warn('new')
+      end
+
+      it 'records only the warnings that the project does not filter out' do
+        warning.extend(filter)
         apply
+        warn_twice
 
-        warning.warn('message', category: :deprecated)
+        expect(object.messages).to eql(%w[new])
+        expect(events).to eql([['new', nil]])
+      end
 
-        expect(object.messages).to eql(%w[message])
-        expect(events).to eql(%w[message])
+      it 'does not disable an override that a test installs later' do
+        apply
+        warning.extend(filter)
+        warn_twice
+
+        expect(object.messages).to eql(%w[new])
+        expect(events).to eql([['new', nil]])
+      end
+    end
+
+    context 'with the module of Ruby' do
+      let(:source) do
+        <<~'RUBY'
+          recorder = Mutant::WarningRecorder.new(stderr: $stderr, warning: Warning).install
+          warn('a')
+          Warning.extend(Module.new { def warn(message, **) = message.start_with?('b') ? nil : super })
+          warn('b')
+          eval('def c; end; def c; end', binding, 'c.rb', 1)
+          print(recorder.messages.join)
+        RUBY
+      end
+
+      it 'records warnings of the application and of Ruby' do
+        stdout, stderr, _status = Open3.capture3(
+          RbConfig.ruby, '-w', *$LOAD_PATH.flat_map { |path| ['-I', path.to_s] }, '-rmutant', '-e', source
+        )
+
+        expect(stdout).to start_with("a\nc.rb:1: warning: method redefined")
+        expect(stdout).not_to include("b\n")
+        expect(stderr).to include("a\n", 'c.rb:1: warning: method redefined')
       end
     end
   end
