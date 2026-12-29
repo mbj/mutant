@@ -2,6 +2,7 @@
 /bin
 /Cargo.lock
 /ruby/tmp
+/ruby/gemfiles/*.lock
 /ruby/.mutant
 /ruby/test_app/**/.mutant
 /quick_start/.mutant

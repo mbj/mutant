@@ -1,0 +1,13 @@
+# frozen_string_literal: true
+
+# Duel has a bundle of its own, as one of its dependencies needs headers that
+# the containers of the other CI jobs do not have.
+
+source 'https://rubygems.org'
+
+gemspec path: '..', name: 'mutant'
+
+group :development do
+  gem 'duel', '>= 0.5.0'
+  gem 'stackprof', platforms: :mri # shows where a regression spends its time
+end

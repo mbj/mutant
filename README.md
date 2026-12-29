@@ -2,6 +2,7 @@ mutant
 ======
 
 [![Build Status](https://github.com/mbj/mutant/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mbj/mutant/actions/workflows/ci.yml)
+[![Duel](https://raw.githubusercontent.com/mbj/mutant/duel/badge-ruby/badge.svg)](https://github.com/mbj/mutant/actions/workflows/perf-ruby.yml)
 [![Gem Version](https://img.shields.io/gem/v/mutant.svg)](https://rubygems.org/gems/mutant)
 [![Gem Downloads](https://img.shields.io/gem/dt/mutant.svg)](https://rubygems.org/gems/mutant)
 [![GitHub Stars](https://img.shields.io/github/stars/mbj/mutant.svg)](https://github.com/mbj/mutant)
