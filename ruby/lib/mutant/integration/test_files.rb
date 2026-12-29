@@ -34,8 +34,10 @@ module Mutant
       end
 
       def argument_paths(argument)
-        path  = world.pathname.new(argument)
-        paths = glob(path.directory? ? path.join(DIRECTORY_PATTERN) : path)
+        path = world.pathname.new(argument)
+        return path if path.file?
+
+        paths = glob(path).flat_map { |match| match.directory? ? glob(match.join(DIRECTORY_PATTERN)) : match }
 
         fail Error, NOT_FOUND % argument if paths.empty?
 

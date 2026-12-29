@@ -68,6 +68,13 @@ module Mutant
             class Root < self
               NAME        = 'test'
               SUBCOMMANDS = EMPTY_ARRAY
+
+            private
+
+              # `mutant test run` is the same as `mutant test`
+              def parse(arguments)
+                super(arguments.first.eql?('run') ? arguments.drop(1) : arguments)
+              end
             end
           end
 
