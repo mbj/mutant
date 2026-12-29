@@ -183,7 +183,9 @@ module Mutant
         memoize :matched_view
 
         def relevant_source_file?
-          env.config.matcher.diffs.all? { |diff| diff.touches_path?(source_path) }
+          diffs = env.config.matcher.diffs
+
+          diffs.empty? || diffs.any? { |diff| diff.touches_path?(source_path) }
         end
 
         # Ignore ancestors, as a prepended wrapper can have a different visibility

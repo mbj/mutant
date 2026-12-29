@@ -141,6 +141,11 @@
   your code for them: they now apply.
   [#1399](https://github.com/mbj/mutant/issues/1399)
 
+* Select the subjects that changed since any of the revisions when `--since` is
+  given more than once. Mutant only selected subjects that changed since all of
+  them, and silently left out the others.
+  [#505](https://github.com/mbj/mutant/issues/505)
+
 * Report git failures on `--since` as an error message. Running with `--since`
   outside of a git repository, or with a revision git does not know, crashed
   with a backtrace that did not include the reason. Mutant now prints the

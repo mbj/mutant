@@ -154,11 +154,18 @@ RSpec.describe Mutant::Matcher do
       context 'with two diffs' do
         let(:diffs) { [diff_a, diff_b] }
 
-        context 'when one is touched by subject a' do
-          let(:subject_a_touches_diff_b?) { true }
-
-          it 'returns expected subjects' do
+        context 'when none is touched' do
+          it 'returns no subjects' do
             expect(apply.call(env)).to eql([])
+          end
+        end
+
+        context 'when each is touched by another subject' do
+          let(:subject_a_touches_diff_b?) { true }
+          let(:subject_b_touches_diff_a?) { true }
+
+          it 'returns both subjects' do
+            expect(apply.call(env)).to eql([subject_a, subject_b])
           end
         end
 

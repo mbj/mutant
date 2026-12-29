@@ -33,7 +33,7 @@ module Mutant
     private_class_method :allowed_subject?
 
     def self.select_subject?(config, subject)
-      config.diffs.all? do |diff|
+      config.diffs.empty? || config.diffs.any? do |diff|
         diff.touches?(subject.source_path, subject.source_lines)
       end
     end

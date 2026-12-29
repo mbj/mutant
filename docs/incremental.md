@@ -84,6 +84,14 @@ Mutant compares with the latest commit of the branch you name. When `main` has
 commits that your branch does not, it also selects the subjects those commits
 changed, even though you did not touch them. The merge base avoids that.
 
+You can pass `--since` more than once, to select the subjects that changed since any
+of the reference points. This is useful for a merge commit, where each parent only
+shows the changes of the other side:
+
+```sh
+mutant run --since HEAD^1 --since HEAD^2 'ProjectNamespace*'
+```
+
 Ranges such as `main..HEAD` or `main...HEAD` do not work, as mutant needs a single
 revision.
 
