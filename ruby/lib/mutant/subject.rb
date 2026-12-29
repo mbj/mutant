@@ -17,20 +17,21 @@ module Mutant
     # mutant:disable
     # rubocop:disable Metrics/MethodLength
     def mutations
-      [neutral_mutation].concat(
-        Mutator::Node.mutate(
-          attribute_readers:,
-          config:            config.mutation,
-          node:
-        ).each_with_object([]) do |mutant, aggregate|
-          Mutation::Evil
-            .from_node(subject: self, node: wrap_node(mutant))
-            .either(
-              ->(validation) {},
-              aggregate.public_method(:<<)
-            )
-        end
-      )
+      mutations = [neutral_mutation]
+      discard   = ->(_error) {}
+      append    = mutations.public_method(:<<)
+
+      Mutator::Node.mutate(
+        attribute_readers:,
+        config:            config.mutation,
+        node:
+      ).each do |mutant|
+        Mutation::Evil
+          .from_node(subject: self, node: wrap_node(mutant))
+          .either(discard, append)
+      end
+
+      mutations
     end
     memoize :mutations
 

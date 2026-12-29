@@ -42,8 +42,8 @@ module Mutant
 
         def unreachable_else? = !else_branch.nil? && unreachable?(else_branch)
 
-        def emit_type(_condition, if_branch, else_branch)
-          super unless flow_modifier_parent? && (if_branch.nil? || else_branch.nil?)
+        def emit_children(children)
+          super unless flow_modifier_parent? && children.include?(nil)
         end
 
       end # If

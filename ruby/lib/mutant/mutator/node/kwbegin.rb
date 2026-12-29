@@ -17,8 +17,8 @@ module Mutant
         end
 
         # Ruby parses the statements of `begin` without a node around them
-        def emit_type(*children)
-          super(*children.flat_map { |child| n_begin?(child) ? child.children : child })
+        def emit_children(children)
+          super(children.flat_map { |child| n_begin?(child) ? child.children : child })
         end
 
       end # Kwbegin
