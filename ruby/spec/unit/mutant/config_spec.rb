@@ -159,6 +159,19 @@ RSpec.describe Mutant::Config do
       include_examples 'descendant merge'
     end
 
+    context 'merging debug worker' do
+      let(:key) { :debug_worker }
+
+      [[false, false, false], [true, false, true], [false, true, true]].each do |original, other, expected|
+        context "when original is #{original} and other is #{other}" do
+          let(:original_value) { original }
+          let(:other_value)    { other    }
+
+          it { expect(apply.debug_worker).to be(expected) }
+        end
+      end
+    end
+
     context 'merging fail fast' do
       let(:key) { :fail_fast }
 
@@ -305,6 +318,23 @@ RSpec.describe Mutant::Config do
             )
           )
         )
+      end
+
+      context 'when debugging the worker' do
+        let(:cli_config) { Mutant::Config::DEFAULT.with(debug_worker: true, jobs: 8) }
+
+        it 'leaves the terminal and unlimited time to a single worker' do
+          expect(apply).to eql(
+            Mutant::Either::Right.new(
+              cli_config.with(
+                isolation: cli_config.isolation.with(capture_output: false),
+                jobs:      1,
+                mutation:  Mutant::Mutation::Config::DEFAULT.with(timeout: nil),
+                reporter:  cli_config.reporter.with(print_progress: false)
+              )
+            )
+          )
+        end
       end
 
       context 'with MUTANT_JOBS environment variable' do

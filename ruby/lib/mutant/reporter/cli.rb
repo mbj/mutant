@@ -4,7 +4,7 @@ module Mutant
   class Reporter
     # Reporter that reports in human readable format
     class CLI < self
-      include Anima.new(:print_warnings, :output, :format)
+      include Anima.new(:print_progress, :print_warnings, :output, :format)
 
       # Build reporter
       #
@@ -16,6 +16,7 @@ module Mutant
 
         new(
           format:         Format::Progressive.new(tty:, output_io: output),
+          print_progress: true,
           print_warnings: false,
           output:
         )
@@ -47,19 +48,19 @@ module Mutant
       # @param [Parallel::Status] status
       #
       # @return [self]
-      def progress(status) = tap { write(format.progress(status)) }
+      def progress(status) = tap { write(format.progress(status)) if print_progress }
 
       # Report progress object
       #
       # @return [self]
-      def test_progress(status) = tap { write(format.test_progress(status)) }
+      def test_progress(status) = tap { write(format.test_progress(status)) if print_progress }
 
       # Report verification progress
       #
       # @param [Parallel::Status] status
       #
       # @return [self]
-      def verification_progress(status) = tap { write(format.verification_progress(status)) }
+      def verification_progress(status) = tap { write(format.verification_progress(status)) if print_progress }
 
       # Report delay in seconds
       #

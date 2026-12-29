@@ -90,6 +90,7 @@ RSpec.describe Mutant::Verification do
             {
               config: Mutant::Parallel::Config.new(
                 block:            [verification_env, :cover_index],
+                capture_output:   true,
                 jobs:             3,
                 on_process_start: [verification_env, :emit_mutation_worker_process_start],
                 process_name:     'mutant-verification-process',
@@ -107,6 +108,16 @@ RSpec.describe Mutant::Verification do
           [:verification_report, result]
         ]
       )
+    end
+
+    context 'when debugging the worker' do
+      let(:config) { super().with(debug_worker: true) }
+
+      it 'does not capture the output' do
+        apply
+
+        expect(events.assoc(:async).last.fetch(:config).capture_output).to be(false)
+      end
     end
 
     it 'stops the driver on interrupt' do

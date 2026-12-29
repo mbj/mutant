@@ -162,6 +162,23 @@ irb(main):002:0> MyApp::UserService.instance_methods(false)
 => [:create, :update, :delete]
 ```
 
+## Debugging Workers
+
+Mutant runs hooks and tests in worker processes, and captures their output. To see that output as it happens, or to stop in a debugger, pass `--debug-worker`:
+
+```sh
+bundle exec mutant run --debug-worker 'MyApp::UserService#create'
+```
+
+With this flag:
+- Output of the worker goes straight to the terminal, including the output of hooks and tests. The report does not repeat it
+- `binding.irb` and other debuggers work in hooks, tests and the code under test
+- There is a single worker, regardless of `--jobs`, so that only one process uses the terminal
+- There is no mutation timeout, so mutations that loop forever do not end
+- Mutant does not print its progress
+
+A breakpoint stops once per mutation, so select one subject. `mutant test` supports the flag as well.
+
 ## Mutation Inspection
 
 ### `mutant util mutation`

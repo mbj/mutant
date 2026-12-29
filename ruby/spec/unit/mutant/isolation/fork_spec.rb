@@ -11,6 +11,7 @@
 RSpec.describe Mutant::Isolation::Fork do
   let(:block_return)      { instance_double(Object, :block_return)      }
   let(:block_return_blob) { instance_double(String, :block_return_blob) }
+  let(:capture_output)    { true                                        }
   let(:isolated_block)    { -> { block_return }                         }
   let(:log_fragment)      { 'log message'                               }
   let(:log_reader)        { instance_double(IO, :log_reader)            }
@@ -176,7 +177,7 @@ RSpec.describe Mutant::Isolation::Fork do
   end
 
   describe '#call' do
-    subject { described_class.new(world:) }
+    subject { described_class.new(capture_output:, world:) }
 
     def apply
       subject.call(timeout, &isolated_block)
@@ -201,6 +202,47 @@ RSpec.describe Mutant::Isolation::Fork do
           }
         }
       ]
+    end
+
+    context 'without capturing the output' do
+      let(:capture_output) { false }
+
+      let(:read_fragments) do
+        [
+          select([log_reader, result_reader], [log_reader, result_reader]),
+          eof(log_reader, true),
+          eof(result_reader, false),
+          read(result_reader, result_fragment),
+          select([result_reader], [result_reader]),
+          eof(result_reader, true)
+        ]
+      end
+
+      let(:raw_expectations) do
+        [
+          *prefork_expectations,
+          fork_success,
+          *killfork.reject { |expectation| expectation.fetch(:selector).equal?(:reopen) },
+          close(result_writer),
+          *read_fragments,
+          load_success,
+          child_nowait(raw_child_status_success)
+        ]
+      end
+
+      it 'keeps the descriptors of the parent, and returns an empty log' do
+        verify_events do
+          expect(apply).to eql(
+            described_class::Result.new(
+              log:            Mutant::LogCapture::String.new(content: ''),
+              exception:      nil,
+              process_status: child_status_success,
+              timeout:        nil,
+              value:          block_return
+            )
+          )
+        end
+      end
     end
 
     context 'without configured timeouts' do

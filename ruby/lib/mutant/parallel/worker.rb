@@ -6,6 +6,7 @@ module Mutant
       class Config
         include Adamantium, Anima.new(
           :block,
+          :capture_output,
           :index,
           :on_process_start,
           :process_name,
@@ -37,8 +38,10 @@ module Mutant
         pid = world.process.fork do
           log_writer = log.to_writer
 
-          world.stderr.reopen(log_writer)
-          world.stdout.reopen(log_writer)
+          if config.capture_output
+            world.stderr.reopen(log_writer)
+            world.stdout.reopen(log_writer)
+          end
 
           # Ensure output from background threads is immediately flushed
           world.stderr.sync = true

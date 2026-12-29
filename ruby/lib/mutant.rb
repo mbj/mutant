@@ -367,6 +367,7 @@ module Mutant
   class Config
     DEFAULT = new(
       coverage_criteria:     Config::CoverageCriteria::DEFAULT,
+      debug_worker:          false,
       expression_parser:     Expression::Parser.new(
         types: [
           Expression::Descendants,
@@ -382,7 +383,7 @@ module Mutant
       hooks:                 EMPTY_ARRAY,
       includes:              EMPTY_ARRAY,
       integration:           Integration::Config::DEFAULT,
-      isolation:             Mutant::Isolation::Fork.new(world: WORLD),
+      isolation:             Mutant::Isolation::Fork.new(capture_output: true, world: WORLD),
       jobs:                  nil,
       matcher:               Matcher::Config::DEFAULT,
       mutation:              Mutation::Config::EMPTY,

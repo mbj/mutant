@@ -35,10 +35,13 @@ RSpec.describe Mutant::Test::Runner do
       ]
     end
 
+    let(:debug_worker) { false }
+
     let(:config) do
       instance_double(
         Mutant::Config,
-        jobs:     1,
+        debug_worker:,
+        jobs:         1,
         reporter:
       )
     end
@@ -61,6 +64,7 @@ RSpec.describe Mutant::Test::Runner do
     let(:parallel_config) do
       Mutant::Parallel::Config.new(
         block:,
+        capture_output:   !debug_worker,
         jobs:             1,
         on_process_start: emit_test_worker_process_start,
         process_name:     'mutant-test-runner-process',
@@ -154,6 +158,14 @@ RSpec.describe Mutant::Test::Runner do
 
       it 'returns env result' do
         verify_events { expect(apply).to eql(Mutant::Either::Right.new(env_result)) }
+      end
+
+      context 'when debugging the worker' do
+        let(:debug_worker) { true }
+
+        it 'does not capture the output' do
+          verify_events { expect(apply).to eql(Mutant::Either::Right.new(env_result)) }
+        end
       end
     end
 

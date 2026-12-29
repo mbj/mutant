@@ -27,6 +27,7 @@ RSpec.describe 'parallel', mutant: false do
     sink = sink_class.new
 
     config = Mutant::Parallel::Config.new(
+      capture_output:   true,
       block:            ->(value) { puts("Payload: #{value}"); value * 2 },
       jobs:             1,
       on_process_start: ->(index:) { puts("Booting: #{index}") },
@@ -75,6 +76,7 @@ RSpec.describe 'parallel', mutant: false do
     sink = sink_class.new
 
     config = Mutant::Parallel::Config.new(
+      capture_output:   true,
       block:            ->(value) { fail if value.equal?(2) },
       jobs:             1,
       on_process_start: ->(index:) {},
@@ -157,6 +159,7 @@ RSpec.describe 'parallel', mutant: false do
     sink = sink_class.new
 
     config = Mutant::Parallel::Config.new(
+      capture_output:   true,
       block:            ->(value) { (b * value).tap(&method(:puts)) },
       jobs:             1,
       on_process_start: ->(_) { puts b },
@@ -201,6 +204,7 @@ RSpec.describe 'parallel', mutant: false do
     done = Queue.new
 
     config = Mutant::Parallel::Config.new(
+      capture_output:   true,
       block:            ->(value) { trigger << true; done.pop; value },
       jobs:             1,
       on_process_start: lambda do |_|
@@ -236,6 +240,7 @@ RSpec.describe 'parallel', mutant: false do
     sink = sink_class.new
 
     config = Mutant::Parallel::Config.new(
+      capture_output:   true,
       block:            ->(value) { value },
       jobs:             Etc.nprocessors,
       on_process_start: ->(index:) {},
@@ -263,6 +268,7 @@ RSpec.describe 'parallel', mutant: false do
     sink = sink_class.new
 
     config = Mutant::Parallel::Config.new(
+      capture_output:   true,
       block:            ->(_value) { sleep },
       jobs:             1,
       on_process_start: ->(index:) {},

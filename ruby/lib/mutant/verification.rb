@@ -46,6 +46,7 @@ module Mutant
       Parallel.async(
         config: Parallel::Config.new(
           block:            env.public_method(:cover_index),
+          capture_output:   !env.config.debug_worker,
           jobs:             env.config.jobs,
           on_process_start: env.public_method(:emit_mutation_worker_process_start),
           process_name:     'mutant-verification-process',

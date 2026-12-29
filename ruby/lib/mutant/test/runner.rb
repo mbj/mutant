@@ -39,9 +39,11 @@ module Mutant
       end
       private_class_method :run_driver
 
+      # rubocop:disable Metrics/MethodLength
       def self.test_config(env)
         Parallel::Config.new(
           block:            env.method(:run_test_index),
+          capture_output:   !env.config.debug_worker,
           jobs:             env.config.jobs,
           on_process_start: env.method(:emit_test_worker_process_start),
           process_name:     'mutant-test-runner-process',
@@ -52,6 +54,7 @@ module Mutant
         )
       end
       private_class_method :test_config
+      # rubocop:enable Metrics/MethodLength
 
       def self.reporter(env)
         env.config.reporter
