@@ -116,8 +116,19 @@ jobs:
           - rspec unit
           - rspectre
           - rubocop
-        # The result of these does not depend on the platform.
         exclude:
+          # Few macOS jobs run at once. Only run the checks there that depend on
+          # the platform, on the oldest and the newest Ruby.
+          - { target: aarch64-apple-darwin, ruby: ruby-3.4 }
+          - { target: aarch64-apple-darwin, ruby: ruby-4.0 }
+          - { target: aarch64-apple-darwin, execution: mutant run -- --zombie --since HEAD~1 }
+          - { target: aarch64-apple-darwin, execution: mutant test }
+          - { target: aarch64-apple-darwin, execution: rspec integration generation }
+          - { target: aarch64-apple-darwin, execution: rspec integration minitest }
+          - { target: aarch64-apple-darwin, execution: rspec integration rspec }
+          - { target: aarch64-apple-darwin, execution: rspec integration test-unit }
+          - { target: aarch64-apple-darwin, execution: rspec integration tldr }
+          # The result of these does not depend on the platform.
           - { target: aarch64-apple-darwin, execution: rspectre }
           - { target: aarch64-unknown-linux-musl, execution: rspectre }
           - { target: aarch64-unknown-linux-gnu, execution: rspectre }
