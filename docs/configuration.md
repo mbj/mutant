@@ -177,8 +177,8 @@ bundle exec mutant run --fail-fast 'Foo*'
 bundle exec mutant run --fail-fast --start-subject 'Foo::Bar#baz' 'Foo*'
 ```
 
-Subjects come in the order of the subject expressions, and sorted by name within each of them. To
-see the order, or what is left from a certain subject on, list them:
+Subjects come in the order of the subject expressions, and sorted by class or module within each of
+them. To see the exact order, or what is left from a certain subject on, list them:
 
 ```sh
 bundle exec mutant environment subject list --start-subject 'Foo::Bar#baz' 'Foo*'
@@ -187,8 +187,8 @@ bundle exec mutant environment subject list --start-subject 'Foo::Bar#baz' 'Foo*
 A few details to keep in mind:
 
 * `--start-subject` does not select subjects itself. The start has to be one of the subjects that
-  the run selects anyway, also after `--since` and `ignore`. Otherwise the run skips subjects that it
-  should not, or fails because none are left.
+  the run selects anyway, also after `--since` and `ignore`. If no selected subject matches, none
+  are left, and the run fails. With `--since`, it passes without testing anything.
 * An expression such as `Foo::Bar*` starts at the first subject in that namespace. With several
   `--start-subject` flags, the run starts at the first subject that matches any of them.
 * The reported coverage only includes the subjects that ran. Finish with a run without the flag, as
