@@ -85,7 +85,9 @@ hooks.register(:mutate_node) do |node:|
 end
 ```
 
-Mutant does not run the hook for nodes that match `ignore_patterns`.
+Mutant does not run the hook for nodes that match `ignore_patterns`. It discards nodes that it cannot
+turn into valid Ruby code, without a message, so check that a run has the mutations that you expect.
+`mutant util mutation` does not load hooks.
 
 ### Sharing Hooks in a Gem
 

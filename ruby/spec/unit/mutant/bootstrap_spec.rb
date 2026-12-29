@@ -609,7 +609,8 @@ RSpec.describe Mutant::Bootstrap do
           expect(stderr).to have_received(:puts).once.with(<<~MESSAGE)
             === Mutation-Generation-Exception ===
             Mutant failed to generate the mutations of a subject, and skips it.
-            This is a mutant internal issue. Please report it with the details below.
+            If the backtrace starts in a `mutate_node` hook, the hook raised the error.
+            Otherwise this is a mutant internal issue. Please report it with the details below.
 
             Subject: #{failing_subject.identification}
 
