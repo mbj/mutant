@@ -134,33 +134,8 @@ module Mutant
 
         def source_line = source_location.last
 
-        def source_location
-          signature = sorbet_signature
-
-          if signature
-            signature.method.source_location
-          else
-            target_method.source_location
-          end
-        end
-
-        def sorbet_signature
-          T::Private::Methods.maybe_run_sig_block_for_method(target_method) ||
-            T::Private::Methods.signature_for_method(target_method) ||
-            prepended_sorbet_signature
-        end
-        memoize :sorbet_signature
-
-        def prepended_sorbet_signature
-          method = target_method.owner.instance_method(method_name)
-
-          until method.owner.equal?(target_method.owner)
-            signature = T::Private::Methods.signature_for_method(method)
-            return signature if signature && signature.owner.equal?(target_method.owner)
-
-            method = method.super_method
-          end
-        end
+        def source_location = SourceLocation.call(env:, target_method:)
+        memoize :source_location
 
         def subject_config
           Subject::Config.parse(

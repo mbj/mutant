@@ -213,7 +213,7 @@
   warning. Mutant now matches the method defined on the scope itself, and
   the wrapper keeps running around each mutation.
   This includes methods with a Sorbet signature, also when the wrapper has a
-  signature of its own.
+  signature of its own, or when several classes share it.
   [#1682](https://github.com/mbj/mutant/issues/1682)
 
 * Apply `mutant:disable` to methods that are an argument of a macro, such as

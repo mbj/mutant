@@ -209,6 +209,7 @@ module Mutant
     require 'mutant/matcher/descendants'
     require 'mutant/matcher/filter'
     require 'mutant/matcher/method'
+    require 'mutant/matcher/method/source_location'
     require 'mutant/matcher/method/instance'
     require 'mutant/matcher/method/metaclass'
     require 'mutant/matcher/method/singleton'
