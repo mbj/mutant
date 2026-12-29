@@ -8,6 +8,9 @@ module Mutant
 
         PARAMETERS = (1..9).to_h { |number| [:"_#{number}", number] }.freeze
 
+        # Amount of children outside of the scope that these nodes open
+        OUTER_CHILDREN = { class: 2, def: 1, defs: 1, module: 1, sclass: 1 }.freeze
+
         private_constant(*constants(false))
 
         handle(:numblock)
@@ -40,7 +43,9 @@ module Mutant
         end
 
         def parameter_scope(node)
-          n_def?(node) || n_defs?(node) ? node.children.take(1) : node.children
+          children = node.children
+
+          children.take(OUTER_CHILDREN.fetch(node.type, children.length))
         end
       end # Numblock
     end # Node

@@ -122,3 +122,45 @@ Mutant::Meta::Example.add :numblock do
   mutation 'foo.any? { _1.eql?(_2) }'
   mutation 'foo.any? { _1.equal?(_2) }'
 end
+
+# The parameters of a nested block in another scope do not count
+Mutant::Meta::Example.add :numblock do
+  source 'foo { bar(_1); class Baz < qux; quux { _2 }; end }'
+
+  singleton_mutations
+  mutation 'foo { _1; class Baz < qux; quux { _2 }; end }'
+  mutation 'foo { bar(_1); class Baz < qux; nil; end }'
+  mutation 'foo { bar(_1) }'
+end
+
+Mutant::Meta::Example.add :numblock do
+  source 'foo { bar(_1); module Baz; qux { _2 }; end }'
+
+  singleton_mutations
+  mutation 'foo { _1; module Baz; qux { _2 }; end }'
+  mutation 'foo { bar(_1); module Baz; nil; end }'
+  mutation 'foo { bar(_1) }'
+end
+
+Mutant::Meta::Example.add :numblock do
+  source 'foo { bar(_1); class << baz; qux { _2 }; end }'
+
+  singleton_mutations
+  mutation 'foo { _1; class << baz; qux { _2 }; end }'
+  mutation 'foo { bar(_1); class << baz; nil; end }'
+  mutation 'foo { bar(_1) }'
+end
+
+Mutant::Meta::Example.add :numblock do
+  source 'foo { class Bar < _1; baz { _2 }; end }'
+
+  singleton_mutations
+  mutation 'foo { class Bar < _1; nil; end }'
+end
+
+Mutant::Meta::Example.add :numblock do
+  source 'foo { class << _1; baz { _2 }; end }'
+
+  singleton_mutations
+  mutation 'foo { class << _1; nil; end }'
+end

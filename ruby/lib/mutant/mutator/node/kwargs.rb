@@ -37,7 +37,11 @@ module Mutant
 
           argument = Mutant::Util.one(children)
 
-          emit(Mutant::Util.one(argument.children)) if n_kwsplat?(argument)
+          emit(without_parentheses(Mutant::Util.one(argument.children))) if n_kwsplat?(argument)
+        end
+
+        def without_parentheses(node)
+          n_begin?(node) && node.children.length.equal?(1) ? Mutant::Util.one(node.children) : node
         end
 
         def forbid_argument?(node)
