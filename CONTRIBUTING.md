@@ -79,13 +79,20 @@ the repository.
    ./bin/manager release publish --dry-run
    ```
 
-3. Push the gems, tag the commit, and create the GitHub release with the changelog as its notes:
+3. Tag the commit, push the gems, and create the GitHub release with the changelog as its notes:
 
    ```bash
    ./bin/manager release publish
    ```
 
-If a step fails, run the last command again. It skips the steps that are already done.
+If a step fails, run the last command again. It skips the steps that are already done. If `main`
+changed in the meantime, check out the tag first, so that all gems come from the same commit:
+
+```bash
+git fetch origin tag v0.18.0
+git checkout v0.18.0
+./bin/manager release publish
+```
 
 ## Adding New Mutations
 
