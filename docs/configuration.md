@@ -106,8 +106,9 @@ If your tests are written in [tldr](https://github.com/tendersearls/tldr), this 
 ---
 integration:
   name: rspec
-  # Optional per integration arguments. Proxies through to the integrations native CLI processor.
-  # Currently for minitest integration arguments are ignored.
+  # Optional per integration arguments. For rspec, they proxy through to its native CLI processor.
+  # For minitest and test-unit, they are the test files to load, see below.
+  # The tldr integration ignores them.
   # Note that when set this *OVERWRITES* the hardcoded defaults mutant provides. So should you
   # provide your own arguments, for rspec you *need* to specify the `spec` directory at a minimum.
   # Mutant is not compatible with many rspec options, take care you do not violate mutants invariants.
@@ -121,6 +122,20 @@ integration:
   - '0' # option value, needs to be a string.
   - spec # rspec integration default, tell rspec integration where to find specs
 ```
+
+For `minitest` and `test-unit`, the arguments are the test files to load. Each one is a file,
+a pattern, or a directory, where mutant loads the files named `test_*.rb` or `*_test.rb`:
+
+```yml
+---
+integration:
+  name: minitest
+  arguments:
+  - test/models
+  - packs/*/test/**/*_test.rb
+```
+
+Without arguments, mutant loads these files from `test`, and from `minitest` or `test_unit`.
 
 The integration can be overridden by providing the `--integration` option to the CLI.
 

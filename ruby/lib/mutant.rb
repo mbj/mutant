@@ -227,6 +227,7 @@ module Mutant
     require 'mutant/timer'
     require 'mutant/integration'
     require 'mutant/integration/null'
+    require 'mutant/integration/test_files'
     require 'mutant/context_map'
     require 'mutant/context_map/loader'
     require 'mutant/selector'

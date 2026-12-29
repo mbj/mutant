@@ -17,4 +17,5 @@ RSpec.describe 'test-unit integration', mutant: false do
   let(:gemfile) { 'test_unit/Gemfile' }
 
   it_behaves_like 'framework integration'
+  it_behaves_like 'framework integration with test file arguments', 'test_unit/test_app'
 end

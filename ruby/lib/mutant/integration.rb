@@ -64,18 +64,21 @@ module Mutant
     #
     # @return [Either<String, Integration>]
     def self.setup(env)
-      integration_config = env.config.integration
+      return Either::Left.new(INTEGRATION_MISSING) unless env.config.integration.name
 
-      return Either::Left.new(INTEGRATION_MISSING) unless integration_config.name
-
-      attempt_require(env).bind { attempt_const_get(env) }.fmap do |klass|
-        klass.new(
-          arguments:         integration_config.arguments,
-          expression_parser: env.config.expression_parser,
-          world:             env.world
-        ).setup
-      end
+      attempt_require(env).bind { attempt_const_get(env) }.bind { |klass| attempt_setup(env, klass) }
     end
+
+    def self.attempt_setup(env, klass)
+      integration = klass.new(
+        arguments:         env.config.integration.arguments,
+        expression_parser: env.config.expression_parser,
+        world:             env.world
+      )
+
+      Either.wrap_error(TestFiles::Error) { integration.setup }.lmap(&:message)
+    end
+    private_class_method :attempt_setup
 
     # rubocop:disable Style/MultilineBlockChain
     def self.attempt_require(env)
