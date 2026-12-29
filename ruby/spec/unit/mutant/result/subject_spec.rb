@@ -126,10 +126,45 @@ RSpec.describe Mutant::Result::Subject do
       end
     end
 
+    context 'when a pending subject has no mutations' do
+      include_context 'pending subject'
+
+      let(:names) { %i[neutral] }
+
+      it 'is false, as there is nothing to cover' do
+        expect(object.with(amount_mutations: 0).unexpectedly_covered?).to be(false)
+      end
+    end
+
     context 'when the subject is not pending' do
       include_context 'full coverage'
 
       it { expect(object.unexpectedly_covered?).to be(false) }
+    end
+  end
+
+  describe '#amount_mutations_alive and pending ones', mutant_expression: %w[
+    Mutant::Result::Subject#amount_mutations_alive
+    Mutant::Result::Subject#amount_mutations_pending
+  ] do
+    include_context 'pending subject'
+
+    let(:names) { %i[failed_neutral neutral kill alive alive] }
+
+    context 'when the subject is pending' do
+      it 'counts only a failed neutral mutation as alive' do
+        expect(object.amount_mutations_alive).to be(1)
+        expect(object.amount_mutations_pending).to be(2)
+      end
+    end
+
+    context 'when the subject is not pending' do
+      let(:object) { super().with(pending: false) }
+
+      it 'counts all of them as alive' do
+        expect(object.amount_mutations_alive).to be(3)
+        expect(object.amount_mutations_pending).to be(0)
+      end
     end
   end
 

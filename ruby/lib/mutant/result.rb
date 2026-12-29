@@ -76,12 +76,12 @@ module Mutant
       def success? = failed_subject_results.empty?
       memoize :success?
 
-      # Coverage of the subjects that are not pending
+      # Coverage without pending mutations, and without the kills in pending subjects
       #
       # @return [Rational]
       def coverage
         alive  = amount_mutations_alive
-        killed = required_subject_results.sum(&:amount_mutations_killed)
+        killed = subject_results.reject(&:pending).sum(&:amount_mutations_killed)
 
         alive.zero? ? Rational(1) : Rational(killed, killed + alive)
       end
@@ -91,20 +91,12 @@ module Mutant
       # @return [Array<Result::Subject>]
       def failed_subject_results = subject_results.reject(&:success?)
 
-      sum :amount_mutation_results, :subject_results
-      sum :amount_mutations_killed, :subject_results
-      sum :amount_timeouts,         :subject_results
-      sum :killtime,                :subject_results
-
-      # Amount of alive mutations that fail the run
-      #
-      # @return [Integer]
-      def amount_mutations_alive = required_subject_results.sum(&:amount_mutations_alive)
-
-      # Amount of alive mutations in pending subjects
-      #
-      # @return [Integer]
-      def amount_mutations_pending = subject_results.select(&:pending).sum(&:amount_mutations_alive)
+      sum :amount_mutation_results,  :subject_results
+      sum :amount_mutations_alive,   :subject_results
+      sum :amount_mutations_killed,  :subject_results
+      sum :amount_mutations_pending, :subject_results
+      sum :amount_timeouts,          :subject_results
+      sum :killtime,                 :subject_results
 
       # Amount of evil mutations
       #
@@ -118,10 +110,6 @@ module Mutant
       def stop?
         env.config.fail_fast && !subject_results.all?(&:success?)
       end
-
-    private
-
-      def required_subject_results = subject_results.reject(&:pending)
     end # Env
 
     # TestEnv result object
@@ -365,11 +353,14 @@ module Mutant
         !unexpectedly_covered? && uncovered_results.all?(&:evil?)
       end
 
-      # Test if the tests kill all mutations of a pending subject
+      # Test if a pending subject has mutations, and the tests kill all of them
       #
       # @return [Boolean]
       def unexpectedly_covered?
-        pending && uncovered_results.empty? && amount_mutations_killed.equal?(amount_mutations)
+        pending &&
+          amount_mutations.positive? &&
+          uncovered_results.empty? &&
+          amount_mutations_killed.equal?(amount_mutations)
       end
 
       # Alive mutations
@@ -384,7 +375,7 @@ module Mutant
       # the original code. Failing ones do, as the kills cannot be trusted.
       #
       # @return [Integer]
-      def amount_mutation_results = amount_mutations_killed + amount_mutations_alive
+      def amount_mutation_results = amount_mutations_killed + uncovered_results.length
 
       # Amount of mutations
       #
@@ -396,10 +387,15 @@ module Mutant
       # @return [Integer]
       def amount_mutations_killed = coverage_results.count(&:kill?)
 
-      # Number of alive mutations
+      # Number of alive mutations that fail the run
       #
       # @return [Integer]
-      def amount_mutations_alive = uncovered_results.length
+      def amount_mutations_alive = uncovered_results.length - amount_mutations_pending
+
+      # Number of alive mutations that a pending subject is expected to have
+      #
+      # @return [Integer]
+      def amount_mutations_pending = pending ? uncovered_results.count(&:evil?) : 0
 
       dump = Transform::Success.new(
         block: lambda do |object|

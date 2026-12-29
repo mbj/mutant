@@ -32,11 +32,12 @@ RSpec.describe Mutant::Result::Env do
   let(:subject_result) do
     instance_double(
       Mutant::Result::Subject,
-      amount_mutation_results: results,
-      amount_mutations_alive:  results - killed,
-      amount_mutations_killed: killed,
-      pending:                 false,
-      success?:                subject_success?
+      amount_mutation_results:  results,
+      amount_mutations_alive:   results - killed,
+      amount_mutations_killed:  killed,
+      amount_mutations_pending: 0,
+      pending:                  false,
+      success?:                 subject_success?
     )
   end
 
@@ -86,7 +87,7 @@ RSpec.describe Mutant::Result::Env do
     end
   end
 
-  describe 'pending subjects' do
+  describe 'pending subjects', mutant_expression: 'Mutant::Result::Env#coverage' do
     let(:killed)          { 3                                }
     let(:results)         { 4                                }
     let(:subject_results) { [subject_result, pending_result] }
@@ -94,16 +95,17 @@ RSpec.describe Mutant::Result::Env do
     let(:pending_result) do
       instance_double(
         Mutant::Result::Subject,
-        amount_mutation_results: 7,
-        amount_mutations_alive:  5,
-        amount_mutations_killed: 2,
-        pending:                 true
+        amount_mutation_results:  7,
+        amount_mutations_alive:   1,
+        amount_mutations_killed:  2,
+        amount_mutations_pending: 4,
+        pending:                  true
       )
     end
 
-    it 'counts their alive mutations as pending' do
-      expect(object.amount_mutations_alive).to be(1)
-      expect(object.amount_mutations_pending).to be(5)
+    it 'counts their pending mutations separately' do
+      expect(object.amount_mutations_alive).to be(2)
+      expect(object.amount_mutations_pending).to be(4)
     end
 
     it 'counts their results and kills' do
@@ -111,8 +113,8 @@ RSpec.describe Mutant::Result::Env do
       expect(object.amount_mutations_killed).to be(5)
     end
 
-    it 'does not count them towards the coverage' do
-      expect(object.coverage).to eql(Rational(3, 4))
+    it 'counts only their mutations that fail the run towards the coverage' do
+      expect(object.coverage).to eql(Rational(3, 5))
     end
   end
 
