@@ -1133,6 +1133,88 @@ RSpec.describe Mutant::CLI do
       include_examples 'with config path'
     end
 
+    context 'environment test unselected' do
+      include_context 'environment'
+
+      let(:arguments) { %w[environment test unselected CLISubject] }
+
+      let(:available_tests) { [test_a, test_b, test_c] }
+      let(:selected_tests)  { [test_b]                 }
+
+      let(:test_a) do
+        instance_double(
+          Mutant::Test,
+          expressions:    [parse_expression('Foo#bar'), parse_expression('Foo#baz')],
+          identification: 'test-a'
+        )
+      end
+
+      let(:test_c) do
+        instance_double(Mutant::Test, expressions: [parse_expression('Foo')], identification: 'test-c')
+      end
+
+      let(:env) do
+        Mutant::Env.empty(world, bootstrap_config).with(
+          integration: instance_double(Mutant::Integration, available_tests:),
+          selector:    instance_double(Mutant::Selector, call: selected_tests),
+          subjects:
+        )
+      end
+
+      let(:expected_cli_config) do
+        Mutant::Config::EMPTY.with(
+          matcher: Mutant::Matcher::Config::DEFAULT.with(subjects: [parse_expression('CLISubject')])
+        )
+      end
+
+      let(:bootstrap_events) do
+        [
+          %i[
+            record
+            config
+          ],
+          [
+            :load_config,
+            { cli_config: expected_cli_config, path: nil, world: }
+          ],
+          [
+            :bootstrap,
+            Mutant::Env.empty(world, bootstrap_config)
+          ]
+        ]
+      end
+
+      let(:expected_events) do
+        [*bootstrap_events, *expected_lines.map { |line| [:stdout, :puts, line] }]
+      end
+
+      context 'with tests that no subject selects' do
+        let(:expected_lines) do
+          ['Unselected tests in environment: 2 of 3', 'test-a (Foo#bar, Foo#baz)', 'test-c (Foo)']
+        end
+
+        include_examples 'CLI run'
+      end
+
+      context 'with only selected tests' do
+        let(:expected_lines) { ['Unselected tests in environment: 0 of 3'] }
+        let(:selected_tests) { available_tests                             }
+
+        include_examples 'CLI run'
+      end
+
+      context 'without subjects' do
+        let(:expected_exit) { false }
+        let(:subjects)      { []    }
+
+        let(:expected_events) do
+          [*bootstrap_events, [:stderr, :puts, Mutant::CLI::Command::Environment::Run::NO_SUBJECTS_MESSAGE]]
+        end
+
+        include_examples 'CLI run'
+      end
+    end
+
     context 'environment test run' do
       include_context 'environment'
 

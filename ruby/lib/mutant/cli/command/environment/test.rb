@@ -71,7 +71,32 @@ module Mutant
             end
           end
 
-          SUBCOMMANDS = [List, Run].freeze
+          # Takes subject expressions as arguments, like `mutant run`
+          class Unselected < Environment
+            NAME              = 'unselected'
+            SHORT_DESCRIPTION = 'List tests that no subject selects'
+            SUBCOMMANDS       = EMPTY_ARRAY
+
+          private
+
+            def action
+              bootstrap.bind(&method(:list_tests))
+            end
+
+            def list_tests(env)
+              return Either::Left.new(Environment::Run::NO_SUBJECTS_MESSAGE) if env.subjects.empty?
+
+              available  = env.integration.available_tests
+              unselected = available.reject(&env.selected_tests.public_method(:include?))
+
+              print("Unselected tests in environment: #{unselected.length} of #{available.length}")
+              unselected.each { |test| print("#{test.identification} (#{test.expressions.map(&:syntax).join(', ')})") }
+
+              Either::Right.new(nil)
+            end
+          end
+
+          SUBCOMMANDS = [List, Run, Unselected].freeze
         end # Test
       end # Environment
     end # Command
