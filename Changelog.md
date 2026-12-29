@@ -142,7 +142,8 @@
   [Plugins](/docs/hooks.md#plugins).
 
 * Add the hook `mutate_node`. It returns additional mutations of a node, so a gem
-  can add mutations for the methods of a framework. See
+  can add mutations for the methods of a framework. It also receives the subject.
+  Mutant stops with an error if the hook raises, or does not return mutations. See
   [Hooks](/docs/hooks.md#additional-mutations).
 
 * Report an exception while generating the mutations of a subject, and continue

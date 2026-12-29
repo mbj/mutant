@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe Mutant::Bootstrap do
-  let(:hooks)                { instance_double(Mutant::Hooks, collect: []) }
+  let(:hooks)                { instance_double(Mutant::Hooks, mutate_node: []) }
   let(:integration)          { instance_double(Mutant::Integration)   }
   let(:integration_result)   { Mutant::Either::Right.new(integration) }
   let(:kernel)               { fake_kernel.new                        }
@@ -164,6 +164,16 @@ RSpec.describe Mutant::Bootstrap do
       expect(subject_names(apply.from_right)).to eql([])
     end
 
+    context 'when a hook fails for a changed subject' do
+      let(:changed_line) { TestApp::Literal.instance_method(:command).source_location.last }
+
+      before { allow(hooks).to receive(:mutate_node).and_raise(Mutant::Hooks::MutateNodeError, 'some-message') }
+
+      it 'returns the error' do
+        expect(apply).to eql(left('some-message'))
+      end
+    end
+
     context 'when a test was touched' do
       let(:touched_tests) { [test_string] }
 
@@ -255,6 +265,14 @@ RSpec.describe Mutant::Bootstrap do
 
         it 'only excludes the changed subjects before it' do
           expect(subject_names(apply.from_right)).to eql(%w[TestApp::Literal#string TestApp::Literal#uncovered_string])
+        end
+      end
+
+      context 'when a hook fails for the subject' do
+        before { allow(hooks).to receive(:mutate_node).and_raise(Mutant::Hooks::MutateNodeError, 'some-message') }
+
+        it 'returns the error' do
+          expect(apply).to eql(left('some-message'))
         end
       end
 
@@ -623,8 +641,7 @@ RSpec.describe Mutant::Bootstrap do
           expect(stderr).to have_received(:puts).once.with(<<~MESSAGE)
             === Mutation-Generation-Exception ===
             Mutant failed to generate the mutations of a subject, and skips it.
-            If the backtrace starts in a `mutate_node` hook, the hook raised the error.
-            Otherwise this is a mutant internal issue. Please report it with the details below.
+            This is a mutant internal issue. Please report it with the details below.
 
             Subject: #{failing_subject.identification}
 

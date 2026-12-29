@@ -141,27 +141,73 @@ RSpec.describe Mutant::Hooks do
     end
   end
 
-  describe '#collect' do
-    let(:name) { :mutate_node }
+  describe '#mutate_node' do
+    let(:mutation) { s(:self)                                                         }
+    let(:node)     { s(:true)                                                         }
+    let(:subject)  { instance_double(Mutant::Subject, identification: 'some-subject') }
 
-    subject do
-      builder = described_class::Builder.new
-
-      builder.register(:mutate_node) { |node:| [node, :a] }
-      builder.register(:mutate_node) { |**| []            }
-      builder.register(:mutate_node) { |node:| [[node]]   }
-
-      builder.to_hooks
+    def hooks(*blocks)
+      blocks.reduce(described_class::Builder.new) { |builder, block| builder.register(:mutate_node, &block) }.to_hooks
     end
 
-    def apply
-      subject.collect(name, node: :node)
+    def apply(*blocks)
+      hooks(*blocks).mutate_node(node:, subject:)
     end
 
-    include_context 'unknown hook name'
+    def error(*blocks)
+      apply(*blocks)
+    rescue described_class::MutateNodeError => error
+      error.message
+    end
 
-    it 'returns the elements of the arrays that the blocks return' do
-      expect(apply).to eql([:node, :a, [:node]])
+    def message(block, reason)
+      <<~MESSAGE
+        A `mutate_node` hook failed: #{reason}
+
+        Hook:    #{block.inspect}
+        Subject: some-subject
+        Node:    s(:true)
+      MESSAGE
+    end
+
+    it 'returns the mutations of all hooks' do
+      expect(apply(->(**) { [mutation] }, ->(**) { [] }, ->(**) { [s(:false)] })).to eql([mutation, s(:false)])
+    end
+
+    it 'passes the node and the subject' do
+      payloads = []
+      apply(->(**payload) { payloads << payload; [] })
+
+      expect(payloads).to eql([{ node:, subject: }])
+    end
+
+    it 'fails when a hook returns the node' do
+      block = ->(**) { [mutation, s(:true)] }
+
+      expect(error(block)).to eql(message(block, 'it returned the node itself, which is not a mutation'))
+    end
+
+    it 'fails when a hook does not return an array' do
+      block = ->(**) {}
+
+      expect(error(block)).to eql(message(block, 'it returned nil instead of an array of nodes'))
+    end
+
+    it 'fails when a hook returns something else than nodes' do
+      block = ->(**) { [mutation, :foo] }
+
+      expect(error(block)).to eql(message(block, 'it returned [s(:self), :foo] instead of an array of nodes'))
+    end
+
+    [KeyError, LoadError].each do |exception|
+      it "fails when a hook raises a #{exception}" do
+        lines = Array.new(21) { |index| "line-#{index}" }
+        block = ->(**) { fail exception, 'some-message', lines }
+
+        expect(error(block)).to eql(
+          message(block, ["it raised #{exception}: some-message", *lines.first(20)].join("\n"))
+        )
+      end
     end
   end
 
@@ -218,7 +264,7 @@ RSpec.describe Mutant::Hooks do
     end
 
     context 'with plugins' do
-      let(:plugins) { %w[foo-bar foo_baz] }
+      let(:plugins) { %w[foo-bar foo_foo] }
 
       def plugin(name)
         Module.new do
@@ -230,18 +276,18 @@ RSpec.describe Mutant::Hooks do
 
       before do
         stub_const('Mutant::Plugin::FooBar', plugin('foo-bar'))
-        stub_const('Mutant::Plugin::FooBaz', plugin('foo_baz'))
+        stub_const('Mutant::Plugin::FooFoo', plugin('foo_foo'))
       end
 
       it 'registers the plugins in sequence, before the hook files' do
-        expect(events).to eql(['foo-bar', 'foo_baz', ['example-a.rb', 2], ['example-b.rb', 2]])
+        expect(events).to eql(['foo-bar', 'foo_foo', ['example-a.rb', 2], ['example-b.rb', 2]])
       end
 
       it 'requires the plugins' do
         apply
 
         expect(kernel).to have_received(:require).with('mutant/plugin/foo-bar').ordered
-        expect(kernel).to have_received(:require).with('mutant/plugin/foo_baz').ordered
+        expect(kernel).to have_received(:require).with('mutant/plugin/foo_foo').ordered
       end
     end
 

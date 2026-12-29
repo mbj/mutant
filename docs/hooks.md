@@ -23,7 +23,7 @@ Mutant provides 9 different hook types that fire at various stages of execution:
 ### Mutation Hooks
 
 - **`mutate_node`** - Runs for each AST node that mutant mutates
-  - Payload: `node:` (the `Parser::AST::Node` object)
+  - Payload: `node:` (the `Parser::AST::Node` object) and `subject:` (the `Mutant::Subject` object whose mutations it generates)
   - Returns: an array of nodes, which mutant adds to its own mutations of the node
 - **`mutation_insert_pre`** - Runs before a mutation is inserted into the code
   - Payload: `mutation:` (the `Mutant::Mutation` object)
@@ -87,7 +87,7 @@ module Mutant
   module Plugin
     module Foo
       def self.register(hooks)
-        hooks.register(:mutate_node) { |node:| Mutations.call(node) }
+        hooks.register(:mutate_node) { |node:, **| Mutations.call(node) }
       end
     end
   end
@@ -106,7 +106,7 @@ Use `mutate_node` to add mutations that mutant does not have, such as those for 
 This example mutates `foo` to `foo!`:
 
 ```ruby
-hooks.register(:mutate_node) do |node:|
+hooks.register(:mutate_node) do |node:, **|
   case node
   in [:send, receiver, :foo, *arguments]
     [node.updated(nil, [receiver, :foo!, *arguments])]
@@ -115,6 +115,13 @@ hooks.register(:mutate_node) do |node:|
   end
 end
 ```
+
+The `**` ignores the payload that a hook does not need. The `subject` tells it more about the mutated code,
+such as `subject.expression.syntax` (`Foo#bar`), `subject.source_path` and `subject.context.scope.raw` (the
+class or module). It is read-only. Do not call `subject.mutations`, as the hook runs to generate them.
+
+Mutant stops with an error if a hook raises, returns the unchanged `node`, or returns something else than an
+array of nodes. The error names the hook, the subject and the node.
 
 Mutant does not run the hook for nodes that match `ignore_patterns`. It discards nodes that it cannot
 turn into valid Ruby code, without a message, so check that a run has the mutations that you expect.

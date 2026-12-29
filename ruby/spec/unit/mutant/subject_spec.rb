@@ -93,7 +93,8 @@ RSpec.describe Mutant::Subject do
         .with(
           attribute_readers: Set.new(%i[bar]),
           config:            Mutant::Mutation::Config::DEFAULT,
-          node:
+          node:,
+          subject:           object
         )
         .and_return([mutation_a, mutation_b])
     end

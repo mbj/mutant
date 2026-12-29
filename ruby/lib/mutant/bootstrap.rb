@@ -37,8 +37,7 @@ module Mutant
     GENERATION_EXCEPTION_FORMAT = <<~'MESSAGE'
       === Mutation-Generation-Exception ===
       Mutant failed to generate the mutations of a subject, and skips it.
-      If the backtrace starts in a `mutate_node` hook, the hook raised the error.
-      Otherwise this is a mutant internal issue. Please report it with the details below.
+      This is a mutant internal issue. Please report it with the details below.
 
       Subject: %<subject>s
 
@@ -87,19 +86,29 @@ module Mutant
         Matcher.expand(env:).call(env)
       end
 
-      mutable_subjects, skipped_subjects = mutable_subjects(env, subject_select(env, matched_subjects))
-
-      setup_integration(
-        env:               env.with(skipped_subjects:),
-        mutations:         mutable_subjects.flat_map(&:mutations),
-        selected_subjects: mutable_subjects
-      ).fmap { |setup| add_subjects_of_touched_tests(setup, matched_subjects) }
+      mutable_subjects(env, subject_select(env, matched_subjects))
+        .bind { |mutable, skipped| setup_subjects(env, mutable, skipped) }
+        .bind { |setup| add_subjects_of_touched_tests(setup, matched_subjects) }
     end
     private_class_method :setup_env
 
+    def self.setup_subjects(env, selected_subjects, skipped_subjects)
+      setup_integration(
+        env:               env.with(skipped_subjects:),
+        mutations:         selected_subjects.flat_map(&:mutations),
+        selected_subjects:
+      )
+    end
+    private_class_method :setup_subjects
+
+    # Partition into the subjects that mutant can mutate, and the ones to skip
+    #
+    # @return [Either<String, Array(Array<Subject>, Array<Subject>)>]
     def self.mutable_subjects(env, subjects)
       env.record(:mutation_generate) do
-        subjects.partition { |subject| generate_mutations(env.world, subject) }
+        Mutant
+          .traverse(->(subject) { generate_mutations(env.world, subject) }, subjects)
+          .fmap { |results| subjects.partition.with_index { |_subject, index| results.fetch(index) } }
       end
     end
     private_class_method :mutable_subjects
@@ -109,15 +118,18 @@ module Mutant
     def self.add_subjects_of_touched_tests(env, changed_subjects)
       tests = touched_tests(env)
 
-      return env if tests.empty?
+      return Either::Right.new(env) if tests.empty?
 
       env.record(__method__) do
-        selected   = subject_select(env, subjects_of(env, tests, changed_subjects))
-        _, skipped = mutable_subjects(env, selected - env.skipped_subjects)
-        skipped   += env.skipped_subjects
-        subjects   = selected - skipped
+        selected = subject_select(env, subjects_of(env, tests, changed_subjects))
 
-        env.with(mutations: subjects.flat_map(&:mutations), skipped_subjects: skipped, subjects:)
+        mutable_subjects(env, selected - env.skipped_subjects).fmap do |subjects, skipped|
+          env.with(
+            mutations:        subjects.flat_map(&:mutations),
+            skipped_subjects: skipped + env.skipped_subjects,
+            subjects:
+          )
+        end
       end
     end
     private_class_method :add_subjects_of_touched_tests
@@ -165,8 +177,15 @@ module Mutant
     end
     private_class_method :written_for?
 
+    # Generate the mutations of a subject
+    #
+    # @return [Either<String, Boolean>]
+    #   the error of a hook, or if mutant generated the mutations
     def self.generate_mutations(world, subject)
       subject.mutations
+      Either::Right.new(true)
+    rescue Hooks::MutateNodeError => error
+      Either::Left.new(error.message)
     rescue ScriptError, StandardError, SystemStackError => exception
       world.stderr.puts(
         GENERATION_EXCEPTION_FORMAT % {
@@ -176,6 +195,7 @@ module Mutant
           subject:   subject.identification
         }
       )
+      Either::Right.new(false)
     end
     private_class_method :generate_mutations
 
@@ -318,7 +338,9 @@ module Mutant
 
     # rubocop:disable Metrics/MethodLength
     def self.expression(reporter, expression_parser, raw_scope)
-      name = scope_name(reporter, raw_scope) or return
+      name = scope_name(reporter, raw_scope)
+
+      return unless name
 
       unless name.instance_of?(String)
         semantics_warning(

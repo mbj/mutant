@@ -68,7 +68,8 @@ RSpec.describe Mutant::Mutator::Node do
         config:            Mutant::Mutation::Config::DEFAULT,
         input:             s(:and, s(:true), s(:true)),
         local_variables:   Set.new,
-        parent:            nil
+        parent:            nil,
+        subject:           nil
       )
     end
 
@@ -207,16 +208,18 @@ RSpec.describe Mutant::Mutator::Node do
 
   describe '.mutate with hooks', mutant_expression: 'Mutant::Mutator::Node.mutate' do
     def apply
-      described_class.mutate(attribute_readers: Set.new, config:, node:)
+      described_class.mutate(attribute_readers: Set.new, config:, node:, subject: mutated)
     end
 
     let(:config) { Mutant::Mutation::Config::DEFAULT.with(hooks:) }
     let(:node)   { s(:and, s(:true), s(:self))                    }
 
+    let(:mutated) { instance_double(Mutant::Subject, identification: 'some-subject') }
+
     let(:hooks) do
       Mutant::Hooks::Builder.new
-        .register(:mutate_node) { |node:| node.type.equal?(:true) ? [node, s(:str, 'a')] : [] }
-        .register(:mutate_node) { |node:| node.type.equal?(:self) ? [s(:int, 1)] : [] }
+        .register(:mutate_node) { |node:, **| node.type.equal?(:true) ? [s(:str, 'a')] : [] }
+        .register(:mutate_node) { |node:, **| node.type.equal?(:self) ? [s(:int, 1)] : [] }
         .to_hooks
     end
 
@@ -246,14 +249,31 @@ RSpec.describe Mutant::Mutator::Node do
       )
     end
 
-    context 'that return the node, or a mutation that mutant generates itself' do
+    it 'passes the subject for every node' do
+      subjects = []
+      hooks    = Mutant::Hooks::Builder.new.register(:mutate_node) { |subject:, **| subjects << subject; [] }.to_hooks
+      described_class.mutate(attribute_readers: Set.new, config: config.with(hooks:), node:, subject: mutated)
+
+      expect(subjects).to eql([mutated, mutated, mutated])
+    end
+
+    it 'passes the subject below nodes that have several mutators' do
+      subjects = []
+      hooks    = Mutant::Hooks::Builder.new.register(:mutate_node) { |subject:, **| subjects << subject; [] }.to_hooks
+      node     = s(:send, s(:true), :==, s(:self))
+      described_class.mutate(attribute_readers: Set.new, config: config.with(hooks:), node:, subject: mutated)
+
+      expect(subjects.uniq).to eql([mutated])
+    end
+
+    context 'that return a mutation that mutant generates itself' do
       let(:node) { s(:true) }
 
       let(:hooks) do
-        Mutant::Hooks::Builder.new.register(:mutate_node) { |node:| [node, s(:false), s(:self)] }.to_hooks
+        Mutant::Hooks::Builder.new.register(:mutate_node) { |**| [s(:false), s(:self)] }.to_hooks
       end
 
-      it 'does not add them' do
+      it 'does not add it again' do
         expect(apply).to eql([s(:false), s(:self)].to_set)
       end
     end
