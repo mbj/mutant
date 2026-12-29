@@ -12,6 +12,7 @@ RSpec.describe Mutant::Matcher::Config do
     let(:original) do
       described_class.new(
         ignore:            [parse_expression('Ignore#a')],
+        pending:           [parse_expression('Pending#a')],
         start_expressions: [parse_expression('Start#a')],
         subjects:          [parse_expression('Match#a')],
         diffs:             [diff_a]
@@ -21,6 +22,7 @@ RSpec.describe Mutant::Matcher::Config do
     let(:other) do
       described_class.new(
         ignore:            [parse_expression('Ignore#b')],
+        pending:           [parse_expression('Pending#b')],
         start_expressions: [parse_expression('Start#b')],
         subjects:          other_subjects,
         diffs:             [diff_b]
@@ -32,6 +34,7 @@ RSpec.describe Mutant::Matcher::Config do
         expect(apply).to eql(
           described_class.new(
             ignore:            [parse_expression('Ignore#a'), parse_expression('Ignore#b')],
+            pending:           [parse_expression('Pending#a'), parse_expression('Pending#b')],
             start_expressions: [parse_expression('Start#a'), parse_expression('Start#b')],
             subjects:          expected_subjects,
             diffs:             [diff_a, diff_b]
@@ -87,6 +90,32 @@ RSpec.describe Mutant::Matcher::Config do
       end
 
       it { is_expected.to eql('#<Mutant::Matcher::Config ignore: [Bar] subjects: [Foo]>') }
+    end
+
+    context 'with pending expression' do
+      let(:object) { described_class::DEFAULT.add(:pending, parse_expression('Foo')) }
+
+      it { is_expected.to eql('#<Mutant::Matcher::Config pending: [Foo]>') }
+    end
+  end
+
+  describe '::LOADER' do
+    it 'loads the expressions' do
+      expect(
+        described_class::LOADER.call(
+          'ignore'   => %w[Foo#a],
+          'pending'  => %w[Foo#b],
+          'subjects' => %w[Foo*]
+        )
+      ).to eql(
+        right(
+          described_class::DEFAULT.with(
+            ignore:   [parse_expression('Foo#a')],
+            pending:  [parse_expression('Foo#b')],
+            subjects: [parse_expression('Foo*')]
+          )
+        )
+      )
     end
   end
 end

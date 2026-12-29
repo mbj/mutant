@@ -384,6 +384,39 @@ RSpec.describe Mutant::CLI::Command::Session do
       end
     end
 
+    context 'with a fully covered pending subject' do
+      let(:session_with_pending_json) do
+        <<~'JSON'
+          {"killtime":0.3,"mutant_version":"1.0.0","pid":12345,"ruby_version":"4.0.1","runtime":1.0,"session_id":"019cf6f1-77e8-74b6-82db-f8b5faf570cd","subject_results":[{"amount_mutations":1,"coverage_results":[{"mutation_result":{"isolation_result":{"exception":null,"log":{"type":"string","content":""},"process_status":null,"timeout":null,"value":{"job_index":0,"passed":false,"runtime":0.1,"output":{"type":"string","content":""}}},"mutation_diff":"@@ -1 +1 @@\n-true\n+nil\n","mutation_identification":"evil:Baz#qux:baz.rb:1:ghi56","mutation_source":"nil","mutation_type":"evil","runtime":0.1},"criteria_result":{"process_abort":false,"test_result":true,"timeout":false}}],"expression_syntax":"Baz#qux","identification":"Baz#qux:baz.rb:1","source":"true","source_path":"baz.rb","tests":["test-b"],"pending":true},{"amount_mutations":2,"coverage_results":[{"mutation_result":{"isolation_result":{"exception":null,"log":{"type":"string","content":""},"process_status":null,"timeout":null,"value":{"job_index":0,"passed":true,"runtime":0.1,"output":{"type":"string","content":""}}},"mutation_diff":"@@ -1 +1 @@\n-true\n+false\n","mutation_identification":"evil:Foo#bar:foo.rb:1:abc12","mutation_source":"false","mutation_type":"evil","runtime":0.1},"criteria_result":{"process_abort":false,"test_result":false,"timeout":false}},{"mutation_result":{"isolation_result":{"exception":null,"log":{"type":"string","content":""},"process_status":null,"timeout":null,"value":{"job_index":0,"passed":true,"runtime":0.1,"output":{"type":"string","content":""}}},"mutation_diff":"@@ -1 +1 @@\n-true\n+nil\n","mutation_identification":"evil:Foo#bar:foo.rb:1:def34","mutation_source":"false","mutation_type":"evil","runtime":0.1},"criteria_result":{"process_abort":false,"test_result":false,"timeout":false}}],"expression_syntax":"Foo#bar","identification":"Foo#bar:foo.rb:1","source":"true","source_path":"foo.rb","tests":["test-a"],"pending":true}]}
+        JSON
+      end
+
+      let(:raw_expectations) do
+        [
+          pathname_new(".mutant/results/#{session_id}.json.gz", session_path),
+          { receiver: session_path, selector: :file?, reaction: { return: true } },
+          { receiver: session_path, selector: :file?, reaction: { return: true } },
+          read_file(session_path, session_with_pending_json),
+          puts_stdout("Session:  #{session_id}"),
+          puts_stdout("Time:     #{expected_timestamp}"),
+          puts_stdout('Version:  1.0.0'),
+          puts_stdout('Ruby:     4.0.1'),
+          puts_stdout('Subjects: 2'),
+          puts_stdout('Alive:    0'),
+          puts_stdout(<<~'MESSAGE'),
+            Fully covered pending subjects detected, exiting nonzero!
+            The tests kill all mutations of these subjects. Remove them from the pending
+            subjects, so that mutant fails when a mutation is alive again.
+          MESSAGE
+          puts_stdout('Baz#qux:baz.rb:1')
+        ]
+      end
+
+      it 'prints the subject, and not the pending one with alive mutations' do
+        verify_events { expect(apply(['show', '--session-id', session_id])).to be(true) }
+      end
+    end
+
     context 'with explicit session ID and alive mutations' do
       # 2 subjects: Baz (covered), Foo (2 alive). Tests reject, flat_map, and alive count.
       let(:session_with_alive_json) do

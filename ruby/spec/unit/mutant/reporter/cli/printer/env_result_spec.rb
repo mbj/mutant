@@ -5,6 +5,81 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
 
   let(:reportable) { env_result }
 
+  context 'with a pending subject' do
+    with(:subject_a_result) { { pending: true } }
+
+    context 'when all mutations are killed' do
+      describe '.call' do
+        it_reports <<~'STR'
+          Fully covered pending subjects detected, exiting nonzero!
+          The tests kill all mutations of these subjects. Remove them from the pending
+          subjects, so that mutant fails when a mutation is alive again.
+          subject-a
+          Mutant environment:
+          Usage:           unknown
+          Matcher:         #<Mutant::Matcher::Config empty>
+          Integration:     null
+          Jobs:            auto
+          Includes:        []
+          Requires:        []
+          Operators:       light
+          MutationTimeout: 5
+          Selection:       null
+          Subjects:        1
+          All-Tests:       2
+          Available-Tests: 1
+          Selected-Tests:  1
+          Tests/Subject:   1.00 avg
+          Mutations:       2
+          Results:         2
+          Kills:           2
+          Alive:           0
+          Timeouts:        0
+          Runtime:         4.00s
+          Killtime:        2.00s
+          Efficiency:      50.00%
+          Mutations/s:     0.50
+          Coverage:        100.00%
+        STR
+      end
+    end
+
+    context 'when a mutation is alive' do
+      with(:mutation_a_criteria_result) { { test_result: false } }
+
+      describe '.call' do
+        it_reports <<~'STR'
+          Mutant environment:
+          Usage:           unknown
+          Matcher:         #<Mutant::Matcher::Config empty>
+          Integration:     null
+          Jobs:            auto
+          Includes:        []
+          Requires:        []
+          Operators:       light
+          MutationTimeout: 5
+          Selection:       null
+          Subjects:        1
+          All-Tests:       2
+          Available-Tests: 1
+          Selected-Tests:  1
+          Tests/Subject:   1.00 avg
+          Mutations:       2
+          Pending:         1
+          Results:         2
+          Kills:           1
+          Alive:           0
+          Timeouts:        0
+          Runtime:         4.00s
+          Killtime:        2.00s
+          Efficiency:      50.00%
+          Mutations/s:     0.50
+          Coverage:        100.00%
+        STR
+      end
+    end
+  end
+
   context 'with alive mutations' do
     with(:mutation_a_criteria_result) { { test_result: false } }
 

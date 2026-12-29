@@ -34,10 +34,12 @@ module Mutant
           #
           # @return [undefined]
           def run
-            untested, tested = failed_subject_results.partition { |subject_result| subject_result.tests.empty? }
+            covered, uncovered = failed_subject_results.partition(&:unexpectedly_covered?)
+            untested, tested   = uncovered.partition { |subject_result| subject_result.tests.empty? }
 
             print_subjects(AliveResults::ALIVE_EXPLANATION, tested, :print_subject_summary)
             print_subjects(UNTESTED_EXPLANATION, untested, :print_untested_subject)
+            print_subjects(AliveResults::COVERED_EXPLANATION, covered, :print_covered_subject)
             visit(EnvProgress, object)
             print_subjects(ORIGINAL_CODE_EXPLANATION, original_failures, :print_original_failure)
           end
@@ -50,6 +52,8 @@ module Mutant
             puts(explanation)
             subject_results.each(&method(printer))
           end
+
+          def print_covered_subject(subject_result) = status(subject_result.identification)
 
           def print_untested_subject(subject_result)
             amount = subject_result.amount_mutations_alive

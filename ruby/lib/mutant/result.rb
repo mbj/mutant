@@ -64,7 +64,7 @@ module Mutant
 
     # Env result object
     class Env
-      include CoverageMetric, Result, Anima.new(
+      include Result, Anima.new(
         :env,
         :runtime,
         :subject_results
@@ -73,10 +73,18 @@ module Mutant
       # Test if run is successful
       #
       # @return [Boolean]
-      def success?
-        coverage.eql?(Rational(1))
-      end
+      def success? = failed_subject_results.empty?
       memoize :success?
+
+      # Coverage of the subjects that are not pending
+      #
+      # @return [Rational]
+      def coverage
+        alive  = amount_mutations_alive
+        killed = required_subject_results.sum(&:amount_mutations_killed)
+
+        alive.zero? ? Rational(1) : Rational(killed, killed + alive)
+      end
 
       # Failed subject results
       #
@@ -84,10 +92,19 @@ module Mutant
       def failed_subject_results = subject_results.reject(&:success?)
 
       sum :amount_mutation_results, :subject_results
-      sum :amount_mutations_alive,  :subject_results
       sum :amount_mutations_killed, :subject_results
       sum :amount_timeouts,         :subject_results
       sum :killtime,                :subject_results
+
+      # Amount of alive mutations that fail the run
+      #
+      # @return [Integer]
+      def amount_mutations_alive = required_subject_results.sum(&:amount_mutations_alive)
+
+      # Amount of alive mutations in pending subjects
+      #
+      # @return [Integer]
+      def amount_mutations_pending = subject_results.select(&:pending).sum(&:amount_mutations_alive)
 
       # Amount of evil mutations
       #
@@ -101,6 +118,10 @@ module Mutant
       def stop?
         env.config.fail_fast && !subject_results.all?(&:success?)
       end
+
+    private
+
+      def required_subject_results = subject_results.reject(&:pending)
     end # Env
 
     # TestEnv result object
@@ -282,6 +303,11 @@ module Mutant
       delegate :success?, :criteria_result
       delegate :timeout?, :mutation_result
 
+      # Test for a mutation that changes the code
+      #
+      # @return [Boolean]
+      def evil? = mutation_result.mutation_type.eql?(Mutant::Mutation::Evil::SYMBOL)
+
       # Test if tests killed an evil mutation
       #
       # @return [Boolean]
@@ -321,6 +347,7 @@ module Mutant
         :expression_syntax,
         :identification,
         :node,
+        :pending,
         :source,
         :source_path,
         :tests
@@ -333,7 +360,16 @@ module Mutant
       #
       # @return [Boolean]
       def success?
-        uncovered_results.empty?
+        return uncovered_results.empty? unless pending
+
+        !unexpectedly_covered? && uncovered_results.all?(&:evil?)
+      end
+
+      # Test if the tests kill all mutations of a pending subject
+      #
+      # @return [Boolean]
+      def unexpectedly_covered?
+        pending && uncovered_results.empty? && amount_mutations_killed.equal?(amount_mutations)
       end
 
       # Alive mutations
@@ -373,6 +409,7 @@ module Mutant
               .map { |coverage_result| Coverage::CODEC.dump(coverage_result).from_right },
             'expression_syntax' => object.expression_syntax,
             'identification'    => object.identification,
+            'pending'           => object.pending,
             'source'            => object.source,
             'source_path'       => object.source_path,
             'tests'             => object.tests.map(&:identification)
@@ -393,6 +430,9 @@ module Mutant
         block: ->(hash) { hash.merge('node' => Unparser.parse(hash.fetch('source'))) }
       )
 
+      # Sessions of earlier versions do not know pending subjects
+      default_pending = Transform::Success.new(block: ->(hash) { { 'pending' => false }.merge(hash) })
+
       load = Transform::Sequence.new(
         steps: [
           Transform::Hash.new(
@@ -408,8 +448,11 @@ module Mutant
                 transform: Transform::Array.new(transform: load_test)
               )
             ],
-            optional: []
+            optional: [
+              Transform::Hash::Key.new(value: 'pending', transform: Transform::BOOLEAN)
+            ]
           ),
+          default_pending,
           derive_node,
           Transform::Hash::Symbolize.new,
           Transform::Success.new(block: method(:new).to_proc)

@@ -276,6 +276,7 @@ RSpec.describe Mutant::CLI do
 
         Matcher:
                 --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
+                --pending-subject EXPRESSION Expect alive mutations in subjects that match EXPRESSION as prefix
                 --start-subject EXPRESSION   Start mutation testing at a specific subject
                 --since REVISION             Only select subjects changed since REVISION
 
@@ -340,6 +341,7 @@ RSpec.describe Mutant::CLI do
 
         Matcher:
                 --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
+                --pending-subject EXPRESSION Expect alive mutations in subjects that match EXPRESSION as prefix
                 --start-subject EXPRESSION   Start mutation testing at a specific subject
                 --since REVISION             Only select subjects changed since REVISION
 
@@ -404,6 +406,7 @@ RSpec.describe Mutant::CLI do
 
         Matcher:
                 --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
+                --pending-subject EXPRESSION Expect alive mutations in subjects that match EXPRESSION as prefix
                 --start-subject EXPRESSION   Start mutation testing at a specific subject
                 --since REVISION             Only select subjects changed since REVISION
 
@@ -468,6 +471,7 @@ RSpec.describe Mutant::CLI do
 
         Matcher:
                 --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
+                --pending-subject EXPRESSION Expect alive mutations in subjects that match EXPRESSION as prefix
                 --start-subject EXPRESSION   Start mutation testing at a specific subject
                 --since REVISION             Only select subjects changed since REVISION
 
@@ -1312,6 +1316,7 @@ RSpec.describe Mutant::CLI do
 
         Matcher:
                 --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
+                --pending-subject EXPRESSION Expect alive mutations in subjects that match EXPRESSION as prefix
                 --start-subject EXPRESSION   Start mutation testing at a specific subject
                 --since REVISION             Only select subjects changed since REVISION
 
@@ -1521,12 +1526,19 @@ RSpec.describe Mutant::CLI do
           let(:expected_exit) { false             }
           let(:runner_result) { right(env_result) }
 
+          let(:unexpectedly_covered) { [false, true] }
+
           let(:env_result) do
             instance_double(
               Mutant::Result::Env,
-              success?: false
+              failed_subject_results: unexpectedly_covered.map do |covered|
+                instance_double(Mutant::Result::Subject, unexpectedly_covered?: covered)
+              end,
+              success?:               false
             )
           end
+
+          let(:expected_message) { 'Uncovered mutations detected, exiting nonzero!' }
 
           let(:expected_events) do
             [
@@ -1534,12 +1546,19 @@ RSpec.describe Mutant::CLI do
               [
                 :stderr,
                 :puts,
-                'Uncovered mutations detected, exiting nonzero!'
+                expected_message
               ]
             ]
           end
 
           include_examples 'CLI run'
+
+          context 'when the tests cover all failed subjects, as they are pending' do
+            let(:expected_message)     { 'Fully covered pending subjects detected, exiting nonzero!' }
+            let(:unexpectedly_covered) { [true, true]                                                }
+
+            include_examples 'CLI run'
+          end
         end
 
         context 'on not having found tests' do
@@ -1656,6 +1675,7 @@ RSpec.describe Mutant::CLI do
 
             Matcher:
                     --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
+                    --pending-subject EXPRESSION Expect alive mutations in subjects that match EXPRESSION as prefix
                     --start-subject EXPRESSION   Start mutation testing at a specific subject
                     --since REVISION             Only select subjects changed since REVISION
 
@@ -1718,6 +1738,7 @@ RSpec.describe Mutant::CLI do
 
             Matcher:
                     --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
+                    --pending-subject EXPRESSION Expect alive mutations in subjects that match EXPRESSION as prefix
                     --start-subject EXPRESSION   Start mutation testing at a specific subject
                     --since REVISION             Only select subjects changed since REVISION
 
@@ -1812,6 +1833,22 @@ RSpec.describe Mutant::CLI do
           super().with(
             matcher: super().matcher.with(
               start_expressions: %w[Foo#bar Foo#baz].map(&method(:parse_expression))
+            )
+          )
+        end
+
+        include_examples 'CLI run'
+      end
+
+      context 'with valid pending-subject expression' do
+        let(:arguments) do
+          super() + ['--pending-subject', 'Foo#bar', '--pending-subject', 'Foo#baz']
+        end
+
+        let(:expected_cli_config) do
+          super().with(
+            matcher: super().matcher.with(
+              pending: %w[Foo#bar Foo#baz].map(&method(:parse_expression))
             )
           )
         end

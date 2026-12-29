@@ -10,6 +10,7 @@ module Mutant
             :amount_mutation_results,
             :amount_mutations_alive,
             :amount_mutations_killed,
+            :amount_mutations_pending,
             :amount_timeouts,
             :coverage,
             :env,
@@ -29,11 +30,14 @@ module Mutant
             [:status, 'Coverage:        %0.2f%%', :coverage_percent       ]
           ].each(&:freeze)
 
+          PENDING_FORMAT = 'Pending:         %s'
+
           # Run printer
           #
           # @return [undefined]
           def run
             visit(Env, env)
+            info(PENDING_FORMAT, amount_mutations_pending) if amount_mutations_pending.positive?
             FORMATS.each do |report, format, value|
               __send__(report, format, __send__(value))
             end

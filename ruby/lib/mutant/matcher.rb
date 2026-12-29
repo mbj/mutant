@@ -27,8 +27,16 @@ module Mutant
       )
     end
 
+    # Test if alive mutations are expected in the subject
+    #
+    # @param [Config] config
+    # @param [Subject] subject
+    #
+    # @return [Boolean]
+    def self.pending_subject?(config, subject) = matches?(config.pending, subject)
+
     def self.allowed_subject?(config, subject)
-      select_subject?(config, subject) && !ignore_subject?(config, subject) && !subject.inline_disabled?
+      select_subject?(config, subject) && !matches?(config.ignore, subject) && !subject.inline_disabled?
     end
     private_class_method :allowed_subject?
 
@@ -39,17 +47,9 @@ module Mutant
     end
     private_class_method :select_subject?
 
-    # Predicate that tests for ignored subject
-    #
-    # @param [Config] config
-    # @param [Subject] subject
-    #
-    # @return [Boolean]
-    def self.ignore_subject?(config, subject)
-      config.ignore.any? do |expression|
-        expression.prefix?(subject.expression)
-      end
+    def self.matches?(expressions, subject)
+      expressions.any? { |expression| expression.prefix?(subject.expression) }
     end
-    private_class_method :ignore_subject?
+    private_class_method :matches?
   end # Matcher
 end # Mutant

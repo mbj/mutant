@@ -1,6 +1,30 @@
 # frozen_string_literal: true
 
 RSpec.describe Mutant::Matcher do
+  describe '.pending_subject?' do
+    def apply(syntax)
+      described_class.pending_subject?(
+        config,
+        instance_double(Mutant::Subject, expression: parse_expression(syntax))
+      )
+    end
+
+    let(:config) do
+      Mutant::Matcher::Config::DEFAULT.with(
+        pending: %w[Foo#bar Baz*].map(&method(:parse_expression))
+      )
+    end
+
+    it 'returns true for subjects that match a pending expression' do
+      expect(apply('Foo#bar')).to be(true)
+      expect(apply('Baz::Qux#foo')).to be(true)
+    end
+
+    it 'returns false for other subjects' do
+      expect(apply('Foo#baz')).to be(false)
+    end
+  end
+
   describe '.expand' do
     def apply
       described_class.expand(env:)
@@ -48,6 +72,7 @@ RSpec.describe Mutant::Matcher do
     let(:config) do
       Mutant::Matcher::Config.new(
         ignore:            ignore_expressions,
+        pending:           [],
         subjects:          [expression_a, expression_b],
         start_expressions: [],
         diffs:

@@ -60,6 +60,7 @@ module Mutant
             expression_syntax: subject.expression.syntax,
             identification:    subject.identification,
             node:              subject.node,
+            pending:           Matcher.pending_subject?(env.config.matcher, subject),
             source:            subject.source,
             source_path:       subject.source_path.to_s,
             tests:             env.selections.fetch(subject)

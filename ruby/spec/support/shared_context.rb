@@ -284,6 +284,7 @@ module SharedContext
         expression_syntax: subject_a.expression.syntax,
         identification:    subject_a.identification,
         node:              subject_a.node,
+        pending:           false,
         source:            subject_a.source,
         source_path:       subject_a.source_path.to_s,
         tests:             [test_a]

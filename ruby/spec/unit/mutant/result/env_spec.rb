@@ -33,7 +33,9 @@ RSpec.describe Mutant::Result::Env do
     instance_double(
       Mutant::Result::Subject,
       amount_mutation_results: results,
+      amount_mutations_alive:  results - killed,
       amount_mutations_killed: killed,
+      pending:                 false,
       success?:                subject_success?
     )
   end
@@ -73,14 +75,44 @@ RSpec.describe Mutant::Result::Env do
   describe '#success?' do
     subject { object.success? }
 
-    context 'when coverage matches expectation' do
-      let(:killed) { 1 }
-
+    context 'when all subjects are successful' do
       it { is_expected.to be(true) }
     end
 
-    context 'when coverage does not match expectation' do
+    context 'when a subject is not successful' do
+      let(:subject_success?) { false }
+
       it { is_expected.to be(false) }
+    end
+  end
+
+  describe 'pending subjects' do
+    let(:killed)          { 3                                }
+    let(:results)         { 4                                }
+    let(:subject_results) { [subject_result, pending_result] }
+
+    let(:pending_result) do
+      instance_double(
+        Mutant::Result::Subject,
+        amount_mutation_results: 7,
+        amount_mutations_alive:  5,
+        amount_mutations_killed: 2,
+        pending:                 true
+      )
+    end
+
+    it 'counts their alive mutations as pending' do
+      expect(object.amount_mutations_alive).to be(1)
+      expect(object.amount_mutations_pending).to be(5)
+    end
+
+    it 'counts their results and kills' do
+      expect(object.amount_mutation_results).to be(11)
+      expect(object.amount_mutations_killed).to be(5)
+    end
+
+    it 'does not count them towards the coverage' do
+      expect(object.coverage).to eql(Rational(3, 4))
     end
   end
 

@@ -61,6 +61,20 @@ RSpec.describe Mutant::Mutation::Runner::Sink do
       end
 
       it_behaves_like 'a command method'
+
+      context 'with a pending subject' do
+        let(:config) do
+          pending = [instance_double(Mutant::Expression, prefix?: true)]
+
+          super().with(matcher: super().matcher.with(pending:))
+        end
+
+        it 'marks the result as pending' do
+          subject
+
+          expect(object.status.subject_results.map(&:pending)).to eql([true])
+        end
+      end
     end
 
     context 'on error' do

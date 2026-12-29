@@ -6,6 +6,7 @@ module Mutant
     class Config
       include Adamantium, Anima.new(
         :ignore,
+        :pending,
         :subjects,
         :start_expressions,
         :diffs
@@ -18,6 +19,7 @@ module Mutant
       EMPTY_ATTRIBUTES    = 'empty'
       PRESENTATIONS       = {
         ignore:            :syntax,
+        pending:           :syntax,
         start_expressions: :syntax,
         subjects:          :syntax,
         diffs:             :inspect
@@ -45,6 +47,10 @@ module Mutant
                 Transform::Hash::Key.new(
                   transform: expression_array,
                   value:     'ignore'
+                ),
+                Transform::Hash::Key.new(
+                  transform: expression_array,
+                  value:     'pending'
                 )
               ],
               required: []
@@ -80,6 +86,7 @@ module Mutant
       def merge(other)
         with(
           ignore:            ignore + other.ignore,
+          pending:           pending + other.pending,
           start_expressions: start_expressions + other.start_expressions,
           subjects:          other.subjects.any? ? other.subjects : subjects,
           diffs:             diffs + other.diffs
