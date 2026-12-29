@@ -59,6 +59,34 @@ This results in 240 test jobs per commit (4 Ruby versions x 5 targets x 12 test 
 ./bin/manager ruby mutant run -- --since HEAD~1
 ```
 
+## Releasing
+
+You need to be an owner of all mutant gems on rubygems.org, and have the
+[GitHub CLI](https://cli.github.com) installed and signed in. Run these commands from the root of
+the repository.
+
+1. Set the version and the release date in the changelog, the version file and the lockfiles, then
+   merge the changes to `main` with a pull request:
+
+   ```bash
+   ./bin/manager release prepare 0.18.0
+   ```
+
+2. Check out the latest commit of `main`, once CI passed on it. Build the gems and look at the
+   release notes, without pushing anything:
+
+   ```bash
+   ./bin/manager release publish --dry-run
+   ```
+
+3. Push the gems, tag the commit, and create the GitHub release with the changelog as its notes:
+
+   ```bash
+   ./bin/manager release publish
+   ```
+
+If a step fails, run the last command again. It skips the steps that are already done.
+
 ## Adding New Mutations
 
 When contributing new mutation operators, there are important design principles to follow.
