@@ -4,18 +4,20 @@ module Mutant
   class Config
     # Configuration of coverge conditions
     class CoverageCriteria
-      include Anima.new(:process_abort, :test_result, :timeout)
+      include Anima.new(:process_abort, :test_result, :timeout, :warning)
 
       EMPTY = new(
         process_abort: nil,
         test_result:   nil,
-        timeout:       nil
+        timeout:       nil,
+        warning:       nil
       )
 
       DEFAULT = new(
         process_abort: false,
         test_result:   true,
-        timeout:       true
+        timeout:       true,
+        warning:       false
       )
 
       TRANSFORM =
@@ -34,6 +36,10 @@ module Mutant
                 Transform::Hash::Key.new(
                   transform: Transform::BOOLEAN,
                   value:     'timeout'
+                ),
+                Transform::Hash::Key.new(
+                  transform: Transform::BOOLEAN,
+                  value:     'warning'
                 )
               ],
               required: []
@@ -54,7 +60,8 @@ module Mutant
         self.class.new(
           process_abort: overwrite(other, :process_abort),
           test_result:   overwrite(other, :test_result),
-          timeout:       overwrite(other, :timeout)
+          timeout:       overwrite(other, :timeout),
+          warning:       overwrite(other, :warning)
         )
       end
 

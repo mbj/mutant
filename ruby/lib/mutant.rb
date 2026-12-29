@@ -76,6 +76,7 @@ module Mutant
     require 'mutant/bootstrap'
     require 'mutant/version'
     require 'mutant/env'
+    require 'mutant/warning_recorder'
     require 'mutant/util'
     require 'mutant/registry'
     require 'mutant/ast'

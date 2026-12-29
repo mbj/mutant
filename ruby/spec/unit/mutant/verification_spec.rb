@@ -19,7 +19,8 @@ RSpec.describe Mutant::Verification do
           coverage_criteria: Mutant::Config::CoverageCriteria.new(
             process_abort: false,
             test_result:   true,
-            timeout:       false
+            timeout:       false,
+            warning:       true
           )
         ),
         mutations: [neutral]
@@ -28,7 +29,11 @@ RSpec.describe Mutant::Verification do
 
     let(:config) do
       super().with(
-        coverage_criteria: Mutant::Config::CoverageCriteria::DEFAULT.with(process_abort: true),
+        coverage_criteria: Mutant::Config::CoverageCriteria::DEFAULT.with(
+          process_abort: true,
+          test_result:   false,
+          warning:       true
+        ),
         jobs:              3,
         reporter:
       )

@@ -20,6 +20,13 @@ module Mutant
       "Fix your lib to follow normal ruby semantics!\n" \
       '{Module,Class}#name should return resolvable constant name as String or nil'
 
+    EMPTY_LOG = LogCapture::String.new(content: '')
+
+    WARNING_MESSAGE = <<~'MESSAGE'
+      Ruby warnings fail the tests, as `coverage_criteria.warning` is enabled:
+      %s
+    MESSAGE
+
     # Construct minimal empty env
     #
     # @param [World] world
@@ -156,28 +163,45 @@ module Mutant
     def run_mutation_tests(mutation, tests)
       config.isolation.call(config.mutation.timeout) do
         hooks.run(:mutation_insert_pre, mutation:)
-        result = mutation.insert(world.kernel)
+        warnings = record_warnings
+        result   = mutation.insert(world.kernel)
         hooks.run(:mutation_insert_post, mutation:)
 
         result.either(
           ->(_) { Result::Test::VoidValue.instance },
-          ->(_) { integration.call(tests) }
+          ->(_) { run_tests(tests, warnings) }
         )
       end
     end
 
+    # A warning of the insertion fails the tests before they run
+    def run_tests(tests, warnings)
+      result = warnings.empty? ? integration.call(tests) : not_run_result
+
+      return result if warnings.empty?
+
+      world.stderr.puts(WARNING_MESSAGE % warnings.join.chomp)
+      result.with(passed: false)
+    end
+
+    def record_warnings
+      return EMPTY_ARRAY unless config.coverage_criteria.warning
+
+      WarningRecorder.new(stderr: world.stderr, warning: Warning).install.messages
+    end
+
     # Without tests nothing can fail, so there is no need to insert the mutation
     def untested_result
-      log = LogCapture::String.new(content: '')
-
       Isolation::Result.new(
         exception:      nil,
-        log:,
+        log:            EMPTY_LOG,
         process_status: nil,
         timeout:        nil,
-        value:          Result::Test.new(job_index: nil, output: log, passed: true, runtime: 0.0)
+        value:          not_run_result
       )
     end
+
+    def not_run_result = Result::Test.new(job_index: nil, output: EMPTY_LOG, passed: true, runtime: 0.0)
 
     def timer = world.timer
   end # Env

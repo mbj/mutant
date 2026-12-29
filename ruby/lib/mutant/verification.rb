@@ -7,11 +7,7 @@ module Mutant
   # tests that do not pass, or to a problem of mutant with the code base.
   module Verification
     # A test that times out or aborts does not pass
-    COVERAGE_CRITERIA = Config::CoverageCriteria.new(
-      process_abort: false,
-      test_result:   true,
-      timeout:       false
-    )
+    COVERAGE_CRITERIA = { process_abort: false, test_result: true, timeout: false }.freeze
 
     private_constant(*constants(false))
 
@@ -34,8 +30,10 @@ module Mutant
     end
 
     def self.verification_env(env)
+      config = env.config
+
       env.with(
-        config:    env.config.with(coverage_criteria: COVERAGE_CRITERIA),
+        config:    config.with(coverage_criteria: config.coverage_criteria.with(COVERAGE_CRITERIA)),
         mutations: env.mutations.reject(&:evil?)
       )
     end

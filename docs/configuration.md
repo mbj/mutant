@@ -275,6 +275,16 @@ coverage_criteria:
   # * `false` mutant will ignore test results when determining mutation coverage.
   # Hint: You probably do not want to touch the default.
   test_result: true
+  # Control if Ruby warnings fail the tests, defaults to `false`:
+  # * `true` - a test run that emits a Ruby warning fails. This covers mutations that
+  #   cause a warning, for example by calling a deprecated method. Mutant does not even
+  #   run the tests when inserting the mutation already causes one. As with other failing
+  #   tests, mutant reports subjects whose original code causes a warning.
+  # * `false` - mutant will ignore Ruby warnings when determining mutation coverage.
+  # Only warnings that Ruby emits count, so run mutant with `RUBYOPT=-w` for verbose ones,
+  # and `RUBYOPT=-W:deprecated` for deprecations. Warnings that a test captures, as with
+  # `output.to_stderr` in RSpec, do not count.
+  warning: false
 ```
 
 At this point there is no CLI equivalent for these settings.

@@ -6,19 +6,21 @@ RSpec.describe Mutant::Config::CoverageCriteria do
       described_class.new(
         test_result:,
         timeout:,
-        process_abort:
+        process_abort:,
+        warning:
       )
     end
 
     let(:test_result)   { nil }
     let(:timeout)       { nil }
     let(:process_abort) { nil }
+    let(:warning)       { nil }
 
     def apply
       original.merge(other)
     end
 
-    %i[test_result timeout process_abort].each do |key|
+    %i[test_result timeout process_abort warning].each do |key|
       context "for #{key} attributze" do
         context 'when original is not nil' do
           let(key) { true }

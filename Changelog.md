@@ -90,6 +90,13 @@
   single run.
   [#1110](https://github.com/mbj/mutant/issues/1110)
 
+* Add the `coverage_criteria.warning` option. When enabled, Ruby warnings fail the
+  tests, so they cover mutations that cause one. Mutant does not run the tests
+  when inserting the mutation already causes a warning, and reports subjects
+  whose original code causes one.
+  [#1113](https://github.com/mbj/mutant/issues/1113)
+  [#1114](https://github.com/mbj/mutant/issues/1114)
+
 * Fix `MUTANT_JOBS` resetting `coverage_criteria` from the config file to the
   defaults. With the variable set, mutant ignored settings such as
   `process_abort: true` or `timeout: false`.
