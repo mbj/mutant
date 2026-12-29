@@ -110,7 +110,7 @@ module Mutant
       # rubocop:disable Metrics/AbcSize
       # rubocop:disable Metrics/MethodLength
       def call(tests)
-        examples = tests.map(&all_tests_index)
+        examples = all_tests_index.fetch_values(*tests)
 
         install_ordering
         reset_examples

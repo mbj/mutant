@@ -32,7 +32,7 @@ module Mutant
 
     def test_positions(test)
       [*test.locations, *test.group_locations]
-        .map { |location| LOCATION.match(location).captures }
+        .to_set { |location| LOCATION.match(location).captures }
         .group_by { |path, _line| world.pathname.new(path).expand_path }
         .transform_values { |captures| captures.filter_map { |_path, line| line && Integer(line, 10) } }
     end

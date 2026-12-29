@@ -31,12 +31,11 @@ module Mutant
         # @return [Set<Range<Numeric>>]
         def self.parse(diff, path)
           hunks    = hunks(diff)
-          enabling = hunks.select(&method(:enables_subject?)).map { |lines| following_line(lines) }
+          enabling = hunks.select(&method(:enables_subject?)).to_set { |lines| following_line(lines) }
 
-          [
-            *hunks.map { |lines| mk_range(*position(lines)) },
-            *method_lines(path, enabling).map { |line| line..line }
-          ].to_set
+          hunks
+            .to_set { |lines| mk_range(*position(lines)) }
+            .merge(method_lines(path, enabling).to_set { |line| line..line })
         end
 
         # Parse a unified diff into the lines of the new file with changed code

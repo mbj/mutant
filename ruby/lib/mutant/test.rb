@@ -57,7 +57,7 @@ module Mutant
     def self.class_locations(klass)
       methods = [*klass.instance_methods(false), *klass.private_instance_methods(false)].grep_v(TEST_METHOD)
 
-      [constant_location(klass), *methods.map { |name| klass.instance_method(name).source_location }]
+      [constant_location(klass), *methods.to_set { |name| klass.instance_method(name).source_location }]
         .reject { |location| location.nil? || location.empty? }
         .map { |path, line| "#{path}:#{line}" }
     end
