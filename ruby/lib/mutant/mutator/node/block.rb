@@ -25,7 +25,8 @@ module Mutant
         end
 
         def emit_element_predicate
-          argument = only_child(only_child(arguments, :procarg0), :arg) or return
+          argument = only_child(only_child(arguments, :procarg0), :arg)
+          return unless argument
 
           emit_pattern_predicate(send, argument.updated(:lvar))
         end
