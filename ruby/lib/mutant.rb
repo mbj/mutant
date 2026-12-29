@@ -257,7 +257,6 @@ module Mutant
     require 'mutant/verification'
     require 'mutant/reporter'
     require 'mutant/reporter/null'
-    require 'mutant/reporter/sequence'
     require 'mutant/reporter/cli'
     require 'mutant/reporter/cli/progress_bar'
     require 'mutant/reporter/cli/printer'

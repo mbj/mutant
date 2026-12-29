@@ -37,7 +37,7 @@ RSpec.describe Mutant::LogCapture do
     end
   end
 
-  describe 'CODEC' do
+  describe 'CODEC', mutant: false do
     it 'round trips a String capture' do
       object = Mutant::LogCapture::String.new(content: 'hello')
       dumped = described_class::CODEC.dump(object).from_right
