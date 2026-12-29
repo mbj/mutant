@@ -67,6 +67,7 @@ RSpec.describe Mutant::Mutator::Node do
         attribute_readers: Set.new,
         config:            Mutant::Mutation::Config::DEFAULT,
         input:             s(:and, s(:true), s(:true)),
+        local_variables:   Set.new,
         parent:            nil
       )
     end

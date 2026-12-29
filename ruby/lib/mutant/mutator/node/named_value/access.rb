@@ -27,6 +27,7 @@ module Mutant
             def dispatch
               super
               emit_attribute_reader
+              emit_local_variable(attribute_name)
             end
 
             def emit_attribute_reader
