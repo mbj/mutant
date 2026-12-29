@@ -128,6 +128,10 @@
   not report a body without tests.
   [#1256](https://github.com/mbj/mutant/issues/1256)
 
+* Mutate `foo || bar` to `bar unless foo`. It survives when nothing uses the
+  value of `foo`, as in `valid? or raise`.
+  [#223](https://github.com/mbj/mutant/issues/223)
+
 * Mutate `foo(**bar)` to `foo(bar)`, when `**bar` is the only keyword argument.
   [#708](https://github.com/mbj/mutant/issues/708)
 

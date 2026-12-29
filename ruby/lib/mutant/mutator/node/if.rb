@@ -5,8 +5,6 @@ module Mutant
     class Node
       # Mutator for if nodes
       class If < self
-        FLOW_MODIFIER = %i[return next break].to_set.freeze
-
         handle(:if)
 
         children :condition, :if_branch, :else_branch
@@ -45,11 +43,7 @@ module Mutant
         def unreachable_else? = !else_branch.nil? && unreachable?(else_branch)
 
         def emit_type(_condition, if_branch, else_branch)
-          super unless ternary? && (if_branch.nil? || else_branch.nil?)
-        end
-
-        def ternary?
-          parent && FLOW_MODIFIER.include?(parent.node.type)
+          super unless flow_modifier_parent? && (if_branch.nil? || else_branch.nil?)
         end
 
       end # If
