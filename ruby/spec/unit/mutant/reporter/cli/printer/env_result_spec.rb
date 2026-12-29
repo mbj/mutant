@@ -252,6 +252,9 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
         Efficiency:      50.00%
         Mutations/s:     0.50
         Coverage:        0.00%
+        The tests of these subjects do not pass on the original code. Mutant cannot trust
+        the kills of their mutations:
+        subject-a
       STR
     end
   end
@@ -303,6 +306,69 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
         Efficiency:      50.00%
         Mutations/s:     0.50
         Coverage:        50.00%
+        The tests of these subjects do not pass on the original code. Mutant cannot trust
+        the kills of their mutations:
+        subject-a
+      STR
+    end
+  end
+
+  context 'with timeout on the original code' do
+    with(:mutation_a_criteria_result) { { test_result: false } }
+    with(:mutation_a_isolation_result) { { timeout: 5.0, value: nil } }
+    with(:mutation_a_result) { { mutation_type: 'neutral' } }
+
+    describe '.call' do
+      it_reports <<~'STR'
+        Uncovered mutations detected, exiting nonzero!
+        Alive mutations require one of two actions:
+        A) Keep the mutated code: Your tests specify the correct semantics,
+           and the original code is redundant. Accept the mutation.
+        B) Add a missing test: The original code is correct, but the tests
+           do not verify the behavior the mutation removed.
+        subject-a
+        tests: 1, runtime: 2.00s, killtime: 1.00s
+        evil:subject-a:d27d2
+        -----------------------
+        Mutation analysis ran into the configured timeout of 5 seconds.
+        --- Neutral failure ---
+        Original code was inserted unmutated. And the test did NOT PASS.
+        Your tests did not finish in time. Speed them up, or increase the mutation timeout.
+        Subject AST:
+        s(:true)
+        Unparsed Source:
+        false
+        -----------------------
+        selected tests (1):
+        - test-a
+        Mutant environment:
+        Usage:           unknown
+        Matcher:         #<Mutant::Matcher::Config empty>
+        Integration:     null
+        Jobs:            auto
+        Includes:        []
+        Requires:        []
+        Operators:       light
+        MutationTimeout: 5
+        Selection:       null
+        Subjects:        1
+        All-Tests:       2
+        Available-Tests: 1
+        Selected-Tests:  1
+        Tests/Subject:   1.00 avg
+        Mutations:       2
+        Results:         2
+        Kills:           1
+        Alive:           1
+        Timeouts:        1
+        Runtime:         4.00s
+        Killtime:        1.00s
+        Efficiency:      25.00%
+        Mutations/s:     0.50
+        Coverage:        50.00%
+        The tests of these subjects do not pass on the original code. Mutant cannot trust
+        the kills of their mutations:
+        subject-a (ran into the timeout of 5 seconds)
       STR
     end
   end

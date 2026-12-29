@@ -87,3 +87,15 @@ killed. Mutant also runs the tests of each subject once against the original
 code, as a `neutral` mutation. When they pass, it does not count, as no test
 detected anything. When they fail, it counts as alive: mutant cannot tell whether
 the tests fail because of a mutation, so the kills of that subject mean nothing.
+
+Tests that time out or abort on the original code fail too, even though a timeout
+covers a mutation by default. The report ends with a list of all these subjects:
+
+```text
+The tests of these subjects do not pass on the original code. Mutant cannot trust
+the kills of their mutations:
+Book#print:/home/dev/mutant-examples/lib/book.rb:31 (ran into the timeout of 5 seconds)
+```
+
+Fix these first. For a timeout, speed up the tests or increase the
+[mutation timeout](/docs/configuration.md#mutation).

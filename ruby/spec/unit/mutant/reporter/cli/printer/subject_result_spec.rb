@@ -133,6 +133,33 @@ RSpec.describe Mutant::Reporter::CLI::Printer::SubjectResult do
       REPORT
     end
 
+    context 'on neutral mutation timeout' do
+      with(:mutation_a_isolation_result) { { timeout: 5.0, value: nil } }
+      with(:mutation_a_criteria_result)  { { test_result: false }       }
+
+      let(:mutation_a) do
+        Mutant::Mutation::Neutral.from_node(subject: subject_a, node: s(:true)).from_right
+      end
+
+      it_reports(<<~REPORT)
+        subject-a
+        tests: 1, runtime: 2.00s, killtime: 1.00s
+        neutral:subject-a:d5318
+        -----------------------
+        Mutation analysis ran into the configured timeout of 5 seconds.
+        --- Neutral failure ---
+        Original code was inserted unmutated. And the test did NOT PASS.
+        Your tests did not finish in time. Speed them up, or increase the mutation timeout.
+        Subject AST:
+        s(:true)
+        Unparsed Source:
+        true
+        -----------------------
+        selected tests (1):
+        - test-a
+      REPORT
+    end
+
     context 'on noop mutation failure' do
       with(:mutation_a_test_result) { { passed: false } }
       with(:mutation_a_criteria_result) { { test_result: false } }
