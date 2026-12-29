@@ -5,6 +5,7 @@ RSpec.describe Mutant::Result::Subject do
     described_class.new(
       amount_mutations:  coverage_results.length,
       coverage_results:,
+      exactly_pending:   false,
       expression_syntax: 'Test::Subject#method',
       identification:    'Test::Subject',
       node:              s(:true),
@@ -97,12 +98,12 @@ RSpec.describe Mutant::Result::Subject do
       )
     end
 
-    let(:alive)          { coverage(type: 'evil', success: false)              }
-    let(:failed_neutral) { coverage(type: 'neutral', success: false)           }
-    let(:kill)           { coverage(type: 'evil', success: true)               }
-    let(:neutral)        { coverage(type: 'neutral', success: true)            }
-    let(:object)         { super().with(amount_mutations: 2, pending: true)    }
-    let(:results)        { { alive:, failed_neutral:, kill:, neutral: }        }
+    let(:alive)          { coverage(type: 'evil', success: false) }
+    let(:failed_neutral) { coverage(type: 'neutral', success: false) }
+    let(:kill)           { coverage(type: 'evil', success: true) }
+    let(:neutral)        { coverage(type: 'neutral', success: true) }
+    let(:object)         { super().with(amount_mutations: 2, exactly_pending: true, pending: true) }
+    let(:results)        { { alive:, failed_neutral:, kill:, neutral: } }
 
     let(:coverage_results) { names.map(&results.public_method(:fetch)) }
   end
@@ -126,10 +127,57 @@ RSpec.describe Mutant::Result::Subject do
       end
     end
 
+    context 'when a pending subject has no mutations' do
+      include_context 'pending subject'
+
+      let(:names) { %i[neutral] }
+
+      it 'is false, as there is nothing to cover' do
+        expect(object.with(amount_mutations: 0).unexpectedly_covered?).to be(false)
+      end
+    end
+
+    context 'when only a wildcard matches the pending subject' do
+      include_context 'pending subject'
+
+      let(:names)  { %i[neutral kill kill]                }
+      let(:object) { super().with(exactly_pending: false) }
+
+      it 'is false, as others that it matches can have alive mutations' do
+        expect(object.unexpectedly_covered?).to be(false)
+        expect(object.success?).to be(true)
+      end
+    end
+
     context 'when the subject is not pending' do
       include_context 'full coverage'
 
       it { expect(object.unexpectedly_covered?).to be(false) }
+    end
+  end
+
+  describe '#amount_mutations_alive and pending ones', mutant_expression: %w[
+    Mutant::Result::Subject#amount_mutations_alive
+    Mutant::Result::Subject#amount_mutations_pending
+  ] do
+    include_context 'pending subject'
+
+    let(:names) { %i[failed_neutral neutral kill alive alive] }
+
+    context 'when the subject is pending' do
+      it 'counts only a failed neutral mutation as alive' do
+        expect(object.amount_mutations_alive).to be(1)
+        expect(object.amount_mutations_pending).to be(2)
+      end
+    end
+
+    context 'when the subject is not pending' do
+      let(:object) { super().with(exactly_pending: false, pending: false) }
+
+      it 'counts all of them as alive' do
+        expect(object.amount_mutations_alive).to be(3)
+        expect(object.amount_mutations_pending).to be(0)
+      end
     end
   end
 

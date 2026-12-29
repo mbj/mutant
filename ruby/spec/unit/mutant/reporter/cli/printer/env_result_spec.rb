@@ -6,7 +6,7 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
   let(:reportable) { env_result }
 
   context 'with a pending subject' do
-    with(:subject_a_result) { { pending: true } }
+    with(:subject_a_result) { { exactly_pending: true, pending: true } }
 
     context 'when all mutations are killed' do
       describe '.call' do

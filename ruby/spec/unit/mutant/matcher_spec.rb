@@ -25,6 +25,28 @@ RSpec.describe Mutant::Matcher do
     end
   end
 
+  describe '.exactly_pending_subject?' do
+    def apply(syntax)
+      described_class.exactly_pending_subject?(
+        Mutant::Matcher::Config::DEFAULT.with(
+          pending: %w[Foo#bar Foo.baz Baz* Qux Quux#].map(&method(:parse_expression))
+        ),
+        instance_double(Mutant::Subject, expression: parse_expression(syntax))
+      )
+    end
+
+    it 'returns true for subjects that a pending expression names' do
+      expect(apply('Foo#bar')).to be(true)
+      expect(apply('Foo.baz')).to be(true)
+    end
+
+    it 'returns false for subjects that a pending expression matches among others' do
+      expect(apply('Baz#foo')).to be(false)
+      expect(apply('Qux#foo')).to be(false)
+      expect(apply('Quux#foo')).to be(false)
+    end
+  end
+
   describe '.expand' do
     def apply
       described_class.expand(env:)

@@ -114,7 +114,7 @@ module Mutant
 
       def banner
         if subcommands.any?
-          "#{full_name} <#{subcommands.map(&:command_name).join('|')}> [options]"
+          "#{full_name} <#{subcommand_descriptions.keys.join('|')}> [options]"
         else
           "#{full_name} [options]"
         end
@@ -163,7 +163,7 @@ module Mutant
         parser.separator(nil)
         parser.separator('Available subcommands:')
         parser.separator(nil)
-        parser.separator(format_subcommands)
+        add_subcommand_descriptions(parser)
       end
 
       def parse_remaining(remaining)
@@ -194,16 +194,16 @@ module Mutant
         end
       end
 
-      def format_subcommands
-        commands = subcommands.to_h do |subcommand|
-          [subcommand.command_name, subcommand.short_description]
-        end
+      def add_subcommand_descriptions(parser)
+        width = subcommand_descriptions.keys.max_by(&:length).length
 
-        width = commands.each_key.map(&:length).max
-
-        commands.each_key.map do |name|
-          '%-*s - %s' % [width, name, commands.fetch(name)] # rubocop:disable Style/FormatStringToken
+        subcommand_descriptions.each do |name, description|
+          parser.separator('%-*s - %s' % [width, name, description]) # rubocop:disable Style/FormatStringToken
         end
+      end
+
+      def subcommand_descriptions
+        subcommands.to_h { |subcommand| [subcommand.command_name, subcommand.short_description] }
       end
 
       def find_command(name)

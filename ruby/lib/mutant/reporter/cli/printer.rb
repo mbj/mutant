@@ -96,14 +96,14 @@ module Mutant
         alias_method :color?, :tty?
 
         def colorize_diff(raw_diff)
-          raw_diff.lines.map do |line|
+          raw_diff.lines.sum('') do |line|
             case line[0]
             when '+' then Unparser::Color::GREEN.format(line)
             when '-' then Unparser::Color::RED.format(line)
             else
               line
             end
-          end.join
+          end
         end
       end # Printer
     end # CLI

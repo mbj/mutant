@@ -73,6 +73,19 @@ RSpec.describe Mutant::Mutation::Runner::Sink do
           subject
 
           expect(object.status.subject_results.map(&:pending)).to eql([true])
+          expect(object.status.subject_results.map(&:exactly_pending)).to eql([false])
+        end
+      end
+
+      context 'with a pending expression for the subject' do
+        let(:config) do
+          super().with(matcher: super().matcher.with(pending: [subject_a.expression]))
+        end
+
+        it 'marks the result as exactly pending' do
+          subject
+
+          expect(object.status.subject_results.map(&:exactly_pending)).to eql([true])
         end
       end
     end

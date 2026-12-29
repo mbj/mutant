@@ -333,7 +333,8 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Version:  1.0.0'),
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 0'),
-          puts_stdout('Alive:    0')
+          puts_stdout('Alive:    0'),
+          puts_stdout('Pending:  0')
         ]
       end
 
@@ -354,7 +355,8 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Version:  1.0.0'),
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 0'),
-          puts_stdout('Alive:    0')
+          puts_stdout('Alive:    0'),
+          puts_stdout('Pending:  0')
         ]
       end
 
@@ -375,7 +377,8 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Version:  1.0.0'),
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 0'),
-          puts_stdout('Alive:    0')
+          puts_stdout('Alive:    0'),
+          puts_stdout('Pending:  0')
         ]
       end
 
@@ -387,7 +390,7 @@ RSpec.describe Mutant::CLI::Command::Session do
     context 'with a fully covered pending subject' do
       let(:session_with_pending_json) do
         <<~'JSON'
-          {"killtime":0.3,"mutant_version":"1.0.0","pid":12345,"ruby_version":"4.0.1","runtime":1.0,"session_id":"019cf6f1-77e8-74b6-82db-f8b5faf570cd","subject_results":[{"amount_mutations":1,"coverage_results":[{"mutation_result":{"isolation_result":{"exception":null,"log":{"type":"string","content":""},"process_status":null,"timeout":null,"value":{"job_index":0,"passed":false,"runtime":0.1,"output":{"type":"string","content":""}}},"mutation_diff":"@@ -1 +1 @@\n-true\n+nil\n","mutation_identification":"evil:Baz#qux:baz.rb:1:ghi56","mutation_source":"nil","mutation_type":"evil","runtime":0.1},"criteria_result":{"process_abort":false,"test_result":true,"timeout":false}}],"expression_syntax":"Baz#qux","identification":"Baz#qux:baz.rb:1","source":"true","source_path":"baz.rb","tests":["test-b"],"pending":true},{"amount_mutations":2,"coverage_results":[{"mutation_result":{"isolation_result":{"exception":null,"log":{"type":"string","content":""},"process_status":null,"timeout":null,"value":{"job_index":0,"passed":true,"runtime":0.1,"output":{"type":"string","content":""}}},"mutation_diff":"@@ -1 +1 @@\n-true\n+false\n","mutation_identification":"evil:Foo#bar:foo.rb:1:abc12","mutation_source":"false","mutation_type":"evil","runtime":0.1},"criteria_result":{"process_abort":false,"test_result":false,"timeout":false}},{"mutation_result":{"isolation_result":{"exception":null,"log":{"type":"string","content":""},"process_status":null,"timeout":null,"value":{"job_index":0,"passed":true,"runtime":0.1,"output":{"type":"string","content":""}}},"mutation_diff":"@@ -1 +1 @@\n-true\n+nil\n","mutation_identification":"evil:Foo#bar:foo.rb:1:def34","mutation_source":"false","mutation_type":"evil","runtime":0.1},"criteria_result":{"process_abort":false,"test_result":false,"timeout":false}}],"expression_syntax":"Foo#bar","identification":"Foo#bar:foo.rb:1","source":"true","source_path":"foo.rb","tests":["test-a"],"pending":true}]}
+          {"killtime":0.3,"mutant_version":"1.0.0","pid":12345,"ruby_version":"4.0.1","runtime":1.0,"session_id":"019cf6f1-77e8-74b6-82db-f8b5faf570cd","subject_results":[{"amount_mutations":1,"coverage_results":[{"mutation_result":{"isolation_result":{"exception":null,"log":{"type":"string","content":""},"process_status":null,"timeout":null,"value":{"job_index":0,"passed":false,"runtime":0.1,"output":{"type":"string","content":""}}},"mutation_diff":"@@ -1 +1 @@\n-true\n+nil\n","mutation_identification":"evil:Baz#qux:baz.rb:1:ghi56","mutation_source":"nil","mutation_type":"evil","runtime":0.1},"criteria_result":{"process_abort":false,"test_result":true,"timeout":false}}],"expression_syntax":"Baz#qux","identification":"Baz#qux:baz.rb:1","source":"true","source_path":"baz.rb","tests":["test-b"],"exactly_pending":true,"pending":true},{"amount_mutations":2,"coverage_results":[{"mutation_result":{"isolation_result":{"exception":null,"log":{"type":"string","content":""},"process_status":null,"timeout":null,"value":{"job_index":0,"passed":true,"runtime":0.1,"output":{"type":"string","content":""}}},"mutation_diff":"@@ -1 +1 @@\n-true\n+false\n","mutation_identification":"evil:Foo#bar:foo.rb:1:abc12","mutation_source":"false","mutation_type":"evil","runtime":0.1},"criteria_result":{"process_abort":false,"test_result":false,"timeout":false}},{"mutation_result":{"isolation_result":{"exception":null,"log":{"type":"string","content":""},"process_status":null,"timeout":null,"value":{"job_index":0,"passed":true,"runtime":0.1,"output":{"type":"string","content":""}}},"mutation_diff":"@@ -1 +1 @@\n-true\n+nil\n","mutation_identification":"evil:Foo#bar:foo.rb:1:def34","mutation_source":"false","mutation_type":"evil","runtime":0.1},"criteria_result":{"process_abort":false,"test_result":false,"timeout":false}}],"expression_syntax":"Foo#bar","identification":"Foo#bar:foo.rb:1","source":"true","source_path":"foo.rb","tests":["test-a"],"pending":true}]}
         JSON
       end
 
@@ -403,6 +406,7 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 2'),
           puts_stdout('Alive:    0'),
+          puts_stdout('Pending:  2'),
           puts_stdout(<<~'MESSAGE'),
             Fully covered pending subjects detected, exiting nonzero!
             The tests kill all mutations of these subjects. Remove them from the pending
@@ -437,6 +441,7 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 2'),
           puts_stdout('Alive:    2'),
+          puts_stdout('Pending:  0'),
 
           puts_stdout('Foo#bar:foo.rb:1'),
           puts_stdout('tests: 1, runtime: 0.20s, killtime: 0.20s'),
@@ -517,7 +522,8 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Version:  1.0.0'),
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 0'),
-          puts_stdout('Alive:    0')
+          puts_stdout('Alive:    0'),
+          puts_stdout('Pending:  0')
         ]
       end
 
@@ -679,9 +685,9 @@ RSpec.describe Mutant::CLI::Command::Session do
     end
 
     context 'without expression lists all subjects' do
-      let(:subjects_header) { '%-6s  %-6s  %s' % %w[ALIVE TOTAL SUBJECT] }
-      let(:bar_row)         { '%-6s  %-6s  %s' % [1, 1, 'Bar#baz'] }
-      let(:foo_row)         { '%-6s  %-6s  %s' % [0, 1, 'Foo#bar'] }
+      let(:subjects_header) { '%-6s  %-7s  %-6s  %s' % %w[ALIVE PENDING TOTAL SUBJECT] }
+      let(:bar_row)         { '%-6s  %-7s  %-6s  %s' % [1, 0, 1, 'Bar#baz'] }
+      let(:foo_row)         { '%-6s  %-7s  %-6s  %s' % [0, 0, 1, 'Foo#bar'] }
 
       let(:raw_expectations) do
         [

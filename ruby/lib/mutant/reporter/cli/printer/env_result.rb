@@ -64,14 +64,14 @@ module Mutant
           def original_failures = failed_subject_results.select(&method(:original_failure))
 
           def print_original_failure(subject_result)
-            timeout = original_failure(subject_result).isolation_result.timeout
+            timeout = original_failure(subject_result).mutation_result.isolation_result.timeout
             identification = subject_result.identification
 
             status(timeout ? TIMEOUT_FORMAT % [identification, timeout] : identification)
           end
 
           def original_failure(subject_result)
-            subject_result.uncovered_results.map(&:mutation_result).detect { |mutation_result| !mutation_result.evil? }
+            subject_result.uncovered_results.detect { |coverage_result| !coverage_result.evil? }
           end
 
           def print_subject_summary(subject_result)

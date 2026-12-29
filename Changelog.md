@@ -18,8 +18,9 @@
 
 * Add pending subjects, with the `--pending-subject` flag and the `matcher.pending`
   option. Mutant runs their mutations, but alive ones do not fail the run. It
-  fails once the tests kill all of them, so that the subject cannot stay on the
-  list unnoticed.
+  fails once the tests kill all mutations of a subject with its own expression,
+  such as `Foo#bar`, so that it cannot stay on the list unnoticed. Expressions
+  that can match several subjects, such as `Foo*`, do not fail the run.
   [#971](https://github.com/mbj/mutant/issues/971)
 
 * Support recordings made with `track_tests granularity: :file`. `auto` ignored
