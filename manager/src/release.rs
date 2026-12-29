@@ -140,6 +140,7 @@ fn publish(dry_run: bool) -> Result<()> {
     // The tag marks the commit of a release that has started, whatever happens on main
     if !tagged {
         verify_latest()?;
+        verify_unpublished(version)?;
     }
 
     run("gh", &["auth", "status"], ".")?;
@@ -179,14 +180,18 @@ fn publish(dry_run: bool) -> Result<()> {
 
 /// The tag and the GitHub release have to be in the same repository
 fn verify_origin() -> Result<()> {
-    let url = capture("git", &["config", "--get", "remote.origin.url"])?;
+    let urls = capture(
+        "git",
+        &["config", "--get-regexp", r"^remote\.origin\.(push)?url$"],
+    )?;
 
-    if is_release_repository(&url) {
-        Ok(())
-    } else {
-        Err(format!(
-            "The remote origin is {url} instead of {GITHUB_REPOSITORY}."
-        ))
+    match urls
+        .lines()
+        .filter_map(|line| line.split_once(' '))
+        .find(|(_, url)| !is_release_repository(url))
+    {
+        None => Ok(()),
+        Some((key, url)) => Err(format!("{key} is {url} instead of {GITHUB_REPOSITORY}.")),
     }
 }
 
@@ -200,10 +205,22 @@ fn is_release_repository(url: &str) -> bool {
 }
 
 fn verify_clean() -> Result<()> {
-    if capture("git", &["status", "--porcelain"])?.is_empty() {
+    let status = ["status", "--porcelain", "--untracked-files=all"];
+
+    if !capture("git", &status)?.is_empty() {
+        return Err("The working directory has uncommitted changes.".to_string());
+    }
+
+    // The mutant gem contains all files of the directory, including ignored ones
+    let ignored = capture(
+        "git",
+        &[&status[..], &["--ignored", "--", "ruby/lib"]].concat(),
+    )?;
+
+    if ignored.is_empty() {
         Ok(())
     } else {
-        Err("The working directory has uncommitted changes.".to_string())
+        Err(format!("ruby/lib contains ignored files:\n{ignored}"))
     }
 }
 
@@ -216,6 +233,17 @@ fn verify_latest() -> Result<()> {
     }
 
     Ok(())
+}
+
+/// Publishing starts with the tag, so gems without one are from an unknown commit
+fn verify_unpublished(version: Version) -> Result<()> {
+    match GEMS.iter().find(|gem| is_published(gem, version)) {
+        None => Ok(()),
+        Some(gem) => Err(format!(
+            "{gem} {version} is already on rubygems.org, but {} does not exist.",
+            version.tag()
+        )),
+    }
 }
 
 /// Returns if the tag exists on the current commit
