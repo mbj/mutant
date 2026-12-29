@@ -93,9 +93,58 @@ module Mutant
         env:,
         mutations:         mutable_subjects.flat_map(&:mutations),
         selected_subjects: mutable_subjects
-      )
+      ).fmap(&method(:add_subjects_of_touched_tests))
     end
     private_class_method :setup_env
+
+    # Mutant matches subjects before it loads the tests, so the subjects of touched
+    # tests are matched afterwards.
+    def self.add_subjects_of_touched_tests(env)
+      tests = touched_tests(env)
+
+      return env if tests.empty?
+
+      subjects = env.record(__method__) do
+        all_subjects(env).select { |subject| env.subjects.include?(subject) || add_subject?(env, tests, subject) }
+      end
+
+      env.with(mutations: subjects.flat_map(&:mutations), subjects:)
+    end
+    private_class_method :add_subjects_of_touched_tests
+
+    def self.touched_tests(env)
+      diffs = env.config.matcher.diffs
+
+      return EMPTY_ARRAY if diffs.empty?
+
+      TouchedTests.new(diffs:, tests: env.integration.available_tests, world: env.world).call
+    end
+    private_class_method :touched_tests
+
+    def self.all_subjects(env)
+      matcher = env.config.matcher.with(diffs: EMPTY_ARRAY)
+      env     = env.with(config: env.config.with(matcher:))
+
+      subject_select(env, Matcher.expand(env:).call(env))
+    end
+    private_class_method :all_subjects
+
+    # Uses the expressions of the tests whatever the configured selection is. A
+    # coverage recording also names the tests that only pass through a subject.
+    def self.add_subject?(env, tests, subject)
+      selected = Selector::Expression.new(integration: env.integration).call(subject)
+
+      (selected & tests).any? { |test| written_for?(test, subject) } && generate_mutations(env.world, subject)
+    end
+    private_class_method :add_subject?
+
+    # Subjects without tests of their own select the tests of other methods
+    def self.written_for?(test, subject)
+      test.expressions.any? do |expression|
+        !expression.instance_of?(Expression::Method) || expression.eql?(subject.expression)
+      end
+    end
+    private_class_method :written_for?
 
     def self.generate_mutations(world, subject)
       subject.mutations

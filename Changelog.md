@@ -1,5 +1,10 @@
 # unreleased
 
+* Select the subjects of changed tests on `--since`. A change that weakens a test
+  can leave mutations alive although the code is the same. Expect runs with
+  `--since` to select more subjects.
+  [#387](https://github.com/mbj/mutant/issues/387)
+
 * Skip subjects on `--since` whose code did not change. Formatting a method,
   editing a comment in it, or moving it within its class changes its lines, so
   mutant selected it and ran all its mutations again. Mutant now compares the

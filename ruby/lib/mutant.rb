@@ -74,6 +74,7 @@ module Mutant
     require 'mutant/log_capture'
     require 'mutant/variable'
     require 'mutant/bootstrap'
+    require 'mutant/touched_tests'
     require 'mutant/version'
     require 'mutant/env'
     require 'mutant/util'

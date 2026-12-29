@@ -39,6 +39,12 @@ is a change. So is a change to a macro on the same line, such as
 `private def foo`. When mutant can not read or parse the old file, for example
 because you renamed it, it selects every subject with a changed line.
 
+Mutant also selects the subjects of tests that changed. A change inside of a test
+affects that test. A change to its setup, such as a `let` or a helper method, affects
+all tests of the group around it. The subjects of a test are the ones it names, by the
+[expression](/docs/test-selection.md#expression) selection, even if you select tests by
+their recorded coverage. Changes to blank lines and comments do not count.
+
 ## Example
 
 On a branch, executing:
@@ -47,8 +53,8 @@ On a branch, executing:
 mutant run --since main 'ProjectNamespace*'
 ```
 
-Will run mutation testing against all subjects that have a direct source code
-change since the `main` branch. Assuming your project has 100 subjects, and you
+Will run mutation testing against all subjects whose code or tests changed
+since the `main` branch. Assuming your project has 100 subjects, and you
 touched 2 of them in your branch: Mutant will only select these 2 subjects for
 mutation testing.
 
