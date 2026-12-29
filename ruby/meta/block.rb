@@ -301,3 +301,20 @@ Mutant::Meta::Example.add :block do
   mutation 'foo { def bar(**nil); raise; end }'
   mutation 'foo { def bar(**nil); super; end }'
 end
+
+Mutant::Meta::Example.add :block do
+  source 'foo { bar.one? }'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'foo {}'
+  mutation 'foo { raise }'
+  mutation 'bar.one?'
+  mutation 'foo { nil }'
+  mutation 'foo { bar }'
+  mutation 'foo { bar.length.equal?(1) }'
+  mutation 'foo { true }'
+  mutation 'foo { false }'
+  mutation 'foo { self.one? }'
+  mutation 'foo.one?'
+end

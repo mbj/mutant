@@ -168,3 +168,12 @@ Mutant::Meta::Example.add :case do
     end
   RUBY
 end
+
+Mutant::Meta::Example.add :case do
+  source 'case foo; when bar; baz; else; T.absurd(foo); end'
+
+  singleton_mutations
+  mutation 'case nil; when bar; baz; else; T.absurd(foo); end'
+  mutation 'case foo; when nil; baz; else; T.absurd(foo); end'
+  mutation 'case foo; when bar; nil; else; T.absurd(foo); end'
+end

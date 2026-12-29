@@ -22,3 +22,15 @@ Mutant::Meta::Example.add :csend do
   mutation 'self&.public_send(:b)'
   mutation 'a&.b'
 end
+
+Mutant::Meta::Example.add :csend do
+  source 'foo&.one?'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'foo.one?'
+  mutation 'self&.one?'
+  mutation 'true'
+  mutation 'false'
+  mutation 'foo&.length.equal?(1)'
+end

@@ -33,7 +33,7 @@ module Mutant
         end
 
         def emit_drop_mutation
-          return unless indices.one?
+          return unless indices.length.equal?(1)
 
           range = Mutant::Util.one(indices)
 

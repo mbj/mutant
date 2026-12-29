@@ -142,7 +142,7 @@ module Mutant
             set(fail_fast:)
           end
           parser.on('-j', '--jobs NUMBER', 'Number of kill jobs. Defaults to number of processors.') do |number|
-            set(jobs: Integer(number))
+            set(jobs: Integer(number, 10))
           end
           parser.on('-t', '--mutation-timeout NUMBER', 'Per mutation analysis timeout') do |number|
             set(mutation: @config.mutation.with(timeout: Float(number)))

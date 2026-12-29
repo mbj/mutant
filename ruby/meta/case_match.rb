@@ -83,3 +83,10 @@ Mutant::Meta::Example.add :case_match, :in_pattern do
     end
   RUBY
 end
+
+Mutant::Meta::Example.add :case_match do
+  source 'case foo; in bar; baz; else; T.absurd(foo); end'
+
+  mutation 'case nil; in bar; baz; else; T.absurd(foo); end'
+  mutation 'case foo; in bar; nil; else; T.absurd(foo); end'
+end

@@ -12,6 +12,9 @@ There is currently no special setup required on a sorbet enabled code base.
 Mutant will automatically "see through" code with signatures and its type check
 wrapping to act on the underlying method directly.
 
+Mutant does not mutate `else` branches that only call `T.absurd`, as sorbet proves
+them to be unreachable.
+
 With adding the type system coverage feature special setup may or may not be
 required.
 

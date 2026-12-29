@@ -6,6 +6,8 @@ module Mutant
   class Mutator
 
     # Abstract base class for node mutators
+    #
+    # rubocop:disable Metrics/ClassLength
     class Node < self
       include AbstractType, Unparser::Constants
       include AST::NamedChildren, AST::NodePredicates, AST::Sexp, AST::Nodes
@@ -13,6 +15,11 @@ module Mutant
       include anima.add(:attribute_readers, :config, :local_variables)
 
       TAUTOLOGY = ->(_input) { true }
+
+      ABSURD_RECEIVERS = [
+        ::Parser::AST::Node.new(:const, [nil, :T]),
+        ::Parser::AST::Node.new(:const, [::Parser::AST::Node.new(:cbase), :T])
+      ].freeze
 
       REGISTRY = Registry.new(->(_) { Node::Generic })
 
@@ -142,6 +149,12 @@ module Mutant
         ).each(&method(:emit))
       end
 
+      # Sorbet requires `T.absurd` in branches it proves to be unreachable, so tests
+      # cannot tell whether such a branch exists.
+      def unreachable?(node)
+        ABSURD_RECEIVERS.any? { |receiver| node.children.take(2).eql?([receiver, :absurd]) }
+      end
+
       def ignore?(node)
         config.ignore_patterns.any? do |pattern|
           pattern.match?(node)
@@ -161,5 +174,6 @@ module Mutant
         end
       end
     end # Node
+    # rubocop:enable Metrics/ClassLength
   end # Mutator
 end # Mutant
