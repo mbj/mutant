@@ -117,10 +117,16 @@ RSpec.describe Mutant::Matcher::Method::Instance, '#call' do
         include_examples 'skipped candidate'
       end
 
-      context 'on touching one diff' do
+      context 'on touching the first diff' do
         let(:diff_a_touches?) { true }
 
-        include_examples 'skipped candidate'
+        include_examples 'a method matcher'
+      end
+
+      context 'on touching the last diff' do
+        let(:diff_b_touches?) { true }
+
+        include_examples 'a method matcher'
       end
 
       context 'on touching both diffs' do
