@@ -60,7 +60,7 @@ module Mutant
         def parse_property(structure, properties)
           token = expect(:string)
           name  = token.value.to_sym
-          type  = property_type(structure, name) or error(
+          type  = property_type(structure, name) || error(
             message: "Node: #{structure.type} has no property named: #{name}",
             token:
           )
