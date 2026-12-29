@@ -16,7 +16,7 @@ RSpec.describe Mutant::Timer do
     end
   end
 
-  describe '.now' do
+  describe '#now' do
     def apply
       object.now
     end

@@ -7,11 +7,25 @@ module Mutant
     class Null < self
       include Equalizer.new
 
-      %w[warn report start progress].each do |name|
-        define_method name do |_object|
-          self
-        end
-      end
+      # Ignore the warning
+      #
+      # @return [self]
+      def warn(_message) = self
+
+      # Ignore the result
+      #
+      # @return [self]
+      def report(_env_result) = self
+
+      # Ignore the start
+      #
+      # @return [self]
+      def start(_env) = self
+
+      # Ignore the progress
+      #
+      # @return [self]
+      def progress(_status) = self
 
     end # Null
   end # Reporter

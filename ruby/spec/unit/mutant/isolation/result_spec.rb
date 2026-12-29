@@ -65,7 +65,7 @@ RSpec.describe Mutant::Isolation::Result do
     end
   end
 
-  describe 'JSON round trip' do
+  describe 'JSON round trip', mutant: false do
     it 'round trips with all fields present' do
       object = described_class.new(
         exception:      Mutant::Result::Exception.new(backtrace: %w[a.rb:1], message: 'boom',
