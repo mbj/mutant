@@ -12,4 +12,18 @@ module Project
       1
     end
   end
+
+  class Exiting
+    def value
+      exit
+    end
+  end
+
+  class Redefining
+    def value
+      Class.new { 2.times { eval('def foo; end') } }
+
+      1
+    end
+  end
 end
