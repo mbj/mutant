@@ -186,6 +186,11 @@
   a macro or a Sorbet signature.
   [#966](https://github.com/mbj/mutant/issues/966)
 
+* Explain the kinds of [mutations](/docs/mutations.md), what an alive one asks about
+  the code, and how to respond. The report links to it.
+  [#296](https://github.com/mbj/mutant/issues/296)
+  [#395](https://github.com/mbj/mutant/issues/395)
+
 * Fix `--since` with a customized `git diff`. Mutant parsed the output of
   `git diff`, which follows the git configuration, so with an external diff tool
   such as difftastic, or with `color.ui = always`, it found no changed lines and

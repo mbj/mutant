@@ -91,6 +91,8 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
            and the original code is redundant. Accept the mutation.
         B) Add a missing test: The original code is correct, but the tests
            do not verify the behavior the mutation removed.
+        For what each mutation asks and how to respond, see:
+        https://github.com/mbj/mutant/blob/main/docs/mutations.md
         subject-a
         tests: 1, runtime: 2.00s, killtime: 2.00s
         evil:subject-a:d27d2
@@ -188,6 +190,8 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
            and the original code is redundant. Accept the mutation.
         B) Add a missing test: The original code is correct, but the tests
            do not verify the behavior the mutation removed.
+        For what each mutation asks and how to respond, see:
+        https://github.com/mbj/mutant/blob/main/docs/mutations.md
         subject-a
         tests: 1, runtime: 2.00s, killtime: 2.00s
         evil:subject-a:d27d2
@@ -238,6 +242,8 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
            and the original code is redundant. Accept the mutation.
         B) Add a missing test: The original code is correct, but the tests
            do not verify the behavior the mutation removed.
+        For what each mutation asks and how to respond, see:
+        https://github.com/mbj/mutant/blob/main/docs/mutations.md
         subject-a
         tests: 1, runtime: 2.00s, killtime: 2.00s
         evil:subject-a:d27d2
@@ -286,6 +292,8 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
            and the original code is redundant. Accept the mutation.
         B) Add a missing test: The original code is correct, but the tests
            do not verify the behavior the mutation removed.
+        For what each mutation asks and how to respond, see:
+        https://github.com/mbj/mutant/blob/main/docs/mutations.md
         subject-a
         tests: 1, runtime: 2.00s, killtime: 2.00s
         evil:subject-a:d27d2
@@ -346,6 +354,8 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
            and the original code is redundant. Accept the mutation.
         B) Add a missing test: The original code is correct, but the tests
            do not verify the behavior the mutation removed.
+        For what each mutation asks and how to respond, see:
+        https://github.com/mbj/mutant/blob/main/docs/mutations.md
         subject-a
         tests: 1, runtime: 2.00s, killtime: 2.00s
         evil:subject-a:d27d2
@@ -401,6 +411,8 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
            and the original code is redundant. Accept the mutation.
         B) Add a missing test: The original code is correct, but the tests
            do not verify the behavior the mutation removed.
+        For what each mutation asks and how to respond, see:
+        https://github.com/mbj/mutant/blob/main/docs/mutations.md
         subject-a
         tests: 1, runtime: 2.00s, killtime: 1.00s
         evil:subject-a:d27d2
@@ -509,6 +521,8 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
            and the original code is redundant. Accept the mutation.
         B) Add a missing test: The original code is correct, but the tests
            do not verify the behavior the mutation removed.
+        For what each mutation asks and how to respond, see:
+        https://github.com/mbj/mutant/blob/main/docs/mutations.md
         subject-a
         tests: 1, runtime: 2.00s, killtime: 2.00s
         evil:subject-a:d27d2

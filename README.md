@@ -28,6 +28,8 @@ Each surviving (alive) mutation is a call to action with exactly one of two opti
 - **Add the missing test** - the original code is correct, but the tests don't verify the
   behavior the mutation removed.
 
+See [Mutations](/docs/mutations.md) for what each kind of mutation asks, and how to respond.
+
 ## Author
 
 Mutant was created and is developed by [Markus Schirp](https://schirp-dso.com).
@@ -164,6 +166,7 @@ See [commercial licensing](/docs/commercial.md) for pricing and details.
 * [Incremental Mode](/docs/incremental.md)
 * [Test Selection](/docs/test-selection.md)
 * [Reading Reports](/docs/reading-reports.md)
+* [Mutations](/docs/mutations.md)
 * [Concurrency](/docs/concurrency.md)
 * [AST Pattern Matching](/docs/ast-pattern.md)
 * [Session JSON Schema](/docs/session-json-schema.yml)
