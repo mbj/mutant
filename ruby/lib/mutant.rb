@@ -173,6 +173,7 @@ module Mutant
     require 'mutant/mutator/node/masgn'
     require 'mutant/mutator/node/module'
     require 'mutant/mutator/node/return'
+    require 'mutant/mutator/node/pattern_predicate'
     require 'mutant/mutator/node/block'
     require 'mutant/mutator/node/block_pass'
     require 'mutant/mutator/node/if'

@@ -4,6 +4,7 @@ module Mutant
   class Mutator
     class Node
       class Block < self
+        include PatternPredicate
 
         handle(:block)
 
@@ -18,7 +19,22 @@ module Mutant
           emit_send_mutations(&method(:valid_send_mutation?))
           emit_arguments_mutations
 
+          emit_element_predicate
+
           mutate_body
+        end
+
+        def emit_element_predicate
+          argument = only_child(only_child(arguments, :procarg0), :arg)
+          return unless argument
+
+          emit_pattern_predicate(send, argument.updated(:lvar))
+        end
+
+        def only_child(node, type)
+          child, *others = *node
+
+          child if others.empty? && child && child.type.equal?(type)
         end
 
         def emit_receiver_promotion
