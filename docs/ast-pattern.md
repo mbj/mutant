@@ -55,6 +55,9 @@ Some nodes also have any number of children of the same kind, such as the argume
 of sends and the members of arrays. They share one name, and the node matches when
 **any** of these children matches the pattern.
 
+The clauses of a `rescue` are an exception: `resbody` is the first clause, and `resbodies`
+are the ones after it. To match any clause, use one pattern for each.
+
 Currently grouping is only supported for attributes.
 
 Future extensions of the syntax will allow alternating groups between nodes,
