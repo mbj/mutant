@@ -78,7 +78,10 @@ module Mutant
       end
 
       def touched_path(path, &)
-        touched_paths.from_right { |message| fail Error, message }.fetch(path_key(path), &)
+        paths = touched_paths.from_right { |message| fail Error, message }
+
+        # Git knows the files behind a symbolic link to a directory by their real path
+        paths.fetch(path_key(path)) { path.exist? ? paths.fetch(path_key(path.realpath), &) : yield }
       end
 
       # Git reports paths as bytes, which do not equal a path in another encoding.

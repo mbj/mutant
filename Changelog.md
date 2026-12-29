@@ -18,6 +18,13 @@
   and `foo(**(bar || baz))` to `foo(bar || baz)`. Mutant generated invalid code for
   the first ones, and discarded it.
 
+* Fix methods with a Sorbet signature below a `module_function` without arguments.
+  Mutant only changed the private instance method, so all of their mutations stayed
+  alive.
+
+* Select changed subjects on `--since` whose code is loaded through a symbolic link
+  to a directory.
+
 * Select the subjects of changed tests on `--since`. A change that weakens a test
   can leave mutations alive although the code is the same. Expect runs with
   `--since` to select more subjects.
