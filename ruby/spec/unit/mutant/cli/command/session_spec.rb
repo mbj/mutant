@@ -333,7 +333,8 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Version:  1.0.0'),
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 0'),
-          puts_stdout('Alive:    0')
+          puts_stdout('Alive:    0'),
+          puts_stdout('Pending:  0')
         ]
       end
 
@@ -354,7 +355,8 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Version:  1.0.0'),
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 0'),
-          puts_stdout('Alive:    0')
+          puts_stdout('Alive:    0'),
+          puts_stdout('Pending:  0')
         ]
       end
 
@@ -375,7 +377,8 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Version:  1.0.0'),
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 0'),
-          puts_stdout('Alive:    0')
+          puts_stdout('Alive:    0'),
+          puts_stdout('Pending:  0')
         ]
       end
 
@@ -403,6 +406,7 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 2'),
           puts_stdout('Alive:    0'),
+          puts_stdout('Pending:  2'),
           puts_stdout(<<~'MESSAGE'),
             Fully covered pending subjects detected, exiting nonzero!
             The tests kill all mutations of these subjects. Remove them from the pending
@@ -437,6 +441,7 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 2'),
           puts_stdout('Alive:    2'),
+          puts_stdout('Pending:  0'),
 
           puts_stdout('Foo#bar:foo.rb:1'),
           puts_stdout('tests: 1, runtime: 0.20s, killtime: 0.20s'),
@@ -517,7 +522,8 @@ RSpec.describe Mutant::CLI::Command::Session do
           puts_stdout('Version:  1.0.0'),
           puts_stdout('Ruby:     4.0.1'),
           puts_stdout('Subjects: 0'),
-          puts_stdout('Alive:    0')
+          puts_stdout('Alive:    0'),
+          puts_stdout('Pending:  0')
         ]
       end
 
@@ -679,9 +685,9 @@ RSpec.describe Mutant::CLI::Command::Session do
     end
 
     context 'without expression lists all subjects' do
-      let(:subjects_header) { '%-6s  %-6s  %s' % %w[ALIVE TOTAL SUBJECT] }
-      let(:bar_row)         { '%-6s  %-6s  %s' % [1, 1, 'Bar#baz'] }
-      let(:foo_row)         { '%-6s  %-6s  %s' % [0, 1, 'Foo#bar'] }
+      let(:subjects_header) { '%-6s  %-7s  %-6s  %s' % %w[ALIVE PENDING TOTAL SUBJECT] }
+      let(:bar_row)         { '%-6s  %-7s  %-6s  %s' % [1, 0, 1, 'Bar#baz'] }
+      let(:foo_row)         { '%-6s  %-7s  %-6s  %s' % [0, 0, 1, 'Foo#bar'] }
 
       let(:raw_expectations) do
         [

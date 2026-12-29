@@ -162,13 +162,17 @@ module Mutant
             print("Time:     #{session.timestamp.strftime('%Y-%m-%d %H:%M:%S')}")
             print("Version:  #{session.mutant_version}")
             print("Ruby:     #{session.ruby_version}")
-            print("Subjects: #{session.subject_results.length}")
-            print("Alive:    #{failed.flat_map(&:uncovered_results).length}")
-
+            print_amounts(session.subject_results)
             print_alive_results(failed)
             print_covered_subjects(covered)
 
             Either::Right.new(nil)
+          end
+
+          def print_amounts(subject_results)
+            print("Subjects: #{subject_results.length}")
+            print("Alive:    #{subject_results.sum(&:amount_mutations_alive)}")
+            print("Pending:  #{subject_results.sum(&:amount_mutations_pending)}")
           end
 
           def print_covered_subjects(subject_results)
@@ -187,8 +191,8 @@ module Mutant
           SUBCOMMANDS       = [].freeze
           OPTIONS           = (superclass::OPTIONS + %i[add_verbose_option]).freeze
 
-          HEADER_FORMAT = '%-6s  %-6s  %s'
-          ROW_FORMAT    = '%-6s  %-6s  %s'
+          HEADER_FORMAT = '%-6s  %-7s  %-6s  %s'
+          ROW_FORMAT    = '%-6s  %-7s  %-6s  %s'
 
           def parse_remaining_arguments(arguments)
             case arguments.length
@@ -212,20 +216,22 @@ module Mutant
           end
 
           def print_subject_list(session)
-            print(HEADER_FORMAT % %w[ALIVE TOTAL SUBJECT])
+            print(HEADER_FORMAT % %w[ALIVE PENDING TOTAL SUBJECT])
 
             session.subject_results
-              .sort_by { |subject_result| -subject_result.uncovered_results.length }
+              .sort_by { |subject_result| -subject_result.amount_mutations_alive }
               .each(&method(:print_subject_row))
 
             Either::Right.new(nil)
           end
 
           def print_subject_row(subject_result)
-            alive = subject_result.uncovered_results.length
-            total = subject_result.amount_mutations
-
-            print(ROW_FORMAT % [alive, total, subject_result.expression_syntax])
+            print(ROW_FORMAT % [
+              subject_result.amount_mutations_alive,
+              subject_result.amount_mutations_pending,
+              subject_result.amount_mutations,
+              subject_result.expression_syntax
+            ])
           end
 
           def print_subject_detail(session)
