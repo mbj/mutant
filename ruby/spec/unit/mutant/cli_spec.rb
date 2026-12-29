@@ -275,7 +275,7 @@ RSpec.describe Mutant::CLI do
         Matcher:
                 --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
                 --start-subject EXPRESSION   Start mutation testing at a specific subject
-                --since REVISION             Only select subjects touched since REVISION
+                --since REVISION             Only select subjects changed since REVISION
 
 
         Selection:
@@ -338,7 +338,7 @@ RSpec.describe Mutant::CLI do
         Matcher:
                 --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
                 --start-subject EXPRESSION   Start mutation testing at a specific subject
-                --since REVISION             Only select subjects touched since REVISION
+                --since REVISION             Only select subjects changed since REVISION
 
 
         Selection:
@@ -401,7 +401,7 @@ RSpec.describe Mutant::CLI do
         Matcher:
                 --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
                 --start-subject EXPRESSION   Start mutation testing at a specific subject
-                --since REVISION             Only select subjects touched since REVISION
+                --since REVISION             Only select subjects changed since REVISION
 
 
         Selection:
@@ -464,7 +464,7 @@ RSpec.describe Mutant::CLI do
         Matcher:
                 --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
                 --start-subject EXPRESSION   Start mutation testing at a specific subject
-                --since REVISION             Only select subjects touched since REVISION
+                --since REVISION             Only select subjects changed since REVISION
 
 
         Selection:
@@ -1230,7 +1230,7 @@ RSpec.describe Mutant::CLI do
         Matcher:
                 --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
                 --start-subject EXPRESSION   Start mutation testing at a specific subject
-                --since REVISION             Only select subjects touched since REVISION
+                --since REVISION             Only select subjects changed since REVISION
 
 
         Selection:
@@ -1573,7 +1573,7 @@ RSpec.describe Mutant::CLI do
             Matcher:
                     --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
                     --start-subject EXPRESSION   Start mutation testing at a specific subject
-                    --since REVISION             Only select subjects touched since REVISION
+                    --since REVISION             Only select subjects changed since REVISION
 
 
             Selection:
@@ -1634,7 +1634,7 @@ RSpec.describe Mutant::CLI do
             Matcher:
                     --ignore-subject EXPRESSION  Ignore subjects that match EXPRESSION as prefix
                     --start-subject EXPRESSION   Start mutation testing at a specific subject
-                    --since REVISION             Only select subjects touched since REVISION
+                    --since REVISION             Only select subjects changed since REVISION
 
 
             Selection:

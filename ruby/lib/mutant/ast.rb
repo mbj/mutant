@@ -8,6 +8,7 @@ module Mutant
     )
 
     METHOD_TYPES = %i[def defs].freeze
+    SCOPE_TYPES  = %i[class module sclass].freeze
 
     private_constant(*constants(false))
 
@@ -43,7 +44,62 @@ module Mutant
       commented_method_lines.fetch(line) { [line] }
     end
 
+    # Test if the methods defined on a line have the same code in another AST
+    #
+    # This ignores formatting, comments, and the position in the file. It includes
+    # the code around a method on the same lines, such as `private def foo`, and
+    # the disable directive.
+    #
+    # @param [AST] other
+    # @param [Integer] line
+    #
+    # @return [Boolean]
+    def same_methods?(other, line)
+      identities = method_views(line).map(&method(:method_identity))
+
+      identities.any? && identities.all? do |identity|
+        definitions.fetch(identity).eql?(other.definitions[identity])
+      end
+    end
+
+    # Definitions of each method, in the order of the source
+    #
+    # @return [Hash{Array => Array}]
+    def definitions
+      line_map
+        .each_key
+        .flat_map(&method(:method_views))
+        .group_by(&method(:method_identity))
+        .transform_values { |views| views.map(&method(:method_definition)) }
+    end
+    memoize :definitions
+
   private
+
+    def method_views(line)
+      on_line(line).select { |view| METHOD_TYPES.include?(view.node.type) }
+    end
+
+    # The enclosing scopes, and the receiver and name of the method
+    def method_identity(view)
+      node   = view.node
+      scopes = view.stack.select { |parent| SCOPE_TYPES.include?(parent.type) }
+
+      [scopes.map { |scope| [scope.type, scope.children.first] }, node.children[..-3]]
+    end
+
+    def method_definition(view)
+      [
+        [*view.stack, view.node].detect { |node| lines(node).eql?(lines(view.node)) },
+        Subject::Config.parse(comments: comments(view), mutation: nil)
+      ]
+    end
+
+    def lines(node)
+      location = node.location
+
+      [location.line, location.last_line]
+    end
 
     def commented_nodes(view)
       macros    = view.stack.reverse.take_while { |node| node.type.equal?(:send) }
@@ -55,9 +111,7 @@ module Mutant
 
     def commented_method_lines
       line_map.each_key.with_object({}) do |method_line, lines|
-        on_line(method_line).each do |view|
-          next unless METHOD_TYPES.include?(view.node.type)
-
+        method_views(method_line).each do |view|
           commented_nodes(view).map { |node| node.location.line }.uniq.each do |line|
             (lines[line] ||= []) << method_line
           end

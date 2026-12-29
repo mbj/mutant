@@ -1,5 +1,11 @@
 # unreleased
 
+* Skip subjects on `--since` whose code did not change. Formatting a method,
+  editing a comment in it, or moving it within its class changes its lines, so
+  mutant selected it and ran all its mutations again. Mutant now compares the
+  parsed method with the one at the revision.
+  [#1367](https://github.com/mbj/mutant/pull/1367)
+
 * Fix `context_map` selection missing tests in simplecov 1.4 recordings. It left
   out shared examples, tests that share a line, and tests that depend on a
   `before(:all)` hook, and reported mutations alive that these tests kill. The

@@ -107,6 +107,69 @@ RSpec.describe Mutant::AST do
     end
   end
 
+  describe '#same_methods?' do
+    def parse(source)
+      Mutant::Parser.parse(source).from_right
+    end
+
+    def apply(old, new, line: new.lines.index { |text| text.include?('def ') }.succ)
+      parse(new).same_methods?(parse(old), line)
+    end
+
+    {
+      'the same source'                   => ["def a = 1\n", "def a = 1\n"],
+      'other whitespace and comments'     => ["def a\n  b(1,2) # x\nend\n", "def a\n\n  # y\n  b(1, 2)\nend\n"],
+      'another literal of the same value' => ["def a = 'b'\n", "def a = \"b\"\n"],
+      'another place in the file'         => ["def a = 1\ndef b = 2\n", "def b = 2\ndef a = 1\n"],
+      'the same class'                    => ["class A\n  def b = 1\nend\n", "\nclass A < B\n  def b = 1\nend\n"],
+      'the same singleton class'          => ["class << self\n  def b = 1\nend\n", "class << self\n  def b =  1\nend"],
+      'the same receiver'                 => ["def self.a = 1\n", "def self.a() = 1\n"],
+      'another macro on lines of its own' => ["foo(\n  def a = 1\n)\n", "bar(\n  def a = 1\n)\n"],
+      'another macro ending below it'     => ["foo(def a = 1\n)\n", "bar(def a = 1\n)\n"],
+      'another macro starting above it'   => ["foo(\n  def a = 1)\n", "bar(\n  def a = 1)\n"],
+      'the same macro'                    => ["private def a = 1\n", "private  def a = 1\n"],
+      'the same macros'                   => ["foo bar def a = 1\n", "foo(bar(def a = 1))\n"],
+      'the same directive'                => ["# mutant:disable\ndef a = 1\n", "# mutant:disable - b\ndef a = 1\n"],
+      'the same redefinition'             => ["def a = 1\ndef a = 2\n", "def a =  1\ndef a = 2\n"],
+      'a moved singleton method'          => ["def self.a = 1\ndef self.b = 2\n", "def self.b = 2\ndef self.a = 1\n"]
+    }.each do |name, (old, new)|
+      it "returns true for #{name}" do
+        expect(apply(old, new)).to be(true)
+      end
+    end
+
+    {
+      'another body'                    => ["def a = 1\n", "def a = 2\n"],
+      'another number type'             => ["def a = 1\n", "def a = 1.0\n"],
+      'another name'                    => ["def b = 1\n", "def a = 1\n"],
+      'another parameter'               => ["def a(b) = 1\n", "def a(c) = 1\n"],
+      'another class'                   => ["class A\n  def b = 1\nend\n", "class C\n  def b = 1\nend\n"],
+      'a module instead of a class'     => ["class A\n  def b = 1\nend\n", "module A\n  def b = 1\nend\n"],
+      'another outer module'            => %w[A D].map { |name| "module #{name}\nclass B\ndef c = 1\nend\nend\n" },
+      'another singleton class'         => ["class << a\n  def b = 1\nend\n", "class << c\n  def b = 1\nend\n"],
+      'a singleton method'              => ["def a = 1\n", "def self.a = 1\n"],
+      'another macro'                   => ["private def a = 1\n", "public def a = 1\n"],
+      'another outer macro'             => ["foo baz def a = 1\n", "bar baz def a = 1\n"],
+      'a removed macro'                 => ["private def a = 1\n", "def a = 1\n"],
+      'another condition'               => ["def a = 1 if b\n", "def a = 1 if c\n"],
+      'a removed directive'             => ["# mutant:disable\ndef a = 1\n", "# foo\ndef a = 1\n"],
+      'another order of redefinitions'  => ["def a = 1\ndef a = 2\n", "def a = 2\ndef a = 1\n"],
+      'an added redefinition'           => ["def a = 1\n", "def a = 1\ndef a = 1\n"],
+      'another method on the same line' => ["def a = 1; def b = 1\n", "def a = 1; def b = 2\n"],
+      'another method on a shared line' => ["def a = 1; def b = 1\nc\n", "def a = 1; def b = 2\nc\n"],
+      'a reordered overload'            => ["def a(b) = 1\ndef a = 2\n", "def a = 2\ndef a(b) = 1\n"],
+      'another macro on a long method'  => ["foo def a\n  1\nend\n", "bar def a\n  1\nend\n"]
+    }.each do |name, (old, new)|
+      it "returns false for #{name}" do
+        expect(apply(old, new)).to be(false)
+      end
+    end
+
+    it 'returns false for a line without a method' do
+      expect(apply("a\ndef b = 1\n", "a\ndef b = 1\n", line: 1)).to be(false)
+    end
+  end
+
   describe '#comments' do
     def apply
       ast  = Mutant::Parser.new.call(instance_double(Pathname, expand_path: 'path', read: source))

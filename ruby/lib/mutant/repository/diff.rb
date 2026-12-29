@@ -6,7 +6,7 @@ module Mutant
     class Diff
       include Adamantium, Anima.new(:world, :to)
 
-      FORMAT = /\A:\d{6} \d{6} [a-f\d]{40} [a-f\d]{40} [ACDMRTUX]\t(.*)\n\z/
+      FORMAT = /\A:\d{6} \d{6} ([a-f\d]{40}) [a-f\d]{40} [ACDMRTUX]\t(.*)\n\z/
 
       GIT_FAILURE = 'Failed to find the changes to select subjects by: %s'
 
@@ -90,9 +90,12 @@ module Mutant
         match = FORMAT.match(line)
 
         if match
+          blob, path = match.captures
+
           Either::Right.new(
             Path.new(
-              path:  root.join(Util.one(match)),
+              blob:,
+              path:  root.join(path),
               to:,
               world:
             )
@@ -105,14 +108,17 @@ module Mutant
 
       # Path touched by a diff
       class Path
-        include Adamantium, Anima.new(:world, :to, :path)
+        include Adamantium, Anima.new(:blob, :world, :to, :path)
 
         DECIMAL = /(?:0|[1-9]\d*)/
         REGEXP  = /\A@@ -(#{DECIMAL})(?:,(#{DECIMAL}))? \+(#{DECIMAL})(?:,(#{DECIMAL}))? @@/
 
         private_constant(*constants(false))
 
-        # Test if diff path touches a line range
+        # Test if diff path changes the code of the methods at a line range
+        #
+        # Changed lines can leave the code as it is, for example by formatting it
+        # or by editing a comment.
         #
         # @param [Range<Integer>] range
         #
@@ -120,10 +126,28 @@ module Mutant
         def touches?(line_range)
           diff_ranges.any? do |range|
             Range.overlap?(range, line_range)
-          end
+          end && !same_code?(line_range.begin)
         end
 
       private
+
+        # Unless mutant can read and parse the old file, the code counts as changed
+        def same_code?(line)
+          old_ast.either(
+            ->(_error) {},
+            ->(old) { ast.same_methods?(old, line) }
+          )
+        end
+
+        def ast = Parser.new.call(path)
+        memoize :ast
+
+        def old_ast
+          world
+            .capture_command(%W[git cat-file blob #{blob}])
+            .bind { |status| Parser.parse(String.new(status.stdout, encoding: Encoding::UTF_8)) }
+        end
+        memoize :old_ast
 
         # Uses the plumbing command, as the output of `git diff` depends on the
         # git configuration of the user, such as external diff tools and colors.
