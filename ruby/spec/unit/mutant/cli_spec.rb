@@ -716,7 +716,7 @@ RSpec.describe Mutant::CLI do
     shared_context 'environment' do
       let(:arguments)            { %w[run]                                              }
       let(:bootstrap_result)     { right(env)                                           }
-      let(:env_result)           { instance_double(Mutant::Result::Env, success?: true) }
+      let(:env_result)           { instance_double(Mutant::Result::Env, complete?: true, success?: true) }
       let(:expected_exit)        { true                                                 }
       let(:runner_result)        { right(env_result)                                    }
       let(:subjects)             { [subject_a]                                          }
@@ -1050,7 +1050,7 @@ RSpec.describe Mutant::CLI do
 
       let(:arguments)     { %w[environment verify]                                               }
       let(:expected_exit) { true                                                                 }
-      let(:runner_result) { right(instance_double(Mutant::Verification::Result, success?: true)) }
+      let(:runner_result) { right(instance_double(Mutant::Verification::Result, complete?: true, success?: true)) }
 
       let(:expected_events) do
         [
@@ -1072,6 +1072,20 @@ RSpec.describe Mutant::CLI do
       before { allow(Mutant::Config).to receive_messages(load: load_config_result) }
 
       include_examples 'CLI run'
+
+      context 'when the verification stopped early' do
+        let(:expected_exit) { false }
+
+        let(:runner_result) do
+          right(instance_double(Mutant::Verification::Result, complete?: false, success?: true))
+        end
+
+        let(:expected_events) do
+          [*super(), [:stderr, :puts, 'Stopped before all mutations ran, exiting nonzero!']]
+        end
+
+        include_examples 'CLI run'
+      end
 
       context 'when the verification fails' do
         let(:expected_exit) { false                                                                 }
@@ -1264,6 +1278,17 @@ RSpec.describe Mutant::CLI do
         end
 
         context 'when tests succeed' do
+          include_examples 'CLI run'
+        end
+
+        context 'when the run stopped early' do
+          let(:env_result)    { instance_double(Mutant::Result::Env, complete?: false, success?: true) }
+          let(:expected_exit) { false }
+
+          let(:expected_events) do
+            [*super(), [:stderr, :puts, 'Stopped before all tests ran, exiting nonzero!']]
+          end
+
           include_examples 'CLI run'
         end
       end
@@ -1603,6 +1628,18 @@ RSpec.describe Mutant::CLI do
               'runner failure'
             ]
           ]
+        end
+
+        include_examples 'CLI run'
+      end
+
+      context 'on runner success with an incomplete result' do
+        let(:env_result)    { instance_double(Mutant::Result::Env, complete?: false, success?: true) }
+        let(:expected_exit) { false                                                                  }
+        let(:runner_result) { right(env_result)                                                      }
+
+        let(:expected_events) do
+          [*super(), [:stderr, :puts, 'Stopped before all mutations ran, exiting nonzero!']]
         end
 
         include_examples 'CLI run'

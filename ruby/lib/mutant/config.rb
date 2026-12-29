@@ -69,6 +69,8 @@ module Mutant
       ```
     MESSAGE
 
+    INVALID_JOBS = 'The number of jobs has to be at least 1, but is %d'
+
     private_constant(*constants(false))
 
     # Merge with other config
@@ -125,14 +127,25 @@ module Mutant
     # @return [Either<String,Config>]
     def self.load(cli_config:, path:, world:)
       load_config_file(paths: config_paths(path:, world:), reporter: cli_config.reporter).bind do |file_config|
-        load_env_config(world:).fmap do |env_config|
-          DEFAULT.with(
-            jobs:     Etc.nprocessors,
-            mutation: Mutation::Config::DEFAULT
-          ).merge(file_config).merge(env_config).merge(cli_config).effective
+        load_env_config(world:).bind do |env_config|
+          verify_jobs(
+            DEFAULT.with(
+              jobs:     Etc.nprocessors,
+              mutation: Mutation::Config::DEFAULT
+            ).merge(file_config).merge(env_config).merge(cli_config).effective
+          )
         end
       end
     end
+
+    def self.verify_jobs(config)
+      if config.jobs.positive?
+        Either::Right.new(config)
+      else
+        Either::Left.new(INVALID_JOBS % config.jobs)
+      end
+    end
+    private_class_method :verify_jobs
 
     # Load configuration from environment variables
     #

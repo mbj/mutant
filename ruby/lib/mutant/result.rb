@@ -76,6 +76,11 @@ module Mutant
       def success? = failed_subject_results.empty?
       memoize :success?
 
+      # Test if all mutations ran
+      #
+      # @return [Boolean]
+      def complete? = subject_results.sum { |result| result.coverage_results.length }.equal?(env.mutations.length)
+
       # Coverage without pending mutations, and without the kills in pending subjects
       #
       # @return [Rational]
@@ -127,6 +132,11 @@ module Mutant
         amount_tests_failed.equal?(0)
       end
       memoize :success?
+
+      # Test if all tests ran
+      #
+      # @return [Boolean]
+      def complete? = amount_test_results.equal?(amount_tests)
 
       # Failed subject results
       #

@@ -1,5 +1,13 @@
 # unreleased
 
+* Exit nonzero when a run stops early, for example with Ctrl-C. Mutant reported
+  the result of what it ran until then, and exited with zero unless that had
+  failures. This applies to `mutant run`, `mutant test` and
+  `mutant environment verify`.
+
+* Reject a number of jobs below 1. With `--jobs 0`, mutant ran nothing and exited
+  with zero.
+
 * Select the subjects of changed tests on `--since`. A change that weakens a test
   can leave mutations alive although the code is the same. Expect runs with
   `--since` to select more subjects.

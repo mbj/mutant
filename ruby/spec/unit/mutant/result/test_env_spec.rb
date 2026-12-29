@@ -44,6 +44,16 @@ RSpec.describe Mutant::Result::TestEnv do
   let(:fail_fast)    { false }
   let(:test_results) { [test_result] }
 
+  describe '#complete?' do
+    it 'returns true with a result of each test' do
+      expect(object.with(test_results: [test_result, test_result]).complete?).to be(true)
+    end
+
+    it 'returns false without a result of each test' do
+      expect(object.complete?).to be(false)
+    end
+  end
+
   describe '#success?' do
     subject { object.success? }
 

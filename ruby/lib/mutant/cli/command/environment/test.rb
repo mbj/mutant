@@ -57,10 +57,12 @@ module Mutant
             end
 
             def from_result(result)
-              if result.success?
+              if !result.success?
+                Either::Left.new('Test failures, exiting nonzero!')
+              elsif result.complete?
                 Either::Right.new(nil)
               else
-                Either::Left.new('Test failures, exiting nonzero!')
+                Either::Left.new('Stopped before all tests ran, exiting nonzero!')
               end
             end
 

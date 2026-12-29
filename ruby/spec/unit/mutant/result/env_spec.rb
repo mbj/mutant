@@ -87,6 +87,22 @@ RSpec.describe Mutant::Result::Env do
     end
   end
 
+  describe '#complete?' do
+    let(:subject_results) do
+      [1, 2].map do |amount|
+        instance_double(Mutant::Result::Subject, coverage_results: Array.new(amount) { double('coverage') })
+      end
+    end
+
+    { 3 => true, 4 => false }.each do |amount, expected|
+      it "returns #{expected} with 3 results of #{amount} mutations" do
+        allow(env).to receive_messages(mutations: Array.new(amount) { double('mutation') })
+
+        expect(object.complete?).to be(expected)
+      end
+    end
+  end
+
   describe 'pending subjects', mutant_expression: 'Mutant::Result::Env#coverage' do
     let(:killed)          { 3                                }
     let(:results)         { 4                                }
