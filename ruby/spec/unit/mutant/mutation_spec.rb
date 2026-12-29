@@ -175,6 +175,13 @@ RSpec.describe Mutant::Mutation do
 
         expect(verbose).to eql([nil, true])
       end
+
+      it 'restores the warnings when the subject raises' do
+        allow(mutation_subject).to receive(:prepare).and_raise(NameError)
+
+        expect { apply }.to raise_error(NameError)
+        expect($VERBOSE).to be(true)
+      end
     end
 
     context 'on failed loader result' do
