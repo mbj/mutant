@@ -19,7 +19,7 @@ module Mutant
             env = Env.empty(world, @config)
 
             env
-              .record(:config) { Config.load(cli_config: @config, world:) }
+              .record(:config) { Config.load(cli_config: @config, path: @config_path, world:) }
               .bind { |config| Bootstrap.call_test(env.with(config:)) }
           end
 

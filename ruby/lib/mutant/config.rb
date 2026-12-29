@@ -98,8 +98,15 @@ module Mutant
     # rubocop:enable Metrics/MethodLength
 
     # Load the configuration
-    def self.load(cli_config:, world:)
-      load_config_file(reporter: cli_config.reporter, world:).bind do |file_config|
+    #
+    # @param [Config] cli_config
+    # @param [String, nil] path
+    #   the config file to load, instead of the implicit candidates
+    # @param [World] world
+    #
+    # @return [Either<String,Config>]
+    def self.load(cli_config:, path:, world:)
+      load_config_file(paths: config_paths(path:, world:), reporter: cli_config.reporter).bind do |file_config|
         load_env_config(world:).fmap do |env_config|
           DEFAULT.with(
             jobs:     Etc.nprocessors,
@@ -127,21 +134,32 @@ module Mutant
     end
     private_class_method :load_env_config
 
+    # Paths of the config files to consider
+    #
+    # An explicit path does not need to be readable: loading it reports the reason.
+    def self.config_paths(path:, world:)
+      if path
+        [world.pathname.new(path)]
+      else
+        CANDIDATES.map(&world.pathname.public_method(:new)).select(&:readable?)
+      end
+    end
+    private_class_method :config_paths
+
     # Load config file
     #
-    # @param [Env] env
+    # @param [Array<Pathname>] paths
+    # @param [Reporter] reporter
     #
     # @return [Either<String,Config>]
-    def self.load_config_file(reporter:, world:)
-      files = CANDIDATES.map(&world.pathname.public_method(:new)).select(&:readable?)
-
-      case files
+    def self.load_config_file(paths:, reporter:)
+      case paths
       in []
         Either::Right.new(DEFAULT)
       in [file]
         load_contents(reporter:, path: file).fmap(&DEFAULT.public_method(:with))
       else
-        Either::Left.new(MORE_THAN_ONE_CONFIG_FILE % files.join(', '))
+        Either::Left.new(MORE_THAN_ONE_CONFIG_FILE % paths.join(', '))
       end
     end
     private_class_method :load_config_file

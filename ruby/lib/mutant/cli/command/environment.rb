@@ -33,7 +33,7 @@ module Mutant
           env = Env.empty(world, @config)
 
           env
-            .record(:config) { Config.load(cli_config: @config, world:) }
+            .record(:config) { Config.load(cli_config: @config, path: @config_path, world:) }
             .bind { |config| Bootstrap.call(env.with(config:)) }
         end
 
@@ -68,6 +68,9 @@ module Mutant
         # rubocop:disable Metrics/MethodLength
         def add_environment_options(parser)
           parser.separator('Environment:')
+          parser.on('-c', '--config PATH', 'Load the configuration from PATH') do |path|
+            @config_path = path
+          end
           parser.on('-I', '--include DIRECTORY', 'Add DIRECTORY to $LOAD_PATH') do |directory|
             add(:includes, directory)
           end

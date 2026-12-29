@@ -273,12 +273,13 @@ RSpec.describe Mutant::Config do
 
   describe '.load' do
     def apply
-      described_class.load(cli_config:, world:)
+      described_class.load(cli_config:, path:, world:)
     end
 
     let(:cli_config)            { Mutant::Config::DEFAULT                }
     let(:environment_variables) { {}                                     }
     let(:nprocessors)           { instance_double(Integer, :nprocessors) }
+    let(:path)                  { nil                                    }
 
     let(:world) do
       instance_double(Mutant::World, environment_variables:, pathname:)
@@ -422,6 +423,47 @@ RSpec.describe Mutant::Config do
 
       it 'returns expected failure' do
         expect(apply).to eql(Mutant::Either::Left.new(expected_message))
+      end
+    end
+
+    context 'with an explicit path' do
+      let(:path) { 'shared/mutant.yml' }
+
+      let(:shared_mutant_yml) do
+        instance_double(Pathname, 'shared/mutant.yml', read: 'requires: [shared]', to_s: 'shared/mutant.yml')
+      end
+
+      let(:paths) { super().merge('shared/mutant.yml' => shared_mutant_yml) }
+
+      before do
+        [config_mutant_yml, mutant_yml].each do |implicit|
+          allow(implicit).to receive_messages(readable?: true)
+        end
+      end
+
+      it 'loads the file instead of the implicit ones' do
+        expect(apply).to eql(
+          Mutant::Either::Right.new(
+            cli_config.with(
+              jobs:     nprocessors,
+              mutation: Mutant::Mutation::Config::DEFAULT,
+              requires: %w[shared]
+            )
+          )
+        )
+      end
+
+      context 'when the file does not exist' do
+        before do
+          allow(shared_mutant_yml).to receive(:read).and_raise(Errno::ENOENT, 'shared/mutant.yml')
+        end
+
+        it 'returns expected error' do
+          expect(apply.from_left).to eql(
+            'shared/mutant.yml/Mutant::Transform::Sequence/0/Mutant::Transform::Exception: ' \
+            'No such file or directory - shared/mutant.yml'
+          )
+        end
       end
     end
 
