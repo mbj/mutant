@@ -183,12 +183,15 @@ module Mutant
 
       # Create mutation criteria results
       #
+      # Only a passing test covers the original code, as timeouts and aborts show
+      # that its tests cannot detect mutations.
+      #
       # @param [Result::CoverageCriteria]
       def criteria_result(coverage_criteria)
         CoverageCriteria.new(
-          process_abort: coverage_criteria.process_abort && process_abort?,
+          process_abort: coverage_criteria.process_abort && evil? && process_abort?,
           test_result:   coverage_criteria.test_result   && test_result_success?,
-          timeout:       coverage_criteria.timeout       && timeout?
+          timeout:       coverage_criteria.timeout       && evil? && timeout?
         )
       end
 
@@ -196,6 +199,11 @@ module Mutant
       #
       # @return [Float]
       def killtime = isolation_result.value&.runtime || 0.0
+
+      # Test for a mutation that changes the code
+      #
+      # @return [Boolean]
+      def evil? = mutation_type.eql?(Mutant::Mutation::Evil::SYMBOL)
 
       # Test for timeout
       #
@@ -277,7 +285,7 @@ module Mutant
       # Test if tests killed an evil mutation
       #
       # @return [Boolean]
-      def kill? = success? && mutation_result.mutation_type.eql?(Mutant::Mutation::Evil::SYMBOL)
+      def kill? = success? && mutation_result.evil?
 
       dump = Transform::Success.new(
         block: lambda do |object|

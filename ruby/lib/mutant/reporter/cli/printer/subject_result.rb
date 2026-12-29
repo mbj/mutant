@@ -22,12 +22,18 @@ module Mutant
           NEUTRAL_MESSAGE = <<~'MESSAGE'
             --- Neutral failure ---
             Original code was inserted unmutated. And the test did NOT PASS.
-            Your tests do not pass initially or you found a bug in mutant / unparser.
+            %s
             Subject AST:
             %s
             Unparsed Source:
             %s
           MESSAGE
+
+          NEUTRAL_FAILED_EXPLANATION =
+            'Your tests do not pass initially or you found a bug in mutant / unparser.'
+
+          NEUTRAL_TIMEOUT_EXPLANATION =
+            'Your tests did not finish in time. Speed them up, or increase the mutation timeout.'
 
           NO_DIFF_MESSAGE = <<~'MESSAGE'
             --- Internal failure ---
@@ -89,7 +95,7 @@ module Mutant
           end
 
           def show_isolation_logs?(mutation_result)
-            display_config.isolation_logs || !mutation_result.mutation_type.eql?('evil')
+            display_config.isolation_logs || !mutation_result.evil?
           end
 
           # rubocop:disable Metrics/MethodLength
@@ -115,7 +121,12 @@ module Mutant
           end
 
           def neutral_details(mutation_result)
-            info(NEUTRAL_MESSAGE, object.node.inspect, mutation_result.mutation_source)
+            info(
+              NEUTRAL_MESSAGE,
+              mutation_result.timeout? ? NEUTRAL_TIMEOUT_EXPLANATION : NEUTRAL_FAILED_EXPLANATION,
+              object.node.inspect,
+              mutation_result.mutation_source
+            )
           end
 
         end # SubjectResult

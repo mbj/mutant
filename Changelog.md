@@ -24,6 +24,17 @@
   100% when none are. A failing neutral mutation still counts as alive.
   [#180](https://github.com/mbj/mutant/issues/180)
 
+* Fail when the tests of a subject time out or abort on the original code. The
+  `timeout` and `process_abort` coverage criteria also applied to it, so mutant
+  counted these subjects as covered although none of their kills meant anything.
+  As timeouts cover mutations by default, a run can now fail on tests that take
+  longer than the mutation timeout. Speed them up, or increase the timeout.
+  [#1251](https://github.com/mbj/mutant/issues/1251)
+
+* End the report with the subjects whose tests do not pass on the original code,
+  and say when a timeout is the reason.
+  [#1251](https://github.com/mbj/mutant/issues/1251)
+
 * Require unparser 0.10. Older versions unparse the block parameter `|(a)|` as
   `|a|`, so mutant reported a neutral failure on methods that use it.
   [#1675](https://github.com/mbj/mutant/issues/1675)

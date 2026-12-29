@@ -60,6 +60,16 @@ RSpec.describe Mutant::Result::Mutation do
     it { is_expected.to eql(2.0) }
   end
 
+  describe '#evil?' do
+    it 'is true on an evil mutation' do
+      expect(object.evil?).to be(true)
+    end
+
+    it 'is false on the original code' do
+      expect(object.with(mutation_type: 'neutral').evil?).to be(false)
+    end
+  end
+
   describe '#criteria_result' do
     def apply
       object.criteria_result(coverage_criteria)
@@ -92,8 +102,16 @@ RSpec.describe Mutant::Result::Mutation do
         end
 
         context 'on isolation result without timeout' do
-          it 'does not cover process_abort' do
+          it 'covers process_abort' do
             expect(apply.process_abort).to be(true)
+          end
+
+          context 'on the original code' do
+            let(:object) { super().with(mutation_type: 'neutral') }
+
+            it 'does not cover process_abort' do
+              expect(apply.process_abort).to be(false)
+            end
           end
         end
       end
@@ -131,6 +149,14 @@ RSpec.describe Mutant::Result::Mutation do
 
         it 'covers timeout' do
           expect(apply.timeout).to be(true)
+        end
+
+        context 'on the original code' do
+          let(:object) { super().with(mutation_type: 'neutral') }
+
+          it 'does not cover timeout' do
+            expect(apply.timeout).to be(false)
+          end
         end
       end
 

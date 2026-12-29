@@ -21,6 +21,13 @@ module Mutant
             https://github.com/mbj/mutant/blob/main/docs/test-selection.md
           MESSAGE
 
+          ORIGINAL_CODE_EXPLANATION = <<~'MESSAGE'
+            The tests of these subjects do not pass on the original code. Mutant cannot trust
+            the kills of their mutations:
+          MESSAGE
+
+          TIMEOUT_FORMAT = '%s (ran into the timeout of %0.9g seconds)'
+
           private_constant(*constants(false))
 
           # Run printer
@@ -32,6 +39,7 @@ module Mutant
             print_subjects(AliveResults::ALIVE_EXPLANATION, tested, :print_subject_summary)
             print_subjects(UNTESTED_EXPLANATION, untested, :print_untested_subject)
             visit(EnvProgress, object)
+            print_subjects(ORIGINAL_CODE_EXPLANATION, original_failures, :print_original_failure)
           end
 
         private
@@ -49,10 +57,23 @@ module Mutant
             status("#{subject_result.identification} (#{amount} #{amount.equal?(1) ? 'mutation' : 'mutations'})")
           end
 
+          def original_failures = failed_subject_results.select(&method(:original_failure))
+
+          def print_original_failure(subject_result)
+            timeout = original_failure(subject_result).isolation_result.timeout
+            identification = subject_result.identification
+
+            status(timeout ? TIMEOUT_FORMAT % [identification, timeout] : identification)
+          end
+
+          def original_failure(subject_result)
+            subject_result.uncovered_results.map(&:mutation_result).detect { |mutation_result| !mutation_result.evil? }
+          end
+
           def print_subject_summary(subject_result)
             uncovered = subject_result.uncovered_results
 
-            if uncovered.any? { |coverage_result| critical?(coverage_result.mutation_result) }
+            if original_failure(subject_result)
               SubjectResult.call(output:, object: subject_result)
               return
             end
@@ -70,10 +91,6 @@ module Mutant
           def print_subject_line(subject_result)
             status(subject_result.identification)
             puts(STATS_FORMAT % [subject_result.tests.length, subject_result.runtime, subject_result.killtime])
-          end
-
-          def critical?(mutation_result)
-            !mutation_result.mutation_type.eql?('evil')
           end
 
           def print_mutation_diff(mutation_result)

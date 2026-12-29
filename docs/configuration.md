@@ -219,10 +219,7 @@ mutation:
   # Control the maximum time per mutation spend on analysis.
   # Unit is in fractional seconds.
   #
-  # Default absent.
-  #
-  # Absent value: No limit on per mutation analysis time.
-  # Present value: Limit per mutation analysis time to specified value in seconds.
+  # Defaults to 5 seconds. Set a large value for tests that take longer.
   timeout: 1.0
   # Add ignore AST patterns that skip mutation generation
   # This is useful to not emit mutations for log statements etc
@@ -247,10 +244,14 @@ if timeouts are allowed to cover mutations.
 
 A configuration file only setting to control which criteria apply to determine mutation coverage.
 
+Timeouts and process aborts only ever cover mutations. When the tests time out or
+abort on the original code, mutant reports a failure whatever these settings are, as
+the tests would also time out or abort on every mutation.
+
 ```yml
 ---
 coverage_criteria:
-  # Control the timeout criteria, defaults to `false`:
+  # Control the timeout criteria, defaults to `true`:
   # * `true` - mutant will consider timeouts as covering mutations.
   # * `false` mutant will ignore timeouts when determining mutation coverage.
   timeout: false
