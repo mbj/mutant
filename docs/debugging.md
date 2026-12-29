@@ -399,7 +399,7 @@ All environment commands support the standard mutant configuration options:
 
 ```sh
 # Use specific configuration file
-bundle exec mutant environment show -c custom.yml
+bundle exec mutant environment show --config custom.yml
 
 # Override integration
 bundle exec mutant environment show --integration rspec

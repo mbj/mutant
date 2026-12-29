@@ -254,6 +254,7 @@ RSpec.describe Mutant::CLI do
 
 
         Environment:
+            -c, --config PATH                Load the configuration from PATH
             -I, --include DIRECTORY          Add DIRECTORY to $LOAD_PATH
             -r, --require NAME               Require file with NAME
                 --env KEY=VALUE              Set environment variable
@@ -317,6 +318,7 @@ RSpec.describe Mutant::CLI do
 
 
         Environment:
+            -c, --config PATH                Load the configuration from PATH
             -I, --include DIRECTORY          Add DIRECTORY to $LOAD_PATH
             -r, --require NAME               Require file with NAME
                 --env KEY=VALUE              Set environment variable
@@ -380,6 +382,7 @@ RSpec.describe Mutant::CLI do
 
 
         Environment:
+            -c, --config PATH                Load the configuration from PATH
             -I, --include DIRECTORY          Add DIRECTORY to $LOAD_PATH
             -r, --require NAME               Require file with NAME
                 --env KEY=VALUE              Set environment variable
@@ -443,6 +446,7 @@ RSpec.describe Mutant::CLI do
 
 
         Environment:
+            -c, --config PATH                Load the configuration from PATH
             -I, --include DIRECTORY          Add DIRECTORY to $LOAD_PATH
             -r, --require NAME               Require file with NAME
                 --env KEY=VALUE              Set environment variable
@@ -717,6 +721,8 @@ RSpec.describe Mutant::CLI do
         load_config_result.from_right
       end
 
+      let(:expected_config_path) { nil }
+
       let(:expected_cli_config) do
         Mutant::Config::EMPTY
       end
@@ -987,7 +993,7 @@ RSpec.describe Mutant::CLI do
             ],
             [
               :load_config,
-              { cli_config: expected_cli_config, world: }
+              { cli_config: expected_cli_config, path: expected_config_path, world: }
             ],
             [
               :bootstrap,
@@ -996,6 +1002,15 @@ RSpec.describe Mutant::CLI do
             :irb_execution
           ]
         end
+
+        include_examples 'CLI run'
+      end
+    end
+
+    shared_examples 'with config path' do
+      context 'with --config option' do
+        let(:arguments)            { super() + %w[--config shared/mutant.yml] }
+        let(:expected_config_path) { 'shared/mutant.yml'                      }
 
         include_examples 'CLI run'
       end
@@ -1028,7 +1043,7 @@ RSpec.describe Mutant::CLI do
           ],
           [
             :load_config,
-            { cli_config: expected_cli_config, world: }
+            { cli_config: expected_cli_config, path: expected_config_path, world: }
           ],
           [
             :test_bootstrap,
@@ -1064,6 +1079,7 @@ RSpec.describe Mutant::CLI do
       end
 
       include_examples 'with additional test arguments'
+      include_examples 'with config path'
     end
 
     context 'environment test run' do
@@ -1079,7 +1095,7 @@ RSpec.describe Mutant::CLI do
           ],
           [
             :load_config,
-            { cli_config: expected_cli_config, world: }
+            { cli_config: expected_cli_config, path: expected_config_path, world: }
           ],
           [
             :test_bootstrap,
@@ -1116,6 +1132,7 @@ RSpec.describe Mutant::CLI do
       end
 
       include_examples 'with additional test arguments'
+      include_examples 'with config path'
     end
 
     context 'environment subject list --print-warnings' do
@@ -1137,6 +1154,7 @@ RSpec.describe Mutant::CLI do
               cli_config: expected_cli_config.with(
                 reporter: expected_cli_config.reporter.with(print_warnings: true)
               ),
+              path:       expected_config_path,
               world:
             }
           ],
@@ -1181,7 +1199,7 @@ RSpec.describe Mutant::CLI do
             ],
             [
               :load_config,
-              { cli_config: expected_cli_config, world: }
+              { cli_config: expected_cli_config, path: expected_config_path, world: }
             ],
             [
               :bootstrap,
@@ -1226,6 +1244,7 @@ RSpec.describe Mutant::CLI do
 
 
         Environment:
+            -c, --config PATH                Load the configuration from PATH
             -I, --include DIRECTORY          Add DIRECTORY to $LOAD_PATH
             -r, --require NAME               Require file with NAME
                 --env KEY=VALUE              Set environment variable
@@ -1298,7 +1317,7 @@ RSpec.describe Mutant::CLI do
           ],
           [
             :load_config,
-            { cli_config: expected_cli_config, world: }
+            { cli_config: expected_cli_config, path: expected_config_path, world: }
           ],
           [
             :bootstrap,
@@ -1391,7 +1410,7 @@ RSpec.describe Mutant::CLI do
             ],
             [
               :load_config,
-              { cli_config: expected_cli_config, world: }
+              { cli_config: expected_cli_config, path: expected_config_path, world: }
             ],
             [
               :bootstrap,
@@ -1419,7 +1438,7 @@ RSpec.describe Mutant::CLI do
           ],
           [
             :load_config,
-            { cli_config: expected_cli_config, world: }
+            { cli_config: expected_cli_config, path: expected_config_path, world: }
           ],
           [
             :bootstrap,
@@ -1569,6 +1588,7 @@ RSpec.describe Mutant::CLI do
 
 
             Environment:
+                -c, --config PATH                Load the configuration from PATH
                 -I, --include DIRECTORY          Add DIRECTORY to $LOAD_PATH
                 -r, --require NAME               Require file with NAME
                     --env KEY=VALUE              Set environment variable
@@ -1630,6 +1650,7 @@ RSpec.describe Mutant::CLI do
 
 
             Environment:
+                -c, --config PATH                Load the configuration from PATH
                 -I, --include DIRECTORY          Add DIRECTORY to $LOAD_PATH
                 -r, --require NAME               Require file with NAME
                     --env KEY=VALUE              Set environment variable
@@ -1718,7 +1739,7 @@ RSpec.describe Mutant::CLI do
             ],
             [
               :load_config,
-              { cli_config: expected_cli_config, world: }
+              { cli_config: expected_cli_config, path: expected_config_path, world: }
             ],
             [
               :bootstrap,
@@ -1783,6 +1804,20 @@ RSpec.describe Mutant::CLI do
             ]
           )
         end
+
+        include_examples 'CLI run'
+      end
+
+      context 'with --config option' do
+        let(:arguments)            { super() + %w[--config shared/mutant.yml] }
+        let(:expected_config_path) { 'shared/mutant.yml'                      }
+
+        include_examples 'CLI run'
+      end
+
+      context 'with -c option' do
+        let(:arguments)            { super() + %w[-c shared/mutant.yml] }
+        let(:expected_config_path) { 'shared/mutant.yml'                }
 
         include_examples 'CLI run'
       end

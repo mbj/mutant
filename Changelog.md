@@ -42,6 +42,10 @@
   `--format json` option prints the same as JSON, for scripts and agents.
   [#1698](https://github.com/mbj/mutant/issues/1698)
 
+* Add `-c` and `--config PATH`, to load the configuration from any path. Mutant then
+  ignores the default locations, so several projects can share one file.
+  [#1171](https://github.com/mbj/mutant/issues/1171)
+
 * Fix a crash on classes whose `name` looks like a method expression but does
   not parse. Faker overrides `name` to return random values, so loading it
   could stop mutant with a `Parser::SyntaxError`, depending on the value.

@@ -43,6 +43,14 @@ More inline configuration will be made available over time.
 
 Mutant can be configured with a config file that can be named one of the following: `.mutant.yml`, `config/mutant.yml`, or `mutant.yml`
 
+To load another file instead, for example one that several projects share, pass its path to `--config`:
+
+```sh
+bundle exec mutant run --config ../shared/mutant.yml
+```
+
+Relative paths, both of the file and in it, start at the directory mutant runs in.
+
 The following options can be configured through the config file:
 
 #### `includes`
