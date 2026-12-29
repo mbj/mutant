@@ -44,20 +44,20 @@ module Mutant
         def parse_node
           structure = parse_node_type
 
-          Node.new(type: structure.type, **parse_properties(structure))
+          Node.new(type: structure.type, properties: parse_properties(structure))
         end
 
         def parse_properties(structure)
-          properties = {}
+          properties = []
 
           if optional(:properties_start)
-            parse_property(structure, properties) until optional(:properties_end)
+            properties << parse_property(structure) until optional(:properties_end)
           end
 
           properties
         end
 
-        def parse_property(structure, properties)
+        def parse_property(structure)
           token = expect(:string)
           name  = token.value.to_sym
           type  = property_type(structure, name) || error(
@@ -66,7 +66,7 @@ module Mutant
           )
 
           expect(:eq)
-          properties[type] = __send__(:"parse_#{type}", name)
+          __send__(:"parse_#{type}", name)
         end
 
         def property_type(structure, name)

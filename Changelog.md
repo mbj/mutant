@@ -249,6 +249,11 @@
   `raise NotImplementedError`. See [AST Pattern Matching](/docs/ast-pattern.md).
   [#1606](https://github.com/mbj/mutant/issues/1606)
 
+* Fix `ignore_patterns` with several child nodes or several attributes in one
+  pattern. Mutant only checked the last of each, so
+  `if{condition=send true_branch=int}` ignored any `if` with an integer in its
+  true branch. Such patterns now ignore less code.
+
 * Mutate methods wrapped by a prepended module, such as those memoized with
   the `memosa` gem. Reflection returned the wrapper, whose source lives in
   the gem, so mutant found no subject and skipped the method without a

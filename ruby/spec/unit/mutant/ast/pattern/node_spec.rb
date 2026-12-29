@@ -33,8 +33,8 @@ RSpec.describe Mutant::AST::Pattern::Node do
     context 'with attribute' do
       let(:instance) do
         described_class.new(
-          type:      :send,
-          attribute:
+          type:       :send,
+          properties: [attribute]
         )
       end
 
@@ -67,7 +67,7 @@ RSpec.describe Mutant::AST::Pattern::Node do
       let(:instance) do
         described_class.new(
           type:       :send,
-          descendant:
+          properties: [descendant]
         )
       end
 
@@ -86,11 +86,13 @@ RSpec.describe Mutant::AST::Pattern::Node do
     context 'with variable' do
       let(:instance) do
         described_class.new(
-          type:     :send,
-          variable: described_class::Variable.new(
-            name:    :arguments,
-            pattern: described_class.new(type: :int)
-          )
+          type:       :send,
+          properties: [
+            described_class::Variable.new(
+              name:    :arguments,
+              pattern: described_class.new(type: :int)
+            )
+          ]
         )
       end
 
@@ -103,12 +105,14 @@ RSpec.describe Mutant::AST::Pattern::Node do
       let(:instance) do
         described_class.new(
           type:       :send,
-          attribute:,
-          descendant:,
-          variable:   described_class::Variable.new(
-            name:    :arguments,
-            pattern: described_class.new(type: :str)
-          )
+          properties: [
+            attribute,
+            descendant,
+            described_class::Variable.new(
+              name:    :arguments,
+              pattern: described_class.new(type: :str)
+            )
+          ]
         )
       end
 
@@ -121,13 +125,25 @@ RSpec.describe Mutant::AST::Pattern::Node do
       let(:instance) do
         described_class.new(
           type:       :send,
-          attribute:,
-          descendant:
+          properties: [attribute, descendant]
         )
       end
 
       it 'returns expected value' do
         expect(apply).to eql('send{selector=foo receiver=int}')
+      end
+    end
+
+    context 'with the same property twice' do
+      let(:instance) do
+        described_class.new(
+          type:       :send,
+          properties: [attribute, attribute]
+        )
+      end
+
+      it 'returns expected value' do
+        expect(apply).to eql('send{selector=foo selector=foo}')
       end
     end
   end
@@ -162,8 +178,8 @@ RSpec.describe Mutant::AST::Pattern::Node do
     context 'attribute pattern' do
       let(:instance) do
         described_class.new(
-          type:      :str,
-          attribute:
+          type:       :str,
+          properties: [attribute]
         )
       end
 
@@ -237,10 +253,12 @@ RSpec.describe Mutant::AST::Pattern::Node do
       let(:instance) do
         described_class.new(
           type:       :send,
-          descendant: described_class::Descendant.new(
-            name:    :receiver,
-            pattern: described_class.new(type: :const)
-          )
+          properties: [
+            described_class::Descendant.new(
+              name:    :receiver,
+              pattern: described_class.new(type: :const)
+            )
+          ]
         )
       end
 
@@ -271,14 +289,52 @@ RSpec.describe Mutant::AST::Pattern::Node do
       end
     end
 
+    context 'several properties' do
+      let(:instance) do
+        described_class.new(
+          type:       :if,
+          properties: [
+            described_class::Descendant.new(name: :condition, pattern: described_class.new(type: :send)),
+            described_class::Descendant.new(name: :true_branch, pattern: described_class.new(type: :int))
+          ]
+        )
+      end
+
+      context 'when all match' do
+        let(:node) { s(:if, s(:send, nil, :foo), s(:int, 1), nil) }
+
+        it 'returns true' do
+          expect(apply).to be(true)
+        end
+      end
+
+      context 'when only the first matches' do
+        let(:node) { s(:if, s(:send, nil, :foo), s(:str, 'a'), nil) }
+
+        it 'returns false' do
+          expect(apply).to be(false)
+        end
+      end
+
+      context 'when only the last matches' do
+        let(:node) { s(:if, s(:ivar, :@foo), s(:int, 1), nil) }
+
+        it 'returns false' do
+          expect(apply).to be(false)
+        end
+      end
+    end
+
     context 'variable pattern' do
       let(:instance) do
         described_class.new(
-          type:     :send,
-          variable: described_class::Variable.new(
-            name:    :arguments,
-            pattern: described_class.new(type: :const)
-          )
+          type:       :send,
+          properties: [
+            described_class::Variable.new(
+              name:    :arguments,
+              pattern: described_class.new(type: :const)
+            )
+          ]
         )
       end
 
@@ -325,11 +381,13 @@ RSpec.describe Mutant::AST::Pattern::Node do
       context 'when a child is absent' do
         let(:instance) do
           described_class.new(
-            type:     :case,
-            variable: described_class::Variable.new(
-              name:    :members,
-              pattern: described_class.new(type: :int)
-            )
+            type:       :case,
+            properties: [
+              described_class::Variable.new(
+                name:    :members,
+                pattern: described_class.new(type: :int)
+              )
+            ]
           )
         end
 

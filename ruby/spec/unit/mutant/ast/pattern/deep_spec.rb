@@ -37,11 +37,13 @@ RSpec.describe Mutant::AST::Pattern::Deep do
     context 'when pattern does match a shallow child' do
       let(:pattern) do
         Mutant::AST::Pattern::Node.new(
-          type:      :send,
-          attribute: Mutant::AST::Pattern::Node::Attribute.new(
-            name:  :selector,
-            value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :bar)
-          )
+          type:       :send,
+          properties: [
+            Mutant::AST::Pattern::Node::Attribute.new(
+              name:  :selector,
+              value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :bar)
+            )
+          ]
         )
       end
 
@@ -53,11 +55,13 @@ RSpec.describe Mutant::AST::Pattern::Deep do
     context 'when pattern matches self' do
       let(:pattern) do
         Mutant::AST::Pattern::Node.new(
-          type:      :send,
-          attribute: Mutant::AST::Pattern::Node::Attribute.new(
-            name:  :selector,
-            value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :baz)
-          )
+          type:       :send,
+          properties: [
+            Mutant::AST::Pattern::Node::Attribute.new(
+              name:  :selector,
+              value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :baz)
+            )
+          ]
         )
       end
 

@@ -115,11 +115,13 @@ RSpec.describe Mutant::AST::Pattern do
 
       let(:expected_node) do
         Mutant::AST::Pattern::Node.new(
-          type:      :send,
-          attribute: Mutant::AST::Pattern::Node::Attribute.new(
-            name:  :selector,
-            value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :foo)
-          )
+          type:       :send,
+          properties: [
+            Mutant::AST::Pattern::Node::Attribute.new(
+              name:  :selector,
+              value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :foo)
+            )
+          ]
         )
       end
 
@@ -133,16 +135,18 @@ RSpec.describe Mutant::AST::Pattern do
 
       let(:expected_node) do
         Mutant::AST::Pattern::Node.new(
-          type:      :send,
-          attribute: Mutant::AST::Pattern::Node::Attribute.new(
-            name:  :selector,
-            value: Mutant::AST::Pattern::Node::Attribute::Value::Group.new(
-              values: [
-                Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :foo),
-                Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :bar)
-              ]
+          type:       :send,
+          properties: [
+            Mutant::AST::Pattern::Node::Attribute.new(
+              name:  :selector,
+              value: Mutant::AST::Pattern::Node::Attribute::Value::Group.new(
+                values: [
+                  Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :foo),
+                  Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :bar)
+                ]
+              )
             )
-          )
+          ]
         )
       end
 
@@ -157,10 +161,12 @@ RSpec.describe Mutant::AST::Pattern do
       let(:expected_node) do
         Mutant::AST::Pattern::Node.new(
           type:       :send,
-          descendant: Mutant::AST::Pattern::Node::Descendant.new(
-            name:    :receiver,
-            pattern: Mutant::AST::Pattern::Node.new(type: :const)
-          )
+          properties: [
+            Mutant::AST::Pattern::Node::Descendant.new(
+              name:    :receiver,
+              pattern: Mutant::AST::Pattern::Node.new(type: :const)
+            )
+          ]
         )
       end
 
@@ -174,17 +180,41 @@ RSpec.describe Mutant::AST::Pattern do
 
       let(:expected_node) do
         Mutant::AST::Pattern::Node.new(
-          type:     :send,
-          variable: Mutant::AST::Pattern::Node::Variable.new(
-            name:    :arguments,
-            pattern: Mutant::AST::Pattern::Node.new(
-              type:      :const,
-              attribute: Mutant::AST::Pattern::Node::Attribute.new(
-                name:  :name,
-                value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :Foo)
+          type:       :send,
+          properties: [
+            Mutant::AST::Pattern::Node::Variable.new(
+              name:    :arguments,
+              pattern: Mutant::AST::Pattern::Node.new(
+                type:       :const,
+                properties: [
+                  Mutant::AST::Pattern::Node::Attribute.new(
+                    name:  :name,
+                    value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :Foo)
+                  )
+                ]
               )
             )
-          )
+          ]
+        )
+      end
+
+      it 'returns expected node' do
+        expect(apply).to eql(right(expected_node))
+      end
+    end
+
+    context 'several properties of the same kind' do
+      let(:string) { 'send{arguments=const arguments=str}' }
+
+      let(:expected_node) do
+        Mutant::AST::Pattern::Node.new(
+          type:       :send,
+          properties: %i[const str].map do |type|
+            Mutant::AST::Pattern::Node::Variable.new(
+              name:    :arguments,
+              pattern: Mutant::AST::Pattern::Node.new(type:)
+            )
+          end
         )
       end
 
@@ -219,11 +249,13 @@ RSpec.describe Mutant::AST::Pattern do
 
     def self.selector_node(value)
       Mutant::AST::Pattern::Node.new(
-        type:      :send,
-        attribute: Mutant::AST::Pattern::Node::Attribute.new(
-          name:  :selector,
-          value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: value)
-        )
+        type:       :send,
+        properties: [
+          Mutant::AST::Pattern::Node::Attribute.new(
+            name:  :selector,
+            value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: value)
+          )
+        ]
       )
     end
 
@@ -254,17 +286,19 @@ RSpec.describe Mutant::AST::Pattern do
 
       let(:expected_node) do
         Mutant::AST::Pattern::Node.new(
-          type:      :send,
-          attribute: Mutant::AST::Pattern::Node::Attribute.new(
-            name:  :selector,
-            value: Mutant::AST::Pattern::Node::Attribute::Value::Group.new(
-              values: [
-                Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :==),
-                Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :!=),
-                Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :<=>)
-              ]
+          type:       :send,
+          properties: [
+            Mutant::AST::Pattern::Node::Attribute.new(
+              name:  :selector,
+              value: Mutant::AST::Pattern::Node::Attribute::Value::Group.new(
+                values: [
+                  Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :==),
+                  Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :!=),
+                  Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :<=>)
+                ]
+              )
             )
-          )
+          ]
         )
       end
 
@@ -281,24 +315,28 @@ RSpec.describe Mutant::AST::Pattern do
       let(:expected_node) do
         Mutant::AST::Pattern::Node.new(
           type:       :send,
-          attribute:  Mutant::AST::Pattern::Node::Attribute.new(
-            name:  :selector,
-            value: Mutant::AST::Pattern::Node::Attribute::Value::Group.new(
-              values: %i[let cast must unsafe assert_type! bind].map do |value|
-                Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: value)
-              end
-            )
-          ),
-          descendant: Mutant::AST::Pattern::Node::Descendant.new(
-            name:    :receiver,
-            pattern: Mutant::AST::Pattern::Node.new(
-              type:      :const,
-              attribute: Mutant::AST::Pattern::Node::Attribute.new(
-                name:  :name,
-                value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :T)
+          properties: [
+            Mutant::AST::Pattern::Node::Descendant.new(
+              name:    :receiver,
+              pattern: Mutant::AST::Pattern::Node.new(
+                type:       :const,
+                properties: [
+                  Mutant::AST::Pattern::Node::Attribute.new(
+                    name:  :name,
+                    value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :T)
+                  )
+                ]
+              )
+            ),
+            Mutant::AST::Pattern::Node::Attribute.new(
+              name:  :selector,
+              value: Mutant::AST::Pattern::Node::Attribute::Value::Group.new(
+                values: %i[let cast must unsafe assert_type! bind].map do |value|
+                  Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: value)
+                end
               )
             )
-          )
+          ]
         )
       end
 
@@ -320,26 +358,32 @@ RSpec.describe Mutant::AST::Pattern do
       let(:expected_node) do
         Mutant::AST::Pattern::Node.new(
           type:       :block,
-          descendant: Mutant::AST::Pattern::Node::Descendant.new(
-            name:    :receiver,
-            pattern: Mutant::AST::Pattern::Node.new(
-              type:       :send,
-              attribute:  Mutant::AST::Pattern::Node::Attribute.new(
-                name:  :selector,
-                value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :log)
-              ),
-              descendant: Mutant::AST::Pattern::Node::Descendant.new(
-                name:    :receiver,
-                pattern: Mutant::AST::Pattern::Node.new(
-                  type:      :send,
-                  attribute: Mutant::AST::Pattern::Node::Attribute.new(
+          properties: [
+            Mutant::AST::Pattern::Node::Descendant.new(
+              name:    :receiver,
+              pattern: Mutant::AST::Pattern::Node.new(
+                type:       :send,
+                properties: [
+                  Mutant::AST::Pattern::Node::Attribute.new(
                     name:  :selector,
-                    value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :logger)
+                    value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :log)
+                  ),
+                  Mutant::AST::Pattern::Node::Descendant.new(
+                    name:    :receiver,
+                    pattern: Mutant::AST::Pattern::Node.new(
+                      type:       :send,
+                      properties: [
+                        Mutant::AST::Pattern::Node::Attribute.new(
+                          name:  :selector,
+                          value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :logger)
+                        )
+                      ]
+                    )
                   )
-                )
+                ]
               )
             )
-          )
+          ]
         )
       end
 

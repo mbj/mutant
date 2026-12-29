@@ -34,7 +34,8 @@ send
   }
 ```
 
-This adds an additional descendant constraint on the receiver.
+This adds an additional descendant constraint on the receiver. A pattern can have any
+number of constraints, and a node has to match all of them.
 
 ### Structure
 

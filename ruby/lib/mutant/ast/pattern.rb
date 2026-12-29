@@ -12,9 +12,9 @@ module Mutant
       end
 
       class Node < self
-        include Anima.new(:type, :attribute, :descendant, :variable)
+        include Anima.new(:type, :properties)
 
-        DEFAULTS = { attribute: nil, descendant: nil, variable: nil }.freeze
+        DEFAULTS = { properties: EMPTY_ARRAY }.freeze
 
         def initialize(attributes)
           super(DEFAULTS.merge(attributes))
@@ -88,24 +88,13 @@ module Mutant
         end # Variable
 
         def match?(node)
-          node.type.eql?(type) \
-            && (!attribute || attribute.match?(node)) \
-            && (!descendant || descendant.match?(node)) \
-            && (!variable || variable.match?(node))
+          node.type.eql?(type) && properties.all? { |property| property.match?(node) }
         end
 
         def syntax
-          "#{type}#{pair_syntax}"
-        end
+          return type.to_s if properties.empty?
 
-      private
-
-        def pair_syntax
-          pairs = [*attribute&.syntax, *descendant&.syntax, *variable&.syntax]
-
-          return if pairs.empty?
-
-          "{#{pairs.join(' ')}}"
+          "#{type}{#{properties.map(&:syntax).join(' ')}}"
         end
       end
 
