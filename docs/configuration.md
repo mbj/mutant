@@ -162,6 +162,40 @@ The `--no-fail-fast` CLI flag disables it, also when the configuration file enab
 - Debugging: Focus on one mutation at a time
 - Code review: Quickly identify if new code has mutation coverage issues
 
+##### Continue a run with `--start-subject`
+
+A run always visits the subjects in the same order. `--start-subject EXPRESSION` skips all
+subjects before the first one that matches the expression, and runs that one and all that
+follow. Use it to continue a long run that stopped halfway, without running the subjects that
+already passed again:
+
+```sh
+# Stops at an alive mutation of Foo::Bar#baz
+bundle exec mutant run --fail-fast 'Foo*'
+
+# After adding the missing test, continue from there
+bundle exec mutant run --fail-fast --start-subject 'Foo::Bar#baz' 'Foo*'
+```
+
+Subjects come in the order of the subject expressions, and sorted by class or module within each of
+them. To see the exact order, or what is left from a certain subject on, list them:
+
+```sh
+bundle exec mutant environment subject list --start-subject 'Foo::Bar#baz' 'Foo*'
+```
+
+A few details to keep in mind:
+
+* `--start-subject` does not select subjects itself. The start has to be one of the subjects that
+  the run selects anyway, also after `--since` and `ignore`. If no selected subject matches, none
+  are left, and the run fails. With `--since`, it passes without testing anything.
+* An expression such as `Foo::Bar*` starts at the first subject in that namespace. With several
+  `--start-subject` flags, the run starts at the first subject that matches any of them.
+* The reported coverage only includes the subjects that ran. Finish with a run without the flag, as
+  a new test or a change to the code can also affect the subjects before the start.
+* It is only available as a CLI flag, not in the configuration file, and has to come before the
+  subject expressions.
+
 #### `matcher`
 
 Allows to set subject matchers in the configuration file.
