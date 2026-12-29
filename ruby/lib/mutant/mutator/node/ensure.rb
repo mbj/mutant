@@ -11,7 +11,30 @@ module Mutant
             .to_set { |name| ::Parser::AST::Node.new(:lvar, [name]) }
             .freeze
 
-        JUMPS     = %i[break next redo retry return].to_set.freeze
+        # The unparser does not add the parentheses that these need as a receiver
+        PARENTHESIZED = %i[
+          alias
+          and
+          and_asgn
+          casgn
+          cvasgn
+          erange
+          gvasgn
+          indexasgn
+          irange
+          ivasgn
+          lvasgn
+          masgn
+          match_pattern_p
+          op_asgn
+          or
+          or_asgn
+          undef
+          until_post
+          while_post
+        ].to_set.freeze
+
+        VALUELESS = %i[break match_pattern next redo retry return].to_set.freeze
         SEQUENCES = %i[and begin case case_match in_pattern kwbegin or resbody rescue when].to_set.freeze
 
         private_constant(*constants(false))
@@ -30,16 +53,33 @@ module Mutant
         end
 
         def emit_tap
-          return if void?(body) || contains_lvar_assignment?(ensure_body) || implicit_parameter?(ensure_body)
+          return if void?(body) || declares_variable?(ensure_body) || implicit_parameter?(ensure_body)
 
-          receiver = n_rescue?(body) ? s(:kwbegin, body) : body
+          emit(s(:block, s(:send, tap_receiver, :tap), s(:args), ensure_body))
+        end
 
-          emit(s(:block, s(:send, receiver, :tap), s(:args), ensure_body))
+        def tap_receiver
+          return s(:kwbegin, body) if n_rescue?(body)
+
+          parenthesize?(body) ? s(:begin, body) : body
+        end
+
+        def parenthesize?(node)
+          PARENTHESIZED.include?(node.type) ||
+            ((n_send?(node) || n_csend?(node)) && AST::Meta::Send.new(node:).attribute_assignment?)
+        end
+
+        # The variables of a block in the cleanup are not visible after it anyway
+        def declares_variable?(node)
+          return declares_variable?(node.children.first) if n_block?(node)
+          return false if Unparser::AST::RESET_NODES.include?(node.type)
+
+          Unparser::AST::ASSIGN_NODES.include?(node.type) || child_nodes(node).any?(&method(:declares_variable?))
         end
 
         # Ruby rejects a receiver that never has a value
         def void?(node)
-          return true if JUMPS.include?(node.type)
+          return true if VALUELESS.include?(node.type)
           return node.children.drop(1).all? { |child| child && void?(child) } if n_if?(node)
 
           SEQUENCES.include?(node.type) && child_nodes(node).any?(&method(:void?))
