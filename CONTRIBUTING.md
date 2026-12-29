@@ -38,7 +38,7 @@ Mutant is tested on CI across the following dimensions:
   * rspectre: Detection of unused test setup in the unit specs
   * rubocop: Style and lint checks
 
-This results in 220 test jobs per commit (4 Ruby versions x 5 targets x 11 test suites).
+This results in 240 test jobs per commit (4 Ruby versions x 5 targets x 12 test suites).
 
 ## Running Tests Locally
 
