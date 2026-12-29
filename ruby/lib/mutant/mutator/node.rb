@@ -10,7 +10,7 @@ module Mutant
       include AbstractType, Unparser::Constants
       include AST::NamedChildren, AST::NodePredicates, AST::Sexp, AST::Nodes
 
-      include anima.add(:attribute_readers, :config)
+      include anima.add(:attribute_readers, :config, :local_variables)
 
       TAUTOLOGY = ->(_input) { true }
 
@@ -19,11 +19,19 @@ module Mutant
       # Lookup and invoke dedicated AST mutator
       #
       # @param attribute_readers [#include?]
+      # @param local_variables [AST::LocalVariables]
       # @param node [Parser::AST::Node]
       # @param parent [nil,Mutant::Mutator::Node]
       #
       # @return [Set<Parser::AST::Node>]
-      def self.mutate(attribute_readers:, config:, node:, parent: nil) # rubocop:disable Metrics/ParameterLists
+      # rubocop:disable Metrics/ParameterLists
+      def self.mutate(
+        attribute_readers:,
+        config:,
+        node:,
+        local_variables: AST::LocalVariables.new(node),
+        parent: nil
+      )
         config.ignore_patterns.each do |pattern|
           return Set.new if pattern.match?(node)
         end
@@ -32,9 +40,11 @@ module Mutant
           attribute_readers:,
           config:,
           input:             node,
+          local_variables:,
           parent:
         )
       end
+      # rubocop:enable Metrics/ParameterLists
 
       def self.handle(*types)
         types.each do |type|
@@ -69,7 +79,7 @@ module Mutant
       alias_method :dup_node, :dup_input
 
       def mutate(node:, parent: nil)
-        self.class.mutate(attribute_readers:, config:, node:, parent:)
+        self.class.mutate(attribute_readers:, config:, local_variables:, node:, parent:)
       end
 
       def mutate_child(index, &block)
@@ -102,6 +112,10 @@ module Mutant
 
       def emit_singletons = emit_nil
 
+      def emit_local_variable(name)
+        emit(s(:lvar, name)) if local_variables.include?(node, name)
+      end
+
       def emit_nil
         emit(N_NIL) unless left_op_assignment?
       end
@@ -123,6 +137,7 @@ module Mutant
           attribute_readers:,
           config:,
           input:,
+          local_variables:,
           parent:            nil
         ).each(&method(:emit))
       end

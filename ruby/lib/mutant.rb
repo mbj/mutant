@@ -85,6 +85,7 @@ module Mutant
     require 'mutant/ast/named_children'
     require 'mutant/ast/node_predicates'
     require 'mutant/ast/find_metaclass_containing'
+    require 'mutant/ast/local_variables'
     require 'mutant/ast/meta'
     require 'mutant/ast/meta/send'
     require 'mutant/ast/meta/const'

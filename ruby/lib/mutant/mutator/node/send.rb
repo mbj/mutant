@@ -57,12 +57,17 @@ module Mutant
 
         def normal_dispatch
           emit_naked_receiver
+          emit_local_variable_read
           emit_selector_replacement
           emit_selector_specific_mutations
           emit_argument_propagation
           emit_receiver_selector_mutations
           mutate_receiver
           mutate_arguments
+        end
+
+        def emit_local_variable_read
+          emit_local_variable(selector) unless receiver || arguments.any?
         end
 
         def emit_selector_specific_mutations

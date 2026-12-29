@@ -183,6 +183,13 @@
   `--integration tldr`. See [mutant-tldr](/docs/mutant-tldr.md).
   [#1624](https://github.com/mbj/mutant/pull/1624)
 
+* Mutate `foo()` and `@foo` to `foo` when there is a local variable of that name.
+  Tests that do not notice the difference leave open which of the two the code
+  should read. Mutant skips the value assigned to the variable, as in
+  `foo = foo()`.
+  [#464](https://github.com/mbj/mutant/issues/464)
+  [#465](https://github.com/mbj/mutant/issues/465)
+
 * Mutate `@foo` to `foo` again, but only when `foo` is an `attr_reader` or
   `attr_accessor` of the object that runs the method. Mutant 0.14.0 removed this
   mutation because a method can do anything. An attribute reader only reads the
