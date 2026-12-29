@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 module Mutant
+  # rubocop:disable Metrics/ClassLength
   class AST
     include Adamantium, Anima.new(
       :node,
       :comment_associations
     )
 
+    BLOCK_TYPES  = %i[block class def defs module].freeze
     METHOD_TYPES = %i[def defs].freeze
     SCOPE_TYPES  = %i[class module sclass].freeze
 
@@ -42,6 +44,16 @@ module Mutant
     #   the line itself when there is no such method
     def method_lines(line)
       commented_method_lines.fetch(line) { [line] }
+    end
+
+    # Lines of the blocks and definitions around a line
+    #
+    # @param [Numeric] line
+    #
+    # @return [Array<Range<Integer>>]
+    #   from the innermost to the outermost
+    def enclosing_lines(line)
+      block_lines.select { |range| range.cover?(line) }.sort_by(&:size)
     end
 
     # Test if the methods defined on a line have the same code in another AST
@@ -133,6 +145,16 @@ module Mutant
       node.type.equal?(:block) && node.children.first.children.at(1).equal?(:sig)
     end
 
+    def block_lines
+      line_map.each_value.flat_map do |entries|
+        entries.filter_map do |node, _stack|
+          first, last = lines(node)
+          first..last if BLOCK_TYPES.include?(node.type)
+        end
+      end
+    end
+    memoize :block_lines
+
     def line_map
       line_map = {}
 
@@ -153,4 +175,5 @@ module Mutant
       end
     end
   end # AST
+  # rubocop:enable Metrics/ClassLength
 end # Mutant

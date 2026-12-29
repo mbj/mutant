@@ -3,6 +3,49 @@
 RSpec.describe Mutant::AST do
   let(:object) { described_class.new(comment_associations: [], node:) }
 
+  describe '#enclosing_lines' do
+    let(:source) do
+      <<~'RUBY'
+        foo
+
+        class Foo
+          bar do
+            def baz
+              foo(
+                1
+              )
+            end
+          end
+
+          def self.qux; end
+        end
+
+        module Bar
+          foo { 1 }
+        end
+      RUBY
+    end
+
+    {
+      1   => [],
+      2.5 => [],
+      3   => [3..13],
+      4   => [4..10, 3..13],
+      5   => [5..9, 4..10, 3..13],
+      7   => [5..9, 4..10, 3..13],
+      9.5 => [4..10, 3..13],
+      11  => [3..13],
+      12  => [12..12, 3..13],
+      16  => [16..16, 15..17]
+    }.each do |line, expected|
+      it "returns the lines of the definitions and blocks around line #{line}, innermost first" do
+        ast = Mutant::Parser.parse(source).from_right
+
+        expect(ast.enclosing_lines(line)).to eql(expected)
+      end
+    end
+  end
+
   describe '#on_line' do
     def apply(line)
       object.on_line(line)

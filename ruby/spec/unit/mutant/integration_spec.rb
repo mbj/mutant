@@ -186,6 +186,12 @@ RSpec.describe Mutant::Integration::Null do
   let(:expression_parser) { instance_double(Mutant::Expression::Parser) }
   let(:world)             { fake_world                                  }
 
+  describe '#available_tests' do
+    it 'returns no tests' do
+      expect(object.available_tests).to eql([])
+    end
+  end
+
   describe '#all_tests' do
     subject { object.all_tests }
 

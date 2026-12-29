@@ -111,6 +111,139 @@ RSpec.describe Mutant::Bootstrap do
     end
   end
 
+  describe '#call with tests touched since a revision' do
+    def apply
+      described_class.call(env_initial)
+    end
+
+    def subject_names(env) = env.subjects.map { |subject| subject.expression.syntax }
+
+    let(:available_tests)   { [test_command, test_string]                                     }
+    let(:object_space)      { class_double(ObjectSpace, each_object: [TestApp::Literal].each) }
+    let(:start_expressions) { []                                                              }
+    let(:test_command)      { mk_test('TestApp::Literal#command')                             }
+    let(:test_string)       { mk_test('TestApp::Literal#string')                              }
+    let(:touched_tests)     { []                                                              }
+
+    let(:diff) do
+      instance_double(Mutant::Repository::Diff, verify: right(nil)).tap do |diff|
+        allow(diff).to receive_messages(touches_path?: true)
+        allow(diff).to receive(:touches?) { |_path, lines| lines.cover?(changed_line) }
+      end
+    end
+
+    let(:changed_line) { 0 }
+
+    let(:matcher_config) do
+      Mutant::Matcher::Config::DEFAULT.with(
+        diffs:             [diff],
+        start_expressions:,
+        subjects:          [parse_expression('TestApp::Literal*')]
+      )
+    end
+
+    def mk_test(syntax)
+      Mutant::Test.new(expressions: [parse_expression(syntax)], id: syntax, locations: [])
+    end
+
+    before do
+      allow(world).to receive(:record).and_yield
+      allow(hooks).to receive_messages(run: undefined)
+      allow(load_path).to receive_messages(:<< => undefined)
+      allow(Mutant::Hooks).to receive_messages(load_config: hooks)
+      allow(Mutant::Integration).to receive_messages(setup: integration_result)
+      allow(integration).to receive_messages(available_tests:)
+
+      allow(Mutant::TouchedTests)
+        .to receive(:new)
+        .with(diffs: [diff], tests: available_tests, world:)
+        .and_return(instance_double(Mutant::TouchedTests, call: touched_tests))
+    end
+
+    it 'adds no subjects when no tests were touched' do
+      expect(subject_names(apply.from_right)).to eql([])
+    end
+
+    context 'when a test was touched' do
+      let(:touched_tests) { [test_string] }
+
+      it 'adds the subject of the test, and its mutations' do
+        env = apply.from_right
+
+        expect(subject_names(env)).to eql(%w[TestApp::Literal#string])
+        expect(env.mutations).to eql(env.subjects.flat_map(&:mutations))
+      end
+
+      it 'records the segment' do
+        apply
+
+        expect(world).to have_received(:record).with(:add_subjects_of_touched_tests)
+      end
+
+      context 'when the test names several subjects' do
+        let(:available_tests) { [test_command, test_both] }
+        let(:touched_tests)   { [test_both]               }
+
+        let(:test_both) do
+          Mutant::Test.new(
+            expressions: %w[TestApp::Literal#float TestApp::Literal#string].map(&method(:parse_expression)),
+            id:          'both',
+            locations:   []
+          )
+        end
+
+        it 'adds all of them' do
+          expect(subject_names(apply.from_right)).to eql(%w[TestApp::Literal#float TestApp::Literal#string])
+        end
+      end
+
+      context 'when the test is for the whole class' do
+        let(:available_tests) { [test_class, test_command, test_string] }
+        let(:test_class)      { mk_test('TestApp::Literal')             }
+        let(:touched_tests)   { [test_class]                            }
+
+        it 'adds the subjects without tests of their own' do
+          expect(subject_names(apply.from_right)).to eql(
+            %w[
+              TestApp::Literal.string
+              TestApp::Literal#boolean
+              TestApp::Literal#float
+              TestApp::Literal#symbol
+              TestApp::Literal#uncovered_string
+            ]
+          )
+        end
+      end
+
+      context 'when another subject changed' do
+        let(:changed_line) { TestApp::Literal.instance_method(:command).source_location.last }
+
+        it 'selects both in the order of the source' do
+          expect(subject_names(apply.from_right)).to eql(%w[TestApp::Literal#command TestApp::Literal#string])
+        end
+      end
+
+      context 'when a start subject excludes the subject of the test' do
+        let(:start_expressions) { [parse_expression('Foo*')] }
+
+        it 'does not add the subject' do
+          expect(subject_names(apply.from_right)).to eql([])
+        end
+      end
+
+      context 'when generating the mutations of the subject raises an exception' do
+        before do
+          allow(world).to receive_messages(stderr: instance_double(IO, puts: nil))
+          allow(Mutant::Mutator::Node).to receive(:mutate).and_raise(KeyError)
+        end
+
+        it 'does not add the subject' do
+          expect(subject_names(apply.from_right)).to eql([])
+        end
+      end
+    end
+  end
+
   describe '#call' do
     let(:env_with_scopes) { env_initial }
     let(:match_warnings)  { []          }

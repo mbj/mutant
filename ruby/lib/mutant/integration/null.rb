@@ -9,6 +9,8 @@ module Mutant
       # @return [Enumerable<Test>]
       def all_tests = EMPTY_ARRAY
 
+      alias_method :available_tests, :all_tests
+
       # Run a collection of tests
       #
       # @param [Enumerable<Mutant::Test>] tests

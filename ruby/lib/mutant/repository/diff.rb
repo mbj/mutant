@@ -40,6 +40,15 @@ module Mutant
           .touches?(line_range)
       end
 
+      # Changed line ranges of a file
+      #
+      # @param [Pathname] path
+      #
+      # @return [Set<Range<Numeric>>]
+      def changed_ranges(path)
+        touched_path(path) { return EMPTY_ARRAY.to_set }.changed_ranges
+      end
+
       def touches_path?(path)
         touched_path(path) { return false }
 
@@ -124,10 +133,24 @@ module Mutant
         #
         # @return [Boolean]
         def touches?(line_range)
-          diff_ranges.any? do |range|
+          changed_ranges.any? do |range|
             Range.overlap?(range, line_range)
           end && !same_code?(line_range.begin)
         end
+
+        # Changed line ranges
+        #
+        # Uses the plumbing command, as the output of `git diff` depends on the
+        # git configuration of the user, such as external diff tools and colors.
+        #
+        # @return [Set<Range<Numeric>>]
+        def changed_ranges
+          world
+            .capture_command(%W[git diff-index --unified=0 #{to} -- #{path}])
+            .fmap { |status| Ranges.parse(status.stdout, path) }
+            .from_right
+        end
+        memoize :changed_ranges
 
       private
 
@@ -148,16 +171,6 @@ module Mutant
             .bind { |status| Parser.parse(String.new(status.stdout, encoding: Encoding::UTF_8)) }
         end
         memoize :old_ast
-
-        # Uses the plumbing command, as the output of `git diff` depends on the
-        # git configuration of the user, such as external diff tools and colors.
-        def diff_ranges
-          world
-            .capture_command(%W[git diff-index --unified=0 #{to} -- #{path}])
-            .fmap { |status| Ranges.parse(status.stdout, path) }
-            .from_right
-        end
-        memoize :diff_ranges
       end # Path
     end # Diff
   end # Repository

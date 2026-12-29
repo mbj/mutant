@@ -56,6 +56,39 @@ RSpec.describe Mutant::Repository::Diff do
     allow(pathname).to receive(:new, &allowed_paths.public_method(:fetch))
   end
 
+  describe '#changed_ranges' do
+    def apply
+      subject.changed_ranges(path)
+    end
+
+    context 'when the file did not change' do
+      let(:index_stdout) { '' }
+
+      it 'returns no ranges' do
+        verify_events { expect(apply).to eql(Set.new) }
+      end
+    end
+
+    context 'when the file changed' do
+      let(:index_stdout) { ":000000 000000 #{blob} #{blob} M\tbar.rb\n" }
+
+      let(:file_diff_expectations) do
+        [
+          {
+            receiver:  world,
+            selector:  :capture_command,
+            arguments: [%w[git diff-index --unified=0 to_rev -- /foo/bar.rb]],
+            reaction:  { return: mk_command_status_result("@@ -1 +1 @@\n@@ -5,2 +4 @@\n") }
+          }
+        ]
+      end
+
+      it 'returns the changed ranges' do
+        verify_events { expect(apply).to eql(Set[1..1, 4..4]) }
+      end
+    end
+  end
+
   describe '#verify' do
     def apply
       subject.verify
