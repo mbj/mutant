@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.shared_examples_for 'framework integration' do
+RSpec.shared_context 'framework integration setup' do
   def system_with_gemfile(*command)
     Kernel.system(
       {
@@ -31,6 +31,10 @@ RSpec.shared_examples_for 'framework integration' do
       base_cmd
     end
   end
+end
+
+RSpec.shared_examples_for 'framework integration' do
+  include_context 'framework integration setup'
 
   specify 'it allows to kill mutations' do
     expect(
@@ -70,5 +74,21 @@ RSpec.shared_examples_for 'framework integration' do
         'TestApp::Literal'
       )
     ).to be(false)
+  end
+end
+
+RSpec.shared_examples_for 'framework integration with test file arguments' do |directory|
+  include_context 'framework integration setup'
+
+  def mutant_run(argument)
+    system_with_gemfile(*effective_base_cmd, '--integration-argument', argument, 'TestApp::Literal#string')
+  end
+
+  specify 'it loads the test files of a directory' do
+    expect(mutant_run(directory)).to be(true)
+  end
+
+  specify 'it fails when there are no test files' do
+    expect(mutant_run('lib/test_app')).to be(false)
   end
 end

@@ -17,4 +17,5 @@ RSpec.describe 'minitest integration', mutant: false do
   let(:gemfile) { 'minitest/Gemfile' }
 
   it_behaves_like 'framework integration'
+  it_behaves_like 'framework integration with test file arguments', 'minitest/test_app'
 end

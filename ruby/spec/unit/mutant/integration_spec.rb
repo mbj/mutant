@@ -97,6 +97,16 @@ RSpec.describe Mutant::Integration do
       end
     end
 
+    context 'when the integration finds no test files' do
+      before do
+        allow(integration).to receive(:setup).and_raise(described_class::TestFiles::Error, 'some-message')
+      end
+
+      it 'returns error' do
+        expect(apply).to eql(Mutant::Either::Left.new('some-message'))
+      end
+    end
+
     context 'when integration name contains hyphens' do
       let(:integration_name) { 'some-integration' }
 

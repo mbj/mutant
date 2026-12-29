@@ -36,6 +36,11 @@
   so `mutant util mutation` reported a Mutation-Generation-Error, and a run
   discarded it.
 
+* Load the test files given as integration arguments with minitest and test-unit.
+  Mutant only found tests in the default locations, and ignored the arguments.
+  Pass files, directories or patterns, as in `--integration-argument packs/a/test`.
+  [#783](https://github.com/mbj/mutant/issues/783)
+
 * `mutant environment subject list` now prints the number of mutations of each
   selected subject, along with their total, without running them. Combined
   with `--since` it reports the counts for the subjects in a diff. The new

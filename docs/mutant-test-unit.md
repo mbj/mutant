@@ -54,3 +54,10 @@ To add mutant to your test-unit code base you need to:
 
    **Note:** It is recommended to first verify the test suite works with `mutant test run` before
    running mutation testing. See the [test runner documentation](/docs/test-runner.md) for details.
+
+   Mutant loads the files named `test_*.rb` or `*_test.rb` from `test` and `test_unit`. If your tests
+   are somewhere else, pass their files, directories or patterns as
+   [integration arguments](/docs/configuration.md#integration):
+   ```sh
+   bundle exec mutant run --integration test-unit --integration-argument 'packs/*/test/**/*_test.rb' -- 'YourLibrary*'
+   ```

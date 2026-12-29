@@ -55,6 +55,13 @@ To add mutant to your minitest code base you need to:
    **Note:** It is recommended to first verify the test suite works with `mutant test run` before
    running mutation testing. See the [test runner documentation](/docs/test-runner.md) for details.
 
+   Mutant loads the files named `test_*.rb` or `*_test.rb` from `test` and `minitest`. If your tests
+   are somewhere else, pass their files, directories or patterns as
+   [integration arguments](/docs/configuration.md#integration):
+   ```sh
+   bundle exec mutant run --integration minitest --integration-argument 'packs/*/test/**/*_test.rb' -- 'YourLibrary*'
+   ```
+
 ## Run through example
 
 This uses [mbj/auom](https://github.com/mbj/auom) a small library that

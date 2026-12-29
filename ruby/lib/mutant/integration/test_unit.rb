@@ -65,10 +65,7 @@ module Mutant
       #
       # @return [self]
       def setup
-        Pathname.glob(TEST_FILE_PATTERN)
-          .map(&:to_s)
-          .reject { |path| path.include?('/vendor/') }
-          .each(&world.kernel.public_method(:require))
+        TestFiles.new(arguments:, default_pattern: TEST_FILE_PATTERN, world:).load
 
         self
       end

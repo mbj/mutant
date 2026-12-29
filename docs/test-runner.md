@@ -285,7 +285,7 @@ To run specific tests, use integration arguments:
 bundle exec mutant test run --integration-argument spec/models
 ```
 
-**Minitest:**
+**Minitest and test-unit:**
 ```sh
 bundle exec mutant test run --integration-argument test/models
 ```
