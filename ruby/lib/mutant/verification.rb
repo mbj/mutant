@@ -74,11 +74,6 @@ module Mutant
 
     # Result of a verification, with one mutation result per subject
     class Result < Mutant::Result::Env
-      # Test if the tests of all subjects pass
-      #
-      # @return [Boolean]
-      def success? = failed_subject_results.empty? && env.skipped_subjects.empty?
-
       # Amount of subjects to verify
       #
       # @return [Integer]

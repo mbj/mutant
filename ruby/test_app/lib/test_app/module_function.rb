@@ -8,6 +8,23 @@ module TestApp
       def foo; end
     end
 
+    module WithSignedModuleFunction
+      extend T::Sig
+
+    module_function
+
+      sig { void }
+      def foo; end
+    end
+
+    module WithSignedMethodAsModuleFunction
+      extend T::Sig
+
+      sig { void }
+      def foo; end
+      module_function :foo
+    end
+
     module WithPrivateClassMethodModuleFunction
       def foo; end
       module_function :foo

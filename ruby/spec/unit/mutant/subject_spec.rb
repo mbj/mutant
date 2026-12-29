@@ -110,6 +110,20 @@ RSpec.describe Mutant::Subject do
     end
   end
 
+  describe '#mutations with a node that the unparser cannot reproduce' do
+    subject { object.mutations }
+
+    let(:node) { s(:lvar, :foo) }
+
+    it 'raises an error with the report of the unparser' do
+      expect { subject }.to raise_error(described_class::GenerationError) { |error|
+        expect(error.message).to eql(
+          Unparser::Validation.from_ast(ast: Unparser::AST.from_node(node:)).report
+        )
+      }
+    end
+  end
+
   describe '#amount_mutations' do
     subject { object.amount_mutations }
 

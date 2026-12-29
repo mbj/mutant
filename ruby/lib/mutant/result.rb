@@ -76,7 +76,7 @@ module Mutant
       # Test if run is successful
       #
       # @return [Boolean]
-      def success? = failed_subject_results.empty?
+      def success? = failed_subject_results.empty? && env.skipped_subjects.empty?
       memoize :success?
 
       # Test if all mutations ran

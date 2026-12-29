@@ -8,6 +8,23 @@
 * Reject a number of jobs below 1. With `--jobs 0`, mutant ran nothing and exited
   with zero.
 
+* Fail `mutant run` when it skipped a subject, because it could not generate the
+  mutations. The run passed without testing that subject. The report now lists the
+  skipped subjects. Mutant also skips a subject on stack overflows and a
+  `NotImplementedError`, which stopped the run, and no longer claims to find no
+  subjects when it skipped all of them.
+
+* Mutate more of a numbered block that contains a class or module with another one,
+  and `foo(**(bar || baz))` to `foo(bar || baz)`. Mutant generated invalid code for
+  the first ones, and discarded it.
+
+* Fix methods with a Sorbet signature below a `module_function` without arguments.
+  Mutant only changed the private instance method, so all of their mutations stayed
+  alive.
+
+* Select changed subjects on `--since` whose code is loaded through a symbolic link
+  to a directory.
+
 * Select the subjects of changed tests on `--since`. A change that weakens a test
   can leave mutations alive although the code is the same. Expect runs with
   `--since` to select more subjects.

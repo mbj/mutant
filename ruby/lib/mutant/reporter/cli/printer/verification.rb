@@ -32,8 +32,7 @@ module Mutant
               :runtime
             )
 
-            FAILED_EXPLANATION  = 'The tests of these subjects do not pass on the original code:'
-            SKIPPED_EXPLANATION = 'Mutant failed to generate the mutations of these subjects:'
+            FAILED_EXPLANATION = 'The tests of these subjects do not pass on the original code:'
 
             FORMATS = [
               [:info,   'Subjects:        %s',     :amount_mutations       ],
@@ -70,7 +69,7 @@ module Mutant
             def print_skipped
               return if skipped_subjects.empty?
 
-              puts(SKIPPED_EXPLANATION)
+              puts(EnvResult::SKIPPED_EXPLANATION)
               skipped_subjects.each { |subject| puts(subject.identification) }
             end
 

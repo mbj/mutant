@@ -31,6 +31,9 @@ module Mutant
     CLASS_NAME_TYPE_MISMATCH_FORMAT =
       '%<scope_class>s#name from: %<raw_scope>s returned %<name>s'
 
+    # Stack overflows have thousands of lines
+    BACKTRACE_LINES = 50
+
     GENERATION_EXCEPTION_FORMAT = <<~'MESSAGE'
       === Mutation-Generation-Exception ===
       Mutant failed to generate the mutations of a subject, and skips it.
@@ -163,10 +166,10 @@ module Mutant
 
     def self.generate_mutations(world, subject)
       subject.mutations
-    rescue => exception
+    rescue ScriptError, StandardError, SystemStackError => exception
       world.stderr.puts(
         GENERATION_EXCEPTION_FORMAT % {
-          backtrace: exception.backtrace.join("\n"),
+          backtrace: exception.backtrace.first(BACKTRACE_LINES).join("\n"),
           exception: exception.class,
           message:   exception,
           subject:   subject.identification

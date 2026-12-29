@@ -66,9 +66,10 @@ module Mutant
             end
           end
 
-          # A diff without changes to any subject is a success
+          # A diff without changes to any subject is a success, and the result reports
+          # the subjects that mutant skipped
           def validate_subjects(environment)
-            if environment.subjects.empty? && environment.config.matcher.diffs.empty?
+            if [environment.subjects, environment.skipped_subjects, environment.config.matcher.diffs].all?(&:empty?)
               Either::Left.new(NO_SUBJECTS_MESSAGE)
             else
               Either::Right.new(environment)
@@ -86,7 +87,11 @@ module Mutant
           end
 
           def failure_message(result)
-            if result.failed_subject_results.all?(&:unexpectedly_covered?)
+            failed = result.failed_subject_results
+
+            if failed.empty?
+              'Skipped subjects detected, exiting nonzero!'
+            elsif failed.all?(&:unexpectedly_covered?)
               'Fully covered pending subjects detected, exiting nonzero!'
             else
               'Uncovered mutations detected, exiting nonzero!'

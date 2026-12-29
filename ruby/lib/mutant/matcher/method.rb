@@ -90,13 +90,15 @@ module Mutant
         end
 
         def subject
-          self.class::SUBJECT_CLASS.new(
+          subject_class.new(
             config:     subject_config,
             context:,
             node:       matched_view.node,
             visibility:
           )
         end
+
+        def subject_class = self.class::SUBJECT_CLASS
 
         def method_name = target_method.name
 

@@ -304,6 +304,21 @@ RSpec.describe Mutant::Matcher::Method::Instance, '#call' do
     end
   end
 
+  %i[WithSignedModuleFunction WithSignedMethodAsModuleFunction].each do |name|
+    context "when a method with a sorbet signature is exposed via module_function in #{name}" do
+      let(:scope) do
+        Mutant::Scope.new(
+          expression: instance_double(Mutant::Expression),
+          raw:        base.const_get(name)
+        )
+      end
+
+      it 'returns a module function subject' do
+        expect(subject.first).to be_instance_of(Mutant::Subject::Method::Instance::ModuleFunction)
+      end
+    end
+  end
+
   context 'when module_function copy is made private' do
     let(:scope) do
       Mutant::Scope.new(

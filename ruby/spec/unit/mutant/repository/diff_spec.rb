@@ -353,6 +353,32 @@ RSpec.describe Mutant::Repository::Diff do
       end
     end
 
+    it 'finds changes to files loaded through a symbolic link' do
+      @root.join('real').mkdir
+      @root.join('link').make_symlink('real')
+      commit('real/a.rb', "def a = 1\n")
+      File.write('real/a.rb', "def a = 2\n")
+
+      expect(diff.touches?(@root.join('link/a.rb'), 1..1)).to be(true)
+    end
+
+    it 'finds no changes to an unchanged file' do
+      commit('a.rb', "def a = 1\n")
+
+      expect(diff.touches?(@root.join('a.rb'), 1..1)).to be(false)
+    end
+
+    it 'finds changes to a symbolic link' do
+      File.write('b.rb', "def a = 1\n")
+      File.write('c.rb', "def a = 1\n")
+      File.symlink('b.rb', 'a.rb')
+      commit('d.rb', '')
+      File.delete('a.rb')
+      File.symlink('c.rb', 'a.rb')
+
+      expect(diff.touches_path?(@root.join('a.rb'))).to be(true)
+    end
+
     it 'finds changed lines of files that git takes for binary' do
       File.write('.gitattributes', "*.rb -diff\n")
       commit('a.rb', "a\nb\n")

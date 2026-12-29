@@ -9,7 +9,8 @@ RSpec.describe Mutant::Result::Env do
     )
   end
 
-  let(:subject_results) { [subject_result] }
+  let(:skipped_subjects) { []               }
+  let(:subject_results)  { [subject_result] }
 
   let(:env) do
     instance_double(
@@ -18,6 +19,7 @@ RSpec.describe Mutant::Result::Env do
       config:           instance_double(Mutant::Config, fail_fast:),
       integration:,
       selections:,
+      skipped_subjects:,
       subjects:         [subject_a, subject_b]
     )
   end
@@ -82,6 +84,12 @@ RSpec.describe Mutant::Result::Env do
 
     context 'when a subject is not successful' do
       let(:subject_success?) { false }
+
+      it { is_expected.to be(false) }
+    end
+
+    context 'when mutant skipped a subject' do
+      let(:skipped_subjects) { [subject_b] }
 
       it { is_expected.to be(false) }
     end

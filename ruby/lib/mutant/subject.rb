@@ -6,6 +6,9 @@ module Mutant
     include AbstractType, Adamantium, Enumerable
     include Anima.new(:config, :context, :node)
 
+    # The unparser cannot reproduce the original code
+    class GenerationError < RuntimeError; end
+
     # Mutations for this subject
     #
     # @return [Enumerable<Mutation>]
@@ -101,7 +104,7 @@ module Mutant
     def neutral_mutation
       Mutation::Neutral
         .from_node(subject: self, node: wrap_node(node))
-        .from_right
+        .from_right { |error| fail GenerationError, error.unparser_validation.report }
     end
 
     def wrap_node(node)

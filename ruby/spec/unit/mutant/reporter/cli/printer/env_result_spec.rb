@@ -5,6 +5,20 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvResult do
 
   let(:reportable) { env_result }
 
+  context 'when mutant skipped subjects' do
+    before { allow(env).to receive_messages(skipped_subjects: [subject_a]) }
+
+    it 'lists them after the results' do
+      described_class.call(output:, object: reportable)
+
+      expect(output.string).to end_with(<<~'STR')
+        Coverage:        100.00%
+        Mutant failed to generate the mutations of these subjects:
+        subject-a
+      STR
+    end
+  end
+
   context 'with a pending subject' do
     with(:subject_a_result) { { exactly_pending: true, pending: true } }
 
