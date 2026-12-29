@@ -8,6 +8,7 @@ RSpec.describe Mutant::Result::Subject do
       expression_syntax: 'Test::Subject#method',
       identification:    'Test::Subject',
       node:              s(:true),
+      pending:           false,
       source:            'true',
       source_path:       'test.rb',
       tests:             []
@@ -80,6 +81,56 @@ RSpec.describe Mutant::Result::Subject do
 
   shared_context 'no results' do
     let(:coverage_results) { [] }
+  end
+
+  shared_context 'pending subject' do
+    setup_shared_context
+
+    def coverage(type:, success:)
+      Mutant::Result::Coverage.new(
+        criteria_result: Mutant::Result::CoverageCriteria.new(
+          process_abort: false,
+          test_result:   success,
+          timeout:       false
+        ),
+        mutation_result: mutation_a_result.with(mutation_type: type)
+      )
+    end
+
+    let(:alive)          { coverage(type: 'evil', success: false)              }
+    let(:failed_neutral) { coverage(type: 'neutral', success: false)           }
+    let(:kill)           { coverage(type: 'evil', success: true)               }
+    let(:neutral)        { coverage(type: 'neutral', success: true)            }
+    let(:object)         { super().with(amount_mutations: 2, pending: true)    }
+    let(:results)        { { alive:, failed_neutral:, kill:, neutral: }        }
+
+    let(:coverage_results) { names.map(&results.public_method(:fetch)) }
+  end
+
+  describe '#unexpectedly_covered?' do
+    context 'when the subject is pending' do
+      include_context 'pending subject'
+
+      {
+        %i[neutral kill alive]       => false,
+        %i[neutral kill kill]        => true,
+        %i[neutral kill]             => false,
+        %i[failed_neutral kill kill] => false,
+        %i[failed_neutral alive]     => false
+      }.each do |names, expected|
+        context "with the results #{names.join(', ')}" do
+          let(:names) { names }
+
+          it { expect(object.unexpectedly_covered?).to be(expected) }
+        end
+      end
+    end
+
+    context 'when the subject is not pending' do
+      include_context 'full coverage'
+
+      it { expect(object.unexpectedly_covered?).to be(false) }
+    end
   end
 
   describe '#coverage' do
@@ -183,6 +234,24 @@ RSpec.describe Mutant::Result::Subject do
 
   describe '#success?' do
     subject { object.success? }
+
+    context 'when the subject is pending' do
+      include_context 'pending subject'
+
+      {
+        %i[neutral kill alive]       => true,
+        %i[neutral kill kill]        => false,
+        %i[neutral kill]             => true,
+        %i[failed_neutral kill kill] => false,
+        %i[failed_neutral alive]     => false
+      }.each do |names, expected|
+        context "with the results #{names.join(', ')}" do
+          let(:names) { names }
+
+          it { expect(object.success?).to be(expected) }
+        end
+      end
+    end
 
     {
       'full coverage'    => true,

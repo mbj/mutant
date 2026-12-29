@@ -156,7 +156,7 @@ module Mutant
         private
 
           def print_report(session)
-            failed = session.subject_results.reject(&:success?)
+            covered, failed = session.subject_results.reject(&:success?).partition(&:unexpectedly_covered?)
 
             print("Time:     #{session.timestamp.strftime('%Y-%m-%d %H:%M:%S')}")
             print("Version:  #{session.mutant_version}")
@@ -165,8 +165,16 @@ module Mutant
             print("Alive:    #{failed.flat_map(&:uncovered_results).length}")
 
             print_alive_results(failed)
+            print_covered_subjects(covered)
 
             Either::Right.new(nil)
+          end
+
+          def print_covered_subjects(subject_results)
+            return if subject_results.empty?
+
+            print(COVERED_EXPLANATION)
+            subject_results.each { |subject_result| print(subject_result.identification) }
           end
         end # Show
 

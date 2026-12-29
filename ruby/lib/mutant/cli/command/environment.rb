@@ -7,6 +7,13 @@ module Mutant
       class Environment < self
         NAME                  = 'environment'
         SHORT_DESCRIPTION     = 'Environment subcommands'
+        MATCHER_EXPRESSIONS = [
+          [:ignore, '--ignore-subject EXPRESSION', 'Ignore subjects that match EXPRESSION as prefix'],
+          [:pending, '--pending-subject EXPRESSION',
+           'Expect alive mutations in subjects that match EXPRESSION as prefix'],
+          [:start_expressions, '--start-subject EXPRESSION', 'Start mutation testing at a specific subject']
+        ].freeze
+
         SELECTION_DESCRIPTION = 'Select tests via STRATEGY: auto|expression|context_map'
 
         OPTIONS =
@@ -105,14 +112,15 @@ module Mutant
         def add_matcher_options(parser)
           parser.separator('Matcher:')
 
-          parser.on('--ignore-subject EXPRESSION', 'Ignore subjects that match EXPRESSION as prefix') do |pattern|
-            add_matcher(:ignore, @config.expression_parser.call(pattern).from_right)
-          end
-          parser.on('--start-subject EXPRESSION', 'Start mutation testing at a specific subject') do |pattern|
-            add_matcher(:start_expressions, @config.expression_parser.call(pattern).from_right)
-          end
+          MATCHER_EXPRESSIONS.each { |arguments| add_matcher_expression(parser, *arguments) }
           parser.on('--since REVISION', 'Only select subjects changed since REVISION') do |revision|
             add_matcher(:diffs, Repository::Diff.new(to: revision, world:))
+          end
+        end
+
+        def add_matcher_expression(parser, attribute, *description)
+          parser.on(*description) do |pattern|
+            add_matcher(attribute, @config.expression_parser.call(pattern).from_right)
           end
         end
 

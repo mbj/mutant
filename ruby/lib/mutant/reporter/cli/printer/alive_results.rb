@@ -15,6 +15,12 @@ module Mutant
                do not verify the behavior the mutation removed.
           MESSAGE
 
+          COVERED_EXPLANATION = <<~'MESSAGE'
+            Fully covered pending subjects detected, exiting nonzero!
+            The tests kill all mutations of these subjects. Remove them from the pending
+            subjects, so that mutant fails when a mutation is alive again.
+          MESSAGE
+
           def print_alive_results(failed_subject_results)
             failed_subject_results.each do |subject_result|
               SubjectResult.call(display_config:, output:, object: subject_result)

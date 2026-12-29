@@ -75,7 +75,15 @@ module Mutant
             if result.success?
               Either::Right.new(nil)
             else
-              Either::Left.new('Uncovered mutations detected, exiting nonzero!')
+              Either::Left.new(failure_message(result))
+            end
+          end
+
+          def failure_message(result)
+            if result.failed_subject_results.all?(&:unexpectedly_covered?)
+              'Fully covered pending subjects detected, exiting nonzero!'
+            else
+              'Uncovered mutations detected, exiting nonzero!'
             end
           end
 

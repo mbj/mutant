@@ -100,6 +100,40 @@ RSpec.describe Mutant::Reporter::CLI::Printer::EnvProgress do
       STR
     end
 
+    context 'on an alive mutation of a pending subject' do
+      with(:subject_a_result) { { pending: true } }
+      with(:mutation_a_criteria_result) { { test_result: false } }
+
+      it_reports <<~'STR'
+        Mutant environment:
+        Usage:           unknown
+        Matcher:         #<Mutant::Matcher::Config empty>
+        Integration:     null
+        Jobs:            auto
+        Includes:        []
+        Requires:        []
+        Operators:       light
+        MutationTimeout: 5
+        Selection:       null
+        Subjects:        1
+        All-Tests:       2
+        Available-Tests: 1
+        Selected-Tests:  1
+        Tests/Subject:   1.00 avg
+        Mutations:       2
+        Pending:         1
+        Results:         2
+        Kills:           1
+        Alive:           0
+        Timeouts:        0
+        Runtime:         4.00s
+        Killtime:        2.00s
+        Efficiency:      50.00%
+        Mutations/s:     0.50
+        Coverage:        100.00%
+      STR
+    end
+
     context 'on partial coverage' do
       with(:mutation_a_criteria_result) { { test_result: false } }
 

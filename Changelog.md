@@ -11,6 +11,12 @@
   `before(:all)` hook, and reported mutations alive that these tests kill. The
   default `auto` strategy uses `context_map` whenever a recording exists.
 
+* Add pending subjects, with the `--pending-subject` flag and the `matcher.pending`
+  option. Mutant runs their mutations, but alive ones do not fail the run. It
+  fails once the tests kill all of them, so that the subject cannot stay on the
+  list unnoticed.
+  [#971](https://github.com/mbj/mutant/issues/971)
+
 * Support recordings made with `track_tests granularity: :file`. `auto` ignored
   them, and `context_map` refused to run.
 

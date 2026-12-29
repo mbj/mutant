@@ -180,6 +180,16 @@ matcher:
   - Your::App::Namespace::Dirty* # ignore all subjects on a specific constant, recursively
   - Your::App::Namespace::Dirty#some_method # ignore a specific instance method
   - Your::App::Namespace::Dirty#some_method # ignore a specific class method
+  # Expressions of subjects that are expected to have alive mutations.
+  #
+  # Mutant runs the mutations of pending subjects, but their alive mutations do not
+  # fail the run, and do not count towards the coverage. The run fails once the
+  # tests kill all mutations of a pending subject, so that you can remove it here.
+  #
+  # Pending subjects can also be specified on the command line, via `--pending-subject`.
+  # Mutant adds these to the ones from the config file. `ignore` takes precedence.
+  pending:
+  - Your::App::Namespace::Legacy* # expect alive mutations on a specific constant, recursively
 ```
 
 If you specify match expressions on the command line they overwrite all expressions
