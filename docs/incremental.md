@@ -22,14 +22,12 @@ available subjects to the ones that where touched since the reference point.
 Use the `--since git-reference` flag to enable automatic filtering of the
 matched subjects to the ones whose code changed since the reference point.
 
-Internally mutant uses `git diff-index git-reference`, which compares your working
-tree with the reference point. A subject is selected by this mechanism when git
-reports a hunk that overlaps with the current subjects line range. Uncommitted
-changes to tracked files count as well, but files you did not `git add` yet do not.
+Internally mutant uses `git diff-index git-reference` to find the changed files, which
+compares your working tree with the reference point. Uncommitted changes to tracked
+files count as well, but files you did not `git add` yet do not.
 
-Mutant then compares the code of these subjects with the code at the reference
-point, and leaves out the ones that are the same. So a subject is not selected
-when you only:
+Mutant then compares the code of each method in these files with the code at the
+reference point. So a subject is not selected when you only:
 
 * change its formatting, or the comments in it
 * move it to another place in the same class and file
@@ -46,7 +44,9 @@ all tests of the group around it. The subjects of a test are the ones it names, 
 their recorded coverage. Changes to blank lines and comments do not count.
 
 Mutant only knows the tests that exist now. When you remove all tests of a subject, it
-does not select that subject, so run mutant for it without `--since`.
+does not select that subject, so run mutant for it without `--since`. It also does not
+follow test setup that comes from elsewhere, such as an RSpec `shared_context`, a base
+class or a helper module.
 
 ## Example
 

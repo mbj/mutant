@@ -90,66 +90,6 @@ RSpec.describe Mutant::AST do
     end
   end
 
-  describe '#method_lines' do
-    def apply(line)
-      ast.method_lines(line)
-    end
-
-    let(:ast) do
-      Mutant::Parser.new.call(instance_double(Pathname, expand_path: 'path', read: <<~'RUBY'))
-        foo
-        class Bar
-          sig { void }
-          # comment
-          def a; end
-
-          sig do
-            void
-          end
-          private memoize(
-            def self.b
-              baz
-            end
-          )
-
-          attr_reader(
-            :c
-          )
-          included do
-            def d; end
-          end
-          foo(def e; end, def f; end)
-          sig { void }
-        end
-      RUBY
-    end
-
-    it 'returns the lines of methods for the lines their comments can precede' do
-      expect([3, 5, 7, 10, 11, 20].to_h { |line| [line, apply(line)] }).to eql(
-        3  => [5],
-        5  => [5],
-        7  => [11],
-        10 => [11],
-        11 => [11],
-        20 => [20]
-      )
-    end
-
-    it 'returns the lines of all methods that are arguments of the same macro' do
-      expect(apply(22)).to eql([22, 22])
-    end
-
-    it 'returns the line itself for any other line' do
-      lines = [1, 2, 4, 6, 8, 12, 16, 17, 19, 23, 99]
-
-      expect(lines.map(&method(:apply))).to eql(lines.map { |line| [line] })
-    end
-
-    it 'does not build the lines again' do
-      expect(apply(3)).to be(apply(3))
-    end
-  end
-
   describe '#same_methods?' do
     def parse(source)
       Mutant::Parser.parse(source).from_right

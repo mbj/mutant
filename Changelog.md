@@ -19,6 +19,12 @@
   parsed method with the one at the revision.
   [#1367](https://github.com/mbj/mutant/pull/1367)
 
+* Select more of the changed subjects on `--since`. Mutant missed files with
+  special characters in their path, such as `é`, removing the last line of an
+  endless method, and changes to a heredoc in one. It also missed that a method
+  lost its `mutant:disable` when the code after the comment changed as well, such
+  as the signature or the macro of the method.
+
 * Fix `context_map` selection missing tests in simplecov 1.4 recordings. It left
   out shared examples, tests that share a line, and tests that depend on a
   `before(:all)` hook, and reported mutations alive that these tests kill. The

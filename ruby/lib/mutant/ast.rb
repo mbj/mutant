@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 module Mutant
-  # rubocop:disable Metrics/ClassLength
   class AST
     include Adamantium, Anima.new(
       :node,
@@ -36,16 +35,6 @@ module Mutant
       commented_nodes(view).flat_map { |node| comment_associations.fetch(node, EMPTY_ARRAY) }
     end
 
-    # Lines of the methods that comments before a line of code apply to
-    #
-    # @param [Integer] line
-    #
-    # @return [Array<Integer>]
-    #   the line itself when there is no such method
-    def method_lines(line)
-      commented_method_lines.fetch(line) { [line] }
-    end
-
     # Lines of the blocks and definitions around a line
     #
     # @param [Numeric] line
@@ -67,7 +56,7 @@ module Mutant
     #
     # @return [Boolean]
     def same_methods?(other, line)
-      identities = method_views(line).map(&method(:method_identity))
+      identities = method_views(line).to_set(&method(:method_identity))
 
       identities.any? && identities.all? do |identity|
         definitions.fetch(identity).eql?(other.definitions[identity])
@@ -121,17 +110,6 @@ module Mutant
       [view.node, *macros, *signature(parent, statement)]
     end
 
-    def commented_method_lines
-      line_map.each_key.with_object({}) do |method_line, lines|
-        method_views(method_line).each do |view|
-          commented_nodes(view).map { |node| node.location.line }.uniq.each do |line|
-            (lines[line] ||= []) << method_line
-          end
-        end
-      end
-    end
-    memoize :commented_method_lines
-
     def signature(parent, statement)
       siblings = parent&.type.equal?(:begin) ? parent.children : EMPTY_ARRAY
 
@@ -175,5 +153,4 @@ module Mutant
       end
     end
   end # AST
-  # rubocop:enable Metrics/ClassLength
 end # Mutant
