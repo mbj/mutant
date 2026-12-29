@@ -28,6 +28,7 @@ module Mutant
       Array.new(config.jobs) do |index|
         Worker.start(
           block:            config.block,
+          capture_output:   config.capture_output,
           index:,
           on_process_start: config.on_process_start,
           process_name:     "#{config.process_name}-#{index}",
@@ -98,6 +99,7 @@ module Mutant
     class Config
       include Adamantium, Anima.new(
         :block,
+        :capture_output,
         :jobs,
         :on_process_start,
         :process_name,

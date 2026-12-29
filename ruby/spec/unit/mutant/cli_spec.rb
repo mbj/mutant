@@ -265,6 +265,7 @@ RSpec.describe Mutant::CLI do
                 --[no-]fail-fast             Fail fast
             -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
             -t, --mutation-timeout NUMBER    Per mutation analysis timeout
+                --debug-worker               Run a single worker with access to the terminal, to debug it
 
 
         Integration:
@@ -330,6 +331,7 @@ RSpec.describe Mutant::CLI do
                 --[no-]fail-fast             Fail fast
             -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
             -t, --mutation-timeout NUMBER    Per mutation analysis timeout
+                --debug-worker               Run a single worker with access to the terminal, to debug it
 
 
         Integration:
@@ -395,6 +397,7 @@ RSpec.describe Mutant::CLI do
                 --[no-]fail-fast             Fail fast
             -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
             -t, --mutation-timeout NUMBER    Per mutation analysis timeout
+                --debug-worker               Run a single worker with access to the terminal, to debug it
 
 
         Integration:
@@ -460,6 +463,7 @@ RSpec.describe Mutant::CLI do
                 --[no-]fail-fast             Fail fast
             -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
             -t, --mutation-timeout NUMBER    Per mutation analysis timeout
+                --debug-worker               Run a single worker with access to the terminal, to debug it
 
 
         Integration:
@@ -1387,6 +1391,7 @@ RSpec.describe Mutant::CLI do
                 --[no-]fail-fast             Fail fast
             -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
             -t, --mutation-timeout NUMBER    Per mutation analysis timeout
+                --debug-worker               Run a single worker with access to the terminal, to debug it
 
 
         Integration:
@@ -1746,6 +1751,7 @@ RSpec.describe Mutant::CLI do
                     --[no-]fail-fast             Fail fast
                 -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
                 -t, --mutation-timeout NUMBER    Per mutation analysis timeout
+                    --debug-worker               Run a single worker with access to the terminal, to debug it
 
 
             Integration:
@@ -1809,6 +1815,7 @@ RSpec.describe Mutant::CLI do
                     --[no-]fail-fast             Fail fast
                 -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
                 -t, --mutation-timeout NUMBER    Per mutation analysis timeout
+                    --debug-worker               Run a single worker with access to the terminal, to debug it
 
 
             Integration:
@@ -1838,6 +1845,14 @@ RSpec.describe Mutant::CLI do
                     --usage USAGE_TYPE           License usage: opensource|commercial
           MESSAGE
         end
+      end
+
+      context 'on --debug-worker' do
+        let(:arguments) { %w[run --debug-worker] }
+
+        let(:expected_cli_config) { super().with(debug_worker: true) }
+
+        include_examples 'CLI run'
       end
 
       context 'on --selection' do

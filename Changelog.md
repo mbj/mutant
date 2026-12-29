@@ -144,6 +144,11 @@
   defaults. With the variable set, mutant ignored settings such as
   `process_abort: true` or `timeout: false`.
 
+* Add `--debug-worker`, which leaves the terminal to a single worker without a
+  mutation timeout. Mutant captures the output of workers, so `puts` and
+  `binding.irb` did not work in hooks, tests or the code under test.
+  [#1388](https://github.com/mbj/mutant/issues/1388)
+
 * Do not run the mutations of subjects without selected tests, as nothing could
   kill them. They still count as alive, and the report lists these subjects on
   their own instead of printing a diff for each.

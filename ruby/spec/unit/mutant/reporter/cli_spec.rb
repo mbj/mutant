@@ -4,7 +4,7 @@ RSpec.describe Mutant::Reporter::CLI do
   setup_shared_context
 
   let(:format) { described_class::Format::Progressive.new(tty: tty?, output_io:) }
-  let(:object) { described_class.new(format:, output:, print_warnings: false) }
+  let(:object) { described_class.new(format:, output:, print_progress: true, print_warnings: false) }
   let(:tty?)      { false }
   let(:output_io) { output }
 
@@ -44,18 +44,18 @@ RSpec.describe Mutant::Reporter::CLI do
       let(:tty?)   { true }
       let(:output) { instance_double(IO, tty?: true, winsize: [24, 80]) }
 
-      it { is_expected.to eql(described_class.new(format:, output:, print_warnings: false)) }
+      it { is_expected.to eql(described_class.new(format:, output:, print_progress: true, print_warnings: false)) }
     end
 
     context 'when output is not a tty' do
       context 'and does not respond to #tty?' do
         let(:output) { nil }
 
-        it { is_expected.to eql(described_class.new(format:, output:, print_warnings: false)) }
+        it { is_expected.to eql(described_class.new(format:, output:, print_progress: true, print_warnings: false)) }
       end
 
       context 'and does respond to #tty?' do
-        it { is_expected.to eql(described_class.new(format:, output:, print_warnings: false)) }
+        it { is_expected.to eql(described_class.new(format:, output:, print_progress: true, print_warnings: false)) }
       end
     end
 
@@ -194,6 +194,12 @@ RSpec.describe Mutant::Reporter::CLI do
   describe '#verification_progress' do
     subject { object.verification_progress(verification_status) }
 
+    context 'when printing progress is disabled' do
+      let(:object) { super().with(print_progress: false) }
+
+      it_reports('')
+    end
+
     it 'writes the progress' do
       expect(subject).to be(object)
       expect(contents).to eql(
@@ -300,6 +306,12 @@ RSpec.describe Mutant::Reporter::CLI do
   describe '#progress' do
     subject { object.progress(status) }
 
+    context 'when printing progress is disabled' do
+      let(:object) { super().with(print_progress: false) }
+
+      it_reports('')
+    end
+
     context 'with empty scheduler' do
       with(:env_result) { { subject_results: [] } }
 
@@ -329,6 +341,12 @@ RSpec.describe Mutant::Reporter::CLI do
 
   describe '#test_progress' do
     subject { object.test_progress(test_status) }
+
+    context 'when printing progress is disabled' do
+      let(:object) { super().with(print_progress: false) }
+
+      it_reports('')
+    end
 
     let(:tty?)      { true }
     let(:output_io) { instance_double(IO, winsize: [24, 80]) }

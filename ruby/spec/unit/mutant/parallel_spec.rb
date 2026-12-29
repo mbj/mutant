@@ -39,6 +39,7 @@ RSpec.describe Mutant::Parallel do
     let(:config) do
       Mutant::Parallel::Config.new(
         block:,
+        capture_output:   false,
         jobs:,
         on_process_start:,
         process_name:     'parallel-process',
@@ -74,6 +75,7 @@ RSpec.describe Mutant::Parallel do
         arguments: [
           {
             block:,
+            capture_output:   false,
             index:,
             on_process_start: config.on_process_start,
             process_name:     name,

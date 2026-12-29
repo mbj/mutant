@@ -130,6 +130,7 @@ module MutantSpec
       def parallel_config(sink)
         Mutant::Parallel::Config.new(
           block:            method(:check_generation),
+          capture_output:   true,
           jobs:             Etc.nprocessors,
           sink:,
           timeout:          nil,

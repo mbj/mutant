@@ -18,6 +18,7 @@ RSpec.describe Mutant::Parallel::Worker do
 
   let(:active_jobs)       { instance_double(Set)                                  }
   let(:block)             { ->(value) { value * 2 }                               }
+  let(:capture_output)    { true                                                  }
   let(:deadline)          { instance_double(Mutant::Timer::Deadline)              }
   let(:index)             { 0                                                     }
   let(:log_pipe)          { pipe(:log)                                            }
@@ -76,6 +77,7 @@ RSpec.describe Mutant::Parallel::Worker do
       pid:,
       config:          described_class::Config.new(
         block:,
+        capture_output:,
         index:,
         on_process_start:,
         process_name:,
@@ -422,6 +424,7 @@ RSpec.describe Mutant::Parallel::Worker do
     def apply
       described_class.start(
         block:,
+        capture_output:,
         index:,
         on_process_start:,
         process_name:,
@@ -541,6 +544,18 @@ RSpec.describe Mutant::Parallel::Worker do
 
     it 'starts worker (process)' do
       verify_events { expect(apply).to eql(expected_worker) }
+    end
+
+    context 'without capturing the output' do
+      let(:capture_output) { false }
+
+      let(:raw_expectations) do
+        super().reject { |expectation| expectation.fetch(:selector).equal?(:reopen) }
+      end
+
+      it 'starts worker (process) with the descriptors of the parent' do
+        verify_events { expect(apply).to eql(expected_worker) }
+      end
     end
   end
 end

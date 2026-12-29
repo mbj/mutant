@@ -143,6 +143,7 @@ module Mutant
           set(selection: @config.selection.with(attributes))
         end
 
+        # rubocop:disable Metrics/MethodLength
         def add_runner_options(parser)
           parser.separator('Runner:')
 
@@ -155,7 +156,11 @@ module Mutant
           parser.on('-t', '--mutation-timeout NUMBER', 'Per mutation analysis timeout') do |number|
             set(mutation: @config.mutation.with(timeout: Float(number)))
           end
+          parser.on('--debug-worker', 'Run a single worker with access to the terminal, to debug it') do
+            set(debug_worker: true)
+          end
         end
+        # rubocop:enable Metrics/MethodLength
 
         def add_reporter_options(parser)
           parser.separator('Reporting:')

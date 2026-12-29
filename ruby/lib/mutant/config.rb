@@ -10,6 +10,7 @@ module Mutant
   class Config
     include Adamantium, Anima.new(
       :coverage_criteria,
+      :debug_worker,
       :environment_variables,
       :expression_parser,
       :fail_fast,
@@ -81,6 +82,7 @@ module Mutant
     def merge(other)
       other.with(
         coverage_criteria:     coverage_criteria.merge(other.coverage_criteria),
+        debug_worker:          debug_worker || other.debug_worker,
         environment_variables: environment_variables.merge(other.environment_variables),
         fail_fast:             other.fail_fast.nil? ? fail_fast : other.fail_fast,
         hooks:                 hooks + other.hooks,
@@ -97,6 +99,22 @@ module Mutant
     # rubocop:enable Metrics/AbcSize
     # rubocop:enable Metrics/MethodLength
 
+    # Config with the consequences of its settings applied
+    #
+    # A debugger needs the terminal, and time.
+    #
+    # @return [Config]
+    def effective
+      return self unless debug_worker
+
+      with(
+        isolation: isolation.with(capture_output: false),
+        jobs:      1,
+        mutation:  mutation.with(timeout: nil),
+        reporter:  reporter.with(print_progress: false)
+      )
+    end
+
     # Load the configuration
     #
     # @param [Config] cli_config
@@ -111,7 +129,7 @@ module Mutant
           DEFAULT.with(
             jobs:     Etc.nprocessors,
             mutation: Mutation::Config::DEFAULT
-          ).merge(file_config).merge(env_config).merge(cli_config)
+          ).merge(file_config).merge(env_config).merge(cli_config).effective
         end
       end
     end

@@ -28,11 +28,11 @@ module Mutant
     # * Child process freezing after closing the pipes needs to be
     #   detected by parent process.
     class Fork < self
-      include(Adamantium, Anima.new(:world))
+      include(Adamantium, Anima.new(:capture_output, :world))
 
       READ_SIZE = 4096
 
-      ATTRIBUTES = %i[block deadline log_pipe result_pipe world].freeze
+      ATTRIBUTES = %i[block capture_output deadline log_pipe result_pipe world].freeze
 
       # Pipe abstraction
       class Pipe
@@ -209,8 +209,11 @@ module Mutant
         #
         # @return [undefined]
         def call
-          world.stderr.reopen(log_pipe)
-          world.stdout.reopen(log_pipe)
+          if capture_output
+            world.stderr.reopen(log_pipe)
+            world.stdout.reopen(log_pipe)
+          end
+
           result_pipe.syswrite(world.marshal.dump(block.call))
           result_pipe.close
         end
@@ -231,9 +234,10 @@ module Mutant
           Pipe.with(io) do |log|
             Parent.call(
               block:,
+              capture_output:,
               deadline:,
-              log_pipe:    log,
-              result_pipe: result,
+              log_pipe:       log,
+              result_pipe:    result,
               world:
             )
           end
