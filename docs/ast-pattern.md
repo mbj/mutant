@@ -51,6 +51,10 @@ Attributes are values, such as selectors for sends, constant and variable identi
 Descendants are children that represent other descendant nodes,
 such as receivers of method calls, if expression conditionals etc.
 
+Some nodes also have any number of children of the same kind, such as the arguments
+of sends and the members of arrays. They share one name, and the node matches when
+**any** of these children matches the pattern.
+
 Currently grouping is only supported for attributes.
 
 Future extensions of the syntax will allow alternating groups between nodes,
@@ -62,6 +66,34 @@ An index of the named children can be found in mutants
 of this data in future releases.
 
 ### More examples
+
+Matching a call with a certain argument
+
+```ruby
+raise NotImplementedError
+raise NotImplementedError, 'message'
+```
+
+Would be done with the following AST pattern:
+
+```
+send
+  { selector = raise
+    arguments = const{name=NotImplementedError}
+  }
+```
+
+Mutant still mutates the code around an ignored node. To ignore each method that only
+raises the error, match the method instead:
+
+```
+def
+  { body = send
+    { selector = raise
+      arguments = const{name=NotImplementedError}
+    }
+  }
+```
 
 Matching a logger statement with a block
 

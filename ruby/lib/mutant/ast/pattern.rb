@@ -74,12 +74,24 @@ module Mutant
           end
         end # Descendant
 
-        def match?(node)
-          fail NotImplementedError if variable
+        # Matches when any of the children in the variable part of the node does
+        class Variable
+          include Anima.new(:name, :pattern)
 
+          def match?(node)
+            Structure.for(node.type).variable.nodes(node).compact.any?(&pattern.public_method(:match?))
+          end
+
+          def syntax
+            "#{name}=#{pattern.syntax}"
+          end
+        end # Variable
+
+        def match?(node)
           node.type.eql?(type) \
             && (!attribute || attribute.match?(node)) \
-            && (!descendant || descendant.match?(node))
+            && (!descendant || descendant.match?(node)) \
+            && (!variable || variable.match?(node))
         end
 
         def syntax
@@ -89,7 +101,7 @@ module Mutant
       private
 
         def pair_syntax
-          pairs = [*attribute&.syntax, *descendant&.syntax]
+          pairs = [*attribute&.syntax, *descendant&.syntax, *variable&.syntax]
 
           return if pairs.empty?
 

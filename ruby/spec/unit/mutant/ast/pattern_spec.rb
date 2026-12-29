@@ -169,6 +169,54 @@ RSpec.describe Mutant::AST::Pattern do
       end
     end
 
+    context 'valid variable' do
+      let(:string) { 'send{arguments=const{name=Foo}}' }
+
+      let(:expected_node) do
+        Mutant::AST::Pattern::Node.new(
+          type:     :send,
+          variable: Mutant::AST::Pattern::Node::Variable.new(
+            name:    :arguments,
+            pattern: Mutant::AST::Pattern::Node.new(
+              type:      :const,
+              attribute: Mutant::AST::Pattern::Node::Attribute.new(
+                name:  :name,
+                value: Mutant::AST::Pattern::Node::Attribute::Value::Single.new(value: :Foo)
+              )
+            )
+          )
+        )
+      end
+
+      it 'returns expected node' do
+        expect(apply).to eql(right(expected_node))
+      end
+    end
+
+    context 'variable without equals sign' do
+      let(:string) { 'send{arguments const}' }
+
+      it 'returns expected error' do
+        expect(apply).to eql(left(<<~'MESSAGE'.strip))
+          Expected token type: eq but got: string
+          send{arguments const}
+                         ^^^^^
+        MESSAGE
+      end
+    end
+
+    context 'variable attributes' do
+      let(:string) { 'regopt{options=i}' }
+
+      it 'returns expected error' do
+        expect(apply).to eql(left(<<~'MESSAGE'.strip))
+          Node: regopt has no property named: options
+          regopt{options=i}
+                 ^^^^^^^
+        MESSAGE
+      end
+    end
+
     def self.selector_node(value)
       Mutant::AST::Pattern::Node.new(
         type:      :send,

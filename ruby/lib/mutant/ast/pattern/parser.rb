@@ -44,40 +44,39 @@ module Mutant
         def parse_node
           structure = parse_node_type
 
-          attribute, descendant = nil
+          Node.new(type: structure.type, **parse_properties(structure))
+        end
+
+        def parse_properties(structure)
+          properties = {}
 
           if optional(:properties_start)
-            loop do
-              break if optional(:properties_end)
-
-              name = expect(:string)
-
-              name_sym = name.value.to_sym
-
-              if structure.maybe_attribute(name_sym)
-                expect(:eq)
-                attribute = parse_attribute(name_sym)
-                next
-              end
-
-              if structure.maybe_descendant(name_sym)
-                expect(:eq)
-                descendant = parse_descendant(name_sym)
-                next
-              end
-
-              error(
-                message: "Node: #{structure.type} has no property named: #{name_sym}",
-                token:   name
-              )
-            end
+            parse_property(structure, properties) until optional(:properties_end)
           end
 
-          Node.new(
-            attribute:,
-            descendant:,
-            type:       structure.type
+          properties
+        end
+
+        def parse_property(structure, properties)
+          token = expect(:string)
+          name  = token.value.to_sym
+          type  = property_type(structure, name) or error(
+            message: "Node: #{structure.type} has no property named: #{name}",
+            token:
           )
+
+          expect(:eq)
+          properties[type] = __send__(:"parse_#{type}", name)
+        end
+
+        def property_type(structure, name)
+          if structure.maybe_attribute(name)
+            :attribute
+          elsif structure.maybe_descendant(name)
+            :descendant
+          elsif structure.maybe_variable_descendants(name)
+            :variable
+          end
         end
 
         def parse_attribute(name)
@@ -103,6 +102,13 @@ module Mutant
 
         def parse_descendant(name)
           Node::Descendant.new(
+            name:,
+            pattern: parse_node
+          )
+        end
+
+        def parse_variable(name)
+          Node::Variable.new(
             name:,
             pattern: parse_node
           )

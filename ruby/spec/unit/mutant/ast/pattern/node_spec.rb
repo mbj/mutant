@@ -83,6 +83,40 @@ RSpec.describe Mutant::AST::Pattern::Node do
       end
     end
 
+    context 'with variable' do
+      let(:instance) do
+        described_class.new(
+          type:     :send,
+          variable: described_class::Variable.new(
+            name:    :arguments,
+            pattern: described_class.new(type: :int)
+          )
+        )
+      end
+
+      it 'returns expected value' do
+        expect(apply).to eql('send{arguments=int}')
+      end
+    end
+
+    context 'with attribute, descendant and variable' do
+      let(:instance) do
+        described_class.new(
+          type:       :send,
+          attribute:,
+          descendant:,
+          variable:   described_class::Variable.new(
+            name:    :arguments,
+            pattern: described_class.new(type: :str)
+          )
+        )
+      end
+
+      it 'returns expected value' do
+        expect(apply).to eql('send{selector=foo receiver=int arguments=str}')
+      end
+    end
+
     context 'with attribute and descendant' do
       let(:instance) do
         described_class.new(
@@ -241,14 +275,69 @@ RSpec.describe Mutant::AST::Pattern::Node do
       let(:instance) do
         described_class.new(
           type:     :send,
-          variable: Object.new
+          variable: described_class::Variable.new(
+            name:    :arguments,
+            pattern: described_class.new(type: :const)
+          )
         )
       end
 
-      let(:node) { s(:send, nil, :foo, s(:int, 1)) }
+      context 'when the first child matches' do
+        let(:node) { s(:send, nil, :foo, s(:const, nil, :Foo), s(:int, 1)) }
 
-      it 'raises not implemented error' do
-        expect { apply }.to raise_error(NotImplementedError)
+        it 'returns true' do
+          expect(apply).to be(true)
+        end
+      end
+
+      context 'when the last child matches' do
+        let(:node) { s(:send, nil, :foo, s(:int, 1), s(:const, nil, :Foo)) }
+
+        it 'returns true' do
+          expect(apply).to be(true)
+        end
+      end
+
+      context 'when only a fixed child matches' do
+        let(:node) { s(:send, s(:const, nil, :Foo), :foo, s(:int, 1)) }
+
+        it 'returns false' do
+          expect(apply).to be(false)
+        end
+      end
+
+      context 'when there are no children' do
+        let(:node) { s(:send, nil, :foo) }
+
+        it 'returns false' do
+          expect(apply).to be(false)
+        end
+      end
+
+      context 'when the node has another type' do
+        let(:node) { s(:csend, s(:self), :foo, s(:const, nil, :Foo)) }
+
+        it 'returns false' do
+          expect(apply).to be(false)
+        end
+      end
+
+      context 'when a child is absent' do
+        let(:instance) do
+          described_class.new(
+            type:     :case,
+            variable: described_class::Variable.new(
+              name:    :members,
+              pattern: described_class.new(type: :int)
+            )
+          )
+        end
+
+        let(:node) { s(:case, nil, s(:when, s(:int, 1), nil), nil) }
+
+        it 'returns false' do
+          expect(apply).to be(false)
+        end
       end
     end
   end
