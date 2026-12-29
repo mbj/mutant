@@ -5,6 +5,20 @@ module Mutant
   class Parser
     include Adamantium, Equalizer.new
 
+    # Parse source into AST
+    #
+    # @param [String] source
+    #
+    # @return [Either<Exception, AST>]
+    def self.parse(source)
+      Unparser.parse_ast_either(source).fmap do |ast|
+        AST.new(
+          comment_associations: ::Parser::Source::Comment.associate_by_identity(ast.node, ast.comments),
+          node:                 ast.node
+        )
+      end
+    end
+
     # Initialize object
     #
     # @return [undefined]
@@ -18,19 +32,7 @@ module Mutant
     #
     # @return [AST::Node]
     def call(path)
-      @cache[path.expand_path] ||= parse(path.read)
+      @cache[path.expand_path] ||= self.class.parse(path.read).from_right
     end
-
-  private
-
-    def parse(source)
-      ast = Unparser.parse_ast_either(source).from_right
-
-      AST.new(
-        comment_associations: ::Parser::Source::Comment.associate_by_identity(ast.node, ast.comments),
-        node:                 ast.node
-      )
-    end
-
   end # Parser
 end # Mutant

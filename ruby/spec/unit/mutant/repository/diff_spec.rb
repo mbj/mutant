@@ -43,6 +43,7 @@ RSpec.describe Mutant::Repository::Diff do
     ]
   end
 
+  let(:blob)                   { '0123456789abcdef0123456789abcdef01234567' }
   let(:file_diff_expectations) { [] }
 
   let(:allowed_paths) do
@@ -182,7 +183,7 @@ RSpec.describe Mutant::Repository::Diff do
     context 'when file is touched in the diff' do
       let(:index_stdout) do
         <<~STR
-          :000000 000000 0000000000000000000000000000000000000000 0000000000000000000000000000000000000000 M\tbar.rb
+          :100644 100644 #{blob} 0000000000000000000000000000000000000000 M\tbar.rb
           :000000 000000 0000000000000000000000000000000000000000 0000000000000000000000000000000000000000 M\tbaz.rb
         STR
       end
@@ -194,8 +195,32 @@ RSpec.describe Mutant::Repository::Diff do
             selector:  :capture_command,
             arguments: [%w[git diff-index --unified=0 to_rev -- /foo/bar.rb]],
             reaction:  { return: mk_command_status_result(diff_stdout) }
+          },
+          *blob_expectations
+        ]
+      end
+
+      let(:blob_expectations) do
+        [
+          {
+            receiver:  world,
+            selector:  :capture_command,
+            arguments: [%W[git cat-file blob #{blob}]],
+            reaction:  { return: blob_result }
           }
         ]
+      end
+
+      let(:blob_result) { mk_command_status_result(old_source) }
+      let(:old_source)  { "\n\n\ndef a\nend\n" }
+      let(:new_source)  { "\n\n\ndef b\nend\n" }
+
+      before do
+        root = allowed_paths.fetch('/foo')
+
+        allow(path).to receive_messages(binread: new_source, read: new_source)
+        allow(root).to receive(:join).and_call_original
+        allow(root).to receive(:join).with(allowed_paths.fetch('bar.rb').to_s).and_return(path)
       end
 
       context 'and diff touches the line range' do
@@ -215,6 +240,40 @@ RSpec.describe Mutant::Repository::Diff do
         it 'returns true' do
           verify_events { expect(apply).to be(true) }
         end
+
+        context 'but not the code of the method' do
+          let(:old_code)   { "\n\ndef b()\n # é\n 'é'\nend\n" }
+          let(:old_source) { old_code.b                       }
+          let(:new_source) { "\n\n\ndef b\n 'é'\nend\n"       }
+
+          it 'returns false' do
+            verify_events { expect(apply).to be(false) }
+          end
+
+          it 'parses the output of git as UTF-8' do
+            allow(Mutant::Parser).to receive(:parse).and_call_original
+
+            verify_events { apply }
+
+            expect(Mutant::Parser).to have_received(:parse).with(old_code)
+          end
+        end
+
+        context 'and the old source does not parse' do
+          let(:old_source) { 'def b' }
+
+          it 'returns true' do
+            verify_events { expect(apply).to be(true) }
+          end
+        end
+
+        context 'and git does not know the old source' do
+          let(:blob_result) { left(instance_double(Mutant::World::CommandStatus)) }
+
+          it 'returns true' do
+            verify_events { expect(apply).to be(true) }
+          end
+        end
       end
 
       context 'and diff removes a line inside of the line range' do
@@ -233,6 +292,8 @@ RSpec.describe Mutant::Repository::Diff do
       end
 
       context 'and diff removes a line right before the line range' do
+        let(:blob_expectations) { [] }
+
         let(:diff_stdout) do
           <<~'DIFF'
             --- bar.rb
@@ -248,6 +309,8 @@ RSpec.describe Mutant::Repository::Diff do
       end
 
       context 'and diff removes a line right after the line range' do
+        let(:blob_expectations) { [] }
+
         let(:diff_stdout) do
           <<~'DIFF'
             --- bar.rb
@@ -272,13 +335,8 @@ RSpec.describe Mutant::Repository::Diff do
           DIFF
         end
 
-        before do
-          root = allowed_paths.fetch('/foo')
-
-          allow(path).to receive_messages(binread: "a\nb\n# c\nd\ne\n", read: "a\nb\n# c\nd\ne\n")
-          allow(root).to receive(:join).and_call_original
-          allow(root).to receive(:join).with(allowed_paths.fetch('bar.rb').to_s).and_return(path)
-        end
+        let(:new_source) { "a\nb\n# c\ndef d\nend\n"                   }
+        let(:old_source) { "a\nb\n# mutant:disable\n# c\ndef d\nend\n" }
 
         it 'returns true' do
           verify_events { expect(apply).to be(true) }
@@ -286,6 +344,8 @@ RSpec.describe Mutant::Repository::Diff do
       end
 
       context 'and diff does not touch the line range' do
+        let(:blob_expectations) { [] }
+
         let(:diff_stdout) do
           <<~'DIFF'
             --- bar.rb

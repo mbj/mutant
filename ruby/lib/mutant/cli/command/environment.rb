@@ -113,7 +113,7 @@ module Mutant
           parser.on('--start-subject EXPRESSION', 'Start mutation testing at a specific subject') do |pattern|
             add_matcher(:start_expressions, @config.expression_parser.call(pattern).from_right)
           end
-          parser.on('--since REVISION', 'Only select subjects touched since REVISION') do |revision|
+          parser.on('--since REVISION', 'Only select subjects changed since REVISION') do |revision|
             add_matcher(:diffs, Repository::Diff.new(to: revision, world:))
           end
         end
