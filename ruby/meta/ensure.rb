@@ -300,3 +300,159 @@ Mutant::Meta::Example.add :ensure do
   mutation 'begin; foo; ensure; self.each { qux }; end'
   mutation 'begin; foo; end'
 end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; /foo/ =~ bar; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; /foo/ =~ bar; end'
+  mutation 'begin; // =~ bar; ensure; baz; end'
+  mutation 'begin; /nomatch\\A/ =~ bar; ensure; baz; end'
+  mutation 'begin; /foo/ =~ nil; ensure; baz; end'
+  mutation 'begin; /foo/ =~ bar; ensure; nil; end'
+  mutation 'begin; (/foo/ =~ bar).tap { baz }; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; not(foo && bar); ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; not(foo && bar); end'
+  mutation 'begin; nil; ensure; baz; end'
+  mutation 'begin; foo && bar; ensure; baz; end'
+  mutation 'begin; !foo; ensure; baz; end'
+  mutation 'begin; !bar; ensure; baz; end'
+  mutation 'begin; not(foo || bar); ensure; baz; end'
+  mutation 'begin; not(nil && bar); ensure; baz; end'
+  mutation 'begin; not(foo && nil); ensure; baz; end'
+  mutation 'begin; not(foo && bar); ensure; nil; end'
+  mutation 'begin; (not(foo && bar)).tap { baz }; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; not(foo || bar); ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; not(foo || bar); end'
+  mutation 'begin; nil; ensure; baz; end'
+  mutation 'begin; foo || bar; ensure; baz; end'
+  mutation 'begin; !foo; ensure; baz; end'
+  mutation 'begin; !bar; ensure; baz; end'
+  mutation 'begin; not(foo && bar); ensure; baz; end'
+  mutation 'begin; !unless foo; bar; end; ensure; baz; end'
+  mutation 'begin; not(nil || bar); ensure; baz; end'
+  mutation 'begin; not(foo || nil); ensure; baz; end'
+  mutation 'begin; not(foo || bar); ensure; nil; end'
+  mutation 'begin; (not(foo || bar)).tap { baz }; end'
+end
+
+# Ruby only rejects a receiver that has no value on any path
+Mutant::Meta::Example.add :ensure do
+  source 'begin; foo && return; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; foo and return; end'
+  mutation 'begin; nil; ensure; baz; end'
+  mutation 'begin; foo; ensure; baz; end'
+  mutation 'begin; return; ensure; baz; end'
+  mutation 'begin; foo or return; ensure; baz; end'
+  mutation 'begin; nil and return; ensure; baz; end'
+  mutation 'begin; foo && nil; ensure; baz; end'
+  mutation 'begin; foo and return; ensure; nil; end'
+  mutation 'begin; (foo and return).tap { baz }; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; case foo; when bar then return; end; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; case foo; when bar; return; end; end'
+  mutation 'begin; nil; ensure; baz; end'
+  mutation 'begin; case nil; when bar; return; end; ensure; baz; end'
+  mutation 'begin; case foo; when bar; nil; end; ensure; baz; end'
+  mutation 'begin; case foo; when nil; return; end; ensure; baz; end'
+  mutation 'begin; case foo; when bar; return; end; ensure; nil; end'
+  mutation 'begin; case foo; when bar; return; end.tap { baz }; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; case foo; when bar then return; else return; end; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; case foo; when bar; return; else return; end; end'
+  mutation 'begin; nil; ensure; baz; end'
+  mutation 'begin; case nil; when bar; return; else return; end; ensure; baz; end'
+  mutation 'begin; case foo; when bar; nil; else return; end; ensure; baz; end'
+  mutation 'begin; case foo; when nil; return; else return; end; ensure; baz; end'
+  mutation 'begin; case foo; when bar; return; else nil; end; ensure; baz; end'
+  mutation 'begin; case foo; when bar; return; end; ensure; baz; end'
+  mutation 'begin; case foo; when bar; return; else return; end; ensure; nil; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; case foo; in bar then return; else 1; end; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; case foo; in bar then return; else 1; end; end'
+  mutation 'begin; case nil; in bar then return; else 1; end; ensure; baz; end'
+  mutation 'begin; case foo; in bar then nil; else 1; end; ensure; baz; end'
+  mutation 'begin; case foo; in bar then return; else nil; end; ensure; baz; end'
+  mutation 'begin; case foo; in bar then return; else 0; end; ensure; baz; end'
+  mutation 'begin; case foo; in bar then return; else 2; end; ensure; baz; end'
+  mutation 'begin; case foo; in bar then return; else 167; end; ensure; baz; end'
+  mutation 'begin; case foo; in bar then return; end; ensure; baz; end'
+  mutation 'begin; case foo; in bar then return; else 1; end; ensure; nil; end'
+  mutation 'begin; case foo; in bar then return; else 1; end.tap { baz }; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; foo rescue return; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; foo; rescue; return; end'
+  mutation 'begin; nil; rescue; return; ensure; baz; end'
+  mutation 'begin; foo; ensure; baz; end'
+  mutation 'begin; foo; rescue; nil; ensure; baz; end'
+  mutation 'begin; foo; return; ensure; baz; end'
+  mutation 'begin; foo; rescue; return; ensure; nil; end'
+  mutation 'begin; begin; foo; rescue; return; end.tap { baz }; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; begin; foo; rescue; return; else return; end; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; begin; foo; rescue; return; else return; end; end'
+  mutation 'begin; begin; nil; rescue; return; else return; end; ensure; baz; end'
+  mutation 'begin; begin; foo; end; ensure; baz; end'
+  mutation 'begin; begin; foo; rescue; nil; else return; end; ensure; baz; end'
+  mutation 'begin; begin; foo; return; end; ensure; baz; end'
+  mutation 'begin; begin; foo; rescue; return; else nil; end; ensure; baz; end'
+  mutation 'begin; nil; ensure; baz; end'
+  mutation 'begin; begin; foo; rescue; return; else return; end; ensure; nil; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; begin; return; rescue; return; end; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; begin; return; rescue; return; end; end'
+  mutation 'begin; begin; nil; rescue; return; end; ensure; baz; end'
+  mutation 'begin; begin; return; end; ensure; baz; end'
+  mutation 'begin; begin; return; rescue; nil; end; ensure; baz; end'
+  mutation 'begin; begin; return; return; end; ensure; baz; end'
+  mutation 'begin; nil; ensure; baz; end'
+  mutation 'begin; begin; return; rescue; return; end; ensure; nil; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; begin; return; ensure; foo; end; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; begin; return; ensure; foo; end; end'
+  mutation 'begin; begin; return; end; ensure; baz; end'
+  mutation 'begin; begin; nil; ensure; foo; end; ensure; baz; end'
+  mutation 'begin; begin; return; ensure; nil; end; ensure; baz; end'
+  mutation 'begin; nil; ensure; baz; end'
+  mutation 'begin; begin; return; ensure; foo; end; ensure; nil; end'
+end
