@@ -23,7 +23,7 @@ module Mutant
       include Adamantium, Anima.new(:config, :connection, :log_reader, :pid, :response_reader)
 
       def self.start(**attributes)
-        start_config(Config.new(**attributes))
+        start_config(Config.new(attributes))
       end
 
       # rubocop:disable Metrics/MethodLength
