@@ -68,6 +68,13 @@ module Mutant
             class Root < self
               NAME        = 'test'
               SUBCOMMANDS = EMPTY_ARRAY
+
+            private
+
+              # `mutant test run` is the same as `mutant test`
+              def parse(arguments)
+                super(arguments.first.eql?('run') ? arguments.drop(1) : arguments)
+              end
             end
           end
 
@@ -90,7 +97,9 @@ module Mutant
               unselected = available.reject(&env.selected_tests.public_method(:include?))
 
               print("Unselected tests in environment: #{unselected.length} of #{available.length}")
-              unselected.each { |test| print("#{test.identification} (#{test.expressions.map(&:syntax).join(', ')})") }
+              unselected.each do |test|
+                print("#{test.identification} (#{test.expressions.to_set(&:syntax).join(', ')})")
+              end
 
               Either::Right.new(nil)
             end

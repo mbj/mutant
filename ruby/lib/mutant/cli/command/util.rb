@@ -20,7 +20,7 @@ module Mutant
               end
             end
 
-            if @targets.map(&method(:print_mutations)).all?
+            if @targets.reject(&method(:print_mutations)).empty?
               Either::Right.new(nil)
             else
               Either::Left.new('Invalid mutation detected!')

@@ -1272,6 +1272,33 @@ RSpec.describe Mutant::CLI do
       include_examples 'with config path'
     end
 
+    context 'test' do
+      include_context 'environment'
+
+      let(:expected_exit) { true }
+
+      let(:expected_events) do
+        [
+          %i[record config],
+          [:load_config, { cli_config: expected_cli_config, path: expected_config_path, world: }],
+          [:test_bootstrap, Mutant::Env.empty(world, bootstrap_config)],
+          [:test_runner, env]
+        ]
+      end
+
+      [%w[test], %w[test run]].each do |command|
+        context "called as #{command.join(' ')}" do
+          let(:arguments) { [*command, '--jobs', '2', 'test/models'] }
+
+          let(:expected_cli_config) do
+            super().with(integration: super().integration.with(arguments: %w[test/models]), jobs: 2)
+          end
+
+          include_examples 'CLI run'
+        end
+      end
+    end
+
     context 'environment subject list --print-warnings' do
       include_context 'environment'
 

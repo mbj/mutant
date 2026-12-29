@@ -82,6 +82,26 @@ RSpec.describe Mutant::Integration::TestFiles do
       end
     end
 
+    context 'with a vendored file' do
+      let(:arguments) { %w[checks/vendor/gem/d_test.rb] }
+
+      it 'requires it' do
+        apply
+
+        expect(required).to eql(absolute('checks/vendor/gem/d_test.rb'))
+      end
+    end
+
+    context 'with a pattern that matches directories' do
+      let(:arguments) { %w[check*] }
+
+      it 'requires the test files below them' do
+        apply
+
+        expect(required).to eql(absolute('checks/deep/test_c.rb'))
+      end
+    end
+
     context 'with an argument that matches no files' do
       let(:arguments) { %w[test missing] }
 
