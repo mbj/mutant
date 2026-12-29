@@ -9,7 +9,10 @@ RSpec.describe Mutant::Result do
         [[1]]
       end
 
+      def empty = []
+
       sum :length, :collection
+      sum :size, :empty, 0.0
     end.new(runtime: 3.0, killtime: 1.0)
   end
 
@@ -20,6 +23,7 @@ RSpec.describe Mutant::Result do
 
     it 'it makes DSL methods from Mutant::Result available' do
       expect(object.length).to be(1)
+      expect(object.size).to eql(0.0)
     end
   end
 end

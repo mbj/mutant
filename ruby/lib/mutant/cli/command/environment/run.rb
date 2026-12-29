@@ -43,6 +43,8 @@ module Mutant
             ===============
           MESSAGE
 
+          INCOMPLETE_MESSAGE = 'Stopped before all mutations ran, exiting nonzero!'
+
         private
 
           def action
@@ -74,10 +76,12 @@ module Mutant
           end
 
           def from_result(result)
-            if result.success?
+            if !result.success?
+              Either::Left.new(failure_message(result))
+            elsif result.complete?
               Either::Right.new(nil)
             else
-              Either::Left.new(failure_message(result))
+              Either::Left.new(INCOMPLETE_MESSAGE)
             end
           end
 

@@ -269,8 +269,8 @@ RSpec.describe Mutant::Config do
 
     let(:cli_config)            { Mutant::Config::DEFAULT                }
     let(:environment_variables) { {}                                     }
-    let(:nprocessors)           { instance_double(Integer, :nprocessors) }
-    let(:path)                  { nil                                    }
+    let(:nprocessors)           { 12 }
+    let(:path)                  { nil }
 
     let(:world) do
       instance_double(Mutant::World, environment_variables:, pathname:)
@@ -334,6 +334,16 @@ RSpec.describe Mutant::Config do
               )
             )
           )
+        end
+      end
+
+      [0, -1].each do |jobs|
+        context "with #{jobs} jobs" do
+          let(:cli_config) { Mutant::Config::DEFAULT.with(jobs:) }
+
+          it 'returns an error' do
+            expect(apply).to eql(left("The number of jobs has to be at least 1, but is #{jobs}"))
+          end
         end
       end
 

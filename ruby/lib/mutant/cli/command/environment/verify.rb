@@ -13,13 +13,7 @@ module Mutant
 
           def analyze(environment) = Verification.call(environment)
 
-          def from_result(result)
-            if result.success?
-              Either::Right.new(nil)
-            else
-              Either::Left.new('Verification failed, exiting nonzero!')
-            end
-          end
+          def failure_message(_result) = 'Verification failed, exiting nonzero!'
         end # Verify
       end # Environment
     end # Command

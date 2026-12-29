@@ -15,6 +15,7 @@ RSpec.describe 'Mutant::Result::ClassMethods' do
       extend Mutant::Result.const_get(:ClassMethods)
 
       sum :length, :collection
+      sum :size, :collection, 0.0
 
       delegate :to_set, :collection
     end
@@ -31,7 +32,7 @@ RSpec.describe 'Mutant::Result::ClassMethods' do
 
     before do
       # memoization behavior
-      expect(collection).to receive(:map)
+      expect(collection).to receive(:sum)
         .once
         .and_call_original
 
@@ -48,6 +49,14 @@ RSpec.describe 'Mutant::Result::ClassMethods' do
       let(:collection) { [[1], [2, 3]] }
 
       it { is_expected.to be(3) }
+    end
+  end
+
+  describe '#sum with an initial value' do
+    let(:collection) { [[1], [2, 3]] }
+
+    it 'adds to the initial value' do
+      expect(object.size).to eql(3.0)
     end
   end
 
