@@ -50,9 +50,11 @@ module Mutant
               .bind(&method(:verify_usage))
               .bind(&method(:validate_tests))
               .bind(&method(:validate_subjects))
-              .bind(&Mutation::Runner.public_method(:call))
+              .bind(&method(:analyze))
               .bind(&method(:from_result))
           end
+
+          def analyze(environment) = Mutation::Runner.call(environment)
 
           def validate_tests(environment)
             if environment.integration.available_tests.empty?

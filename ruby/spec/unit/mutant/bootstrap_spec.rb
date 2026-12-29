@@ -387,6 +387,7 @@ RSpec.describe Mutant::Bootstrap do
         let(:expected_subjects) { all_subjects.drop(1)                                 }
         let(:failing_subject)   { all_subjects.first                                   }
         let(:stderr)            { instance_double(IO, :stderr, puts: nil)              }
+        let(:env_with_scopes)   { super().with(skipped_subjects: [failing_subject])    }
 
         before do
           allow(world).to receive_messages(stderr:)

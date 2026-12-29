@@ -209,7 +209,7 @@ RSpec.describe Mutant::CLI do
       message = <<~MESSAGE
         mutant environment: Missing required subcommand!
 
-        usage: mutant environment <subject|show|irb|test> [options]
+        usage: mutant environment <subject|show|irb|test|verify> [options]
 
         Summary: Environment subcommands
 
@@ -228,6 +228,7 @@ RSpec.describe Mutant::CLI do
         show    - Display environment without coverage analysis
         irb     - Run irb with mutant environment loaded
         test    - test subcommands
+        verify  - Run the tests of each subject on the original code
       MESSAGE
 
       let(:arguments) { %w[environment] }
@@ -638,7 +639,7 @@ RSpec.describe Mutant::CLI do
 
     make do
       message = <<~MESSAGE
-        usage: mutant environment <subject|show|irb|test> [options]
+        usage: mutant environment <subject|show|irb|test|verify> [options]
 
         Summary: Environment subcommands
 
@@ -657,6 +658,7 @@ RSpec.describe Mutant::CLI do
         show    - Display environment without coverage analysis
         irb     - Run irb with mutant environment loaded
         test    - test subcommands
+        verify  - Run the tests of each subject on the original code
       MESSAGE
 
       {
@@ -787,6 +789,11 @@ RSpec.describe Mutant::CLI do
 
         allow(Mutant::Mutation::Runner).to receive(:call) do |env|
           events << [:runner, env]
+          runner_result
+        end
+
+        allow(Mutant::Verification).to receive(:call) do |env|
+          events << [:verification, env]
           runner_result
         end
 
@@ -1024,6 +1031,46 @@ RSpec.describe Mutant::CLI do
           config = super()
 
           config.with(integration: config.integration.with(arguments: %w[spec/unit]))
+        end
+
+        include_examples 'CLI run'
+      end
+    end
+
+    context 'environment verify' do
+      include_context 'environment'
+
+      let(:arguments)     { %w[environment verify]                                               }
+      let(:expected_exit) { true                                                                 }
+      let(:runner_result) { right(instance_double(Mutant::Verification::Result, success?: true)) }
+
+      let(:expected_events) do
+        [
+          %i[
+            record
+            config
+          ],
+          [
+            :bootstrap,
+            Mutant::Env.empty(world, bootstrap_config)
+          ],
+          [
+            :verification,
+            env
+          ]
+        ]
+      end
+
+      before { allow(Mutant::Config).to receive_messages(load: load_config_result) }
+
+      include_examples 'CLI run'
+
+      context 'when the verification fails' do
+        let(:expected_exit) { false                                                                 }
+        let(:runner_result) { right(instance_double(Mutant::Verification::Result, success?: false)) }
+
+        let(:expected_events) do
+          [*super(), [:stderr, :puts, 'Verification failed, exiting nonzero!']]
         end
 
         include_examples 'CLI run'

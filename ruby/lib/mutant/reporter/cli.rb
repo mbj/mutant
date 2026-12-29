@@ -35,6 +35,13 @@ module Mutant
       # @return [self]
       def test_start(env) = tap { write(format.test_start(env)) }
 
+      # Report verification start
+      #
+      # @param [Env] env
+      #
+      # @return [self]
+      def verification_start(env) = tap { write(format.verification_start(env)) }
+
       # Report progress object
       #
       # @param [Parallel::Status] status
@@ -46,6 +53,13 @@ module Mutant
       #
       # @return [self]
       def test_progress(status) = tap { write(format.test_progress(status)) }
+
+      # Report verification progress
+      #
+      # @param [Parallel::Status] status
+      #
+      # @return [self]
+      def verification_progress(status) = tap { write(format.verification_progress(status)) }
 
       # Report delay in seconds
       #
@@ -65,7 +79,7 @@ module Mutant
       #
       # @return [self]
       def report(env)
-        write_final_progress(env)
+        write_final(:progress, env)
         Printer::EnvResult.call(output:, object: env)
         self
       end
@@ -76,8 +90,19 @@ module Mutant
       #
       # @return [self]
       def test_report(env)
-        write_final_test_progress(env)
+        write_final(:test_progress, env)
         Printer::Test::EnvResult.call(output:, object: env)
+        self
+      end
+
+      # Report verification result
+      #
+      # @param [Verification::Result] result
+      #
+      # @return [self]
+      def verification_report(result)
+        write_final(:verification_progress, result)
+        Printer::Verification::Result.call(output:, object: result)
         self
       end
 
@@ -87,27 +112,15 @@ module Mutant
         output.write(frame)
       end
 
-      def write_final_progress(env)
+      def write_final(progress, result)
         return unless format.tty
 
-        final_status = Parallel::Status.new(
+        status = Parallel::Status.new(
           active_jobs: Set.new,
           done:        true,
-          payload:     env
+          payload:     result
         )
-        write(format.progress(final_status))
-        output.puts
-      end
-
-      def write_final_test_progress(env)
-        return unless format.tty
-
-        final_status = Parallel::Status.new(
-          active_jobs: Set.new,
-          done:        true,
-          payload:     env
-        )
-        write(format.test_progress(final_status))
+        write(format.public_send(progress, status))
         output.puts
       end
 
