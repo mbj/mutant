@@ -4,18 +4,21 @@ module Mutant
   class Mutation
     class Config
       include Anima.new(
+        :hooks,
         :ignore_patterns,
         :operators,
         :timeout
       )
 
       EMPTY = new(
+        hooks:           Hooks.empty,
         ignore_patterns: [],
         operators:       nil,
         timeout:         nil
       )
 
       DEFAULT = new(
+        hooks:           Hooks.empty,
         ignore_patterns: [],
         operators:       Mutation::Operators::Light.new,
         timeout:         5.0

@@ -4,7 +4,7 @@ Mutant provides a hooks system that allows to inject custom behavior at critical
 
 ## Available Hooks
 
-Mutant provides 8 different hook types that fire at various stages of execution:
+Mutant provides 9 different hook types that fire at various stages of execution:
 
 ### Environment Hooks
 
@@ -22,6 +22,9 @@ Mutant provides 8 different hook types that fire at various stages of execution:
 
 ### Mutation Hooks
 
+- **`mutate_node`** - Runs for each AST node that mutant mutates
+  - Payload: `node:` (the `Parser::AST::Node` object)
+  - Returns: an array of nodes, which mutant adds to its own mutations of the node
 - **`mutation_insert_pre`** - Runs before a mutation is inserted into the code
   - Payload: `mutation:` (the `Mutant::Mutation` object)
 - **`mutation_insert_post`** - Runs after a mutation is inserted
@@ -65,6 +68,43 @@ end
 ### Rails Application with Database Isolation
 
 Rails projects use these hooks to eager-load the application (so subjects are discoverable) and to give each parallel worker its own database. The full configuration — including the recommended `env_infection_post` eager-load hook and PostgreSQL and SQLite per-worker isolation examples — lives in [Rails Integration](/docs/rails.md).
+
+### Additional Mutations
+
+Use `mutate_node` to add mutations that mutant does not have, such as those for the methods of a framework.
+This example mutates `foo` to `foo!`:
+
+```ruby
+hooks.register(:mutate_node) do |node:|
+  case node
+  in [:send, receiver, :foo, *arguments]
+    [node.updated(nil, [receiver, :foo!, *arguments])]
+  else
+    []
+  end
+end
+```
+
+Mutant does not run the hook for nodes that match `ignore_patterns`.
+
+### Sharing Hooks in a Gem
+
+A hook file can pass `hooks` to a gem, which registers its hooks on it:
+
+```ruby
+require 'your_gem'
+
+YourGem.register(hooks)
+```
+
+```ruby
+# In the gem
+module YourGem
+  def self.register(hooks)
+    hooks.register(:mutate_node) { |node:| Mutations.call(node) }
+  end
+end
+```
 
 ### Mutation Instrumentation
 
@@ -165,7 +205,7 @@ hooks.register(:invalid_hook_name) do
 end
 ```
 
-Valid hook names are limited to the 8 hooks listed at the top of this document.
+Valid hook names are limited to the 9 hooks listed at the top of this document.
 
 ## Notes
 

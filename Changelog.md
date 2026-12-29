@@ -136,6 +136,10 @@
   either.
   [#1690](https://github.com/mbj/mutant/issues/1690)
 
+* Add the hook `mutate_node`. It returns additional mutations of a node, so a gem
+  can add mutations for the methods of a framework. See
+  [Hooks](/docs/hooks.md#additional-mutations).
+
 * Report an exception while generating the mutations of a subject, and continue
   without that subject. Such an exception used to stop the whole run.
   [#1105](https://github.com/mbj/mutant/issues/1105)

@@ -7,6 +7,7 @@ module Mutant
     DEFAULTS = %i[
       env_infection_post
       env_infection_pre
+      mutate_node
       mutation_insert_post
       mutation_insert_pre
       mutation_worker_process_start
@@ -42,6 +43,16 @@ module Mutant
       map.fetch(name).each { |block| block.call(**payload) }
 
       self
+    end
+
+    # Run hooks that return an array
+    #
+    # @return [Array<Object>]
+    #   the elements of all returned arrays
+    def collect(name, **payload)
+      Hooks.assert_name(name)
+
+      map.fetch(name).flat_map { |block| block.call(**payload) }
     end
 
     class Builder

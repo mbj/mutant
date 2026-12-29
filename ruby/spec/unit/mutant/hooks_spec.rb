@@ -141,6 +141,30 @@ RSpec.describe Mutant::Hooks do
     end
   end
 
+  describe '#collect' do
+    let(:name) { :mutate_node }
+
+    subject do
+      builder = described_class::Builder.new
+
+      builder.register(:mutate_node) { |node:| [node, :a] }
+      builder.register(:mutate_node) { |**| []            }
+      builder.register(:mutate_node) { |node:| [[node]]   }
+
+      builder.to_hooks
+    end
+
+    def apply
+      subject.collect(name, node: :node)
+    end
+
+    include_context 'unknown hook name'
+
+    it 'returns the elements of the arrays that the blocks return' do
+      expect(apply).to eql([:node, :a, [:node]])
+    end
+  end
+
   describe '.load_pathname' do
     def apply
       described_class.load_pathname(pathname)

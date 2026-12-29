@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe Mutant::Bootstrap do
-  let(:hooks)                { instance_double(Mutant::Hooks)         }
+  let(:hooks)                { instance_double(Mutant::Hooks, collect: []) }
   let(:integration)          { instance_double(Mutant::Integration)   }
   let(:integration_result)   { Mutant::Either::Right.new(integration) }
   let(:kernel)               { fake_kernel.new                        }
@@ -638,7 +638,7 @@ RSpec.describe Mutant::Bootstrap do
 
             Mutant::Matcher::Scope
               .new(scope:)
-              .call(Mutant::Env.empty(world, config)).last
+              .call(Mutant::Env.empty(world, config).with(hooks:)).last
           end
 
           let(:start_expressions) { [last_subject.expression] }

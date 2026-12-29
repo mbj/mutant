@@ -49,7 +49,7 @@ module Mutant
           input:             node,
           local_variables:,
           parent:
-        )
+        ) | (config.hooks.collect(:mutate_node, node:) - [node])
       end
       # rubocop:enable Metrics/ParameterLists
 
