@@ -20,7 +20,6 @@ module Mutant
         class Evaluator < Evaluator
           # Terminology note: the "receiver" is the `self` in `class << self`
           CONST_NAME_INDEX      = 1
-          MATCH_NODE_TYPE       = :def
           NAME_INDEX            = 0
           SCLASS_RECEIVER_INDEX = 0
           SUBJECT_CLASS         = Subject::Method::Metaclass

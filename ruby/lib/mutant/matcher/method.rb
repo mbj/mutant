@@ -128,6 +128,7 @@ module Mutant
         def ast
           env.parser.call(source_path)
         end
+        memoize :ast
 
         def source_path
           env.world.pathname.new(source_location.first)
@@ -153,8 +154,8 @@ module Mutant
           return unless relevant_source_file?
 
           ast
-            .on_line(source_line)
-            .select { |view| view.node.type.eql?(self.class::MATCH_NODE_TYPE) && match?(view.node) }
+            .method_views(source_line)
+            .select { |view| match?(view.node) }
             .last
         end
         memoize :matched_view

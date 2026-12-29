@@ -6,6 +6,13 @@ module Mutant
     # rubocop:disable Metrics/MethodLength
     class Pattern
       class Parser
+        VALUE_PARSERS = {
+          group_start: :parse_attribute_group,
+          string:      :parse_attribute_value
+        }.freeze
+
+        private_constant(*constants(false))
+
         def initialize(tokens)
           @tokens        = tokens
           @next_position = 0
@@ -82,22 +89,21 @@ module Mutant
         def parse_attribute(name)
           Node::Attribute.new(
             name:,
-            value: parse_alternative(
-              group_start: method(:parse_attribute_group),
-              string:      method(:parse_attribute_value)
-            )
+            value: parse_value
           )
         end
 
-        def parse_alternative(alternatives)
+        def parse_value
           token = peek
 
-          alternatives.fetch(token.type) do
+          parser = VALUE_PARSERS.fetch(token.type) do
             error(
-              message: "Expected one of: #{alternatives.keys.join(',')} but got: #{token.type}",
+              message: "Expected one of: #{VALUE_PARSERS.keys.join(',')} but got: #{token.type}",
               token:
             )
-          end.call
+          end
+
+          __send__(parser)
         end
 
         def parse_descendant(name)

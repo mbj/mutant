@@ -46,45 +46,38 @@ RSpec.describe Mutant::AST do
     end
   end
 
-  describe '#on_line' do
+  describe '#method_views' do
     def apply(line)
-      object.on_line(line)
+      object.method_views(line)
     end
 
     let(:node) do
       Unparser.parse(<<~RUBY)
 
-        def foo
-          begin
-            1; 2
-          end
+        class Foo
+          def foo; end; def self.bar; end
         end
       RUBY
     end
 
-    context 'unpopulated line' do
-      it 'returns empty view' do
+    context 'line without nodes' do
+      it 'returns no views' do
         expect(apply(1)).to eql([])
       end
     end
 
-    context 'line populated with one node' do
-      it 'returns expected view' do
-        expect(apply(2)).to eql(
-          [
-            described_class::View.new(node:, stack: [])
-          ]
-        )
+    context 'line without method definitions' do
+      it 'returns no views' do
+        expect(apply(2)).to eql([])
       end
     end
 
-    context 'line populated with more than one' do
-      it 'returns expected view' do
-        expect(apply(4)).to eql(
-          [
-            described_class::View.new(node: s(:int, 1), stack: [node, node.children.fetch(2)]),
-            described_class::View.new(node: s(:int, 2), stack: [node, node.children.fetch(2)])
-          ]
+    context 'line with method definitions' do
+      let(:body) { node.children.last }
+
+      it 'returns expected views' do
+        expect(apply(3)).to eql(
+          body.children.map { |child| described_class::View.new(node: child, stack: [node, body]) }
         )
       end
     end
@@ -157,9 +150,8 @@ RSpec.describe Mutant::AST do
     def apply
       ast  = Mutant::Parser.new.call(instance_double(Pathname, expand_path: 'path', read: source))
       line = source.lines.index { |text| text.include?('def ') }.succ
-      view = ast.on_line(line).reverse.detect { |view| %i[def defs].include?(view.node.type) }
 
-      ast.comments(view).map(&:text)
+      ast.comments(ast.method_views(line).last).map(&:text)
     end
 
     {
@@ -272,6 +264,13 @@ RSpec.describe Mutant::AST do
         class Foo
           def foo; end
         end
+      RUBY
+      'before a signature of an equal method'     => <<~'RUBY',
+        def foo; end
+
+        # other
+        sig { void }
+        def foo; end
       RUBY
       'before a signature of another method'      => <<~'RUBY'
         # other

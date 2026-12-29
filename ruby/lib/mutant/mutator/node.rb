@@ -106,10 +106,12 @@ module Mutant
       def emit_child_update(index, node)
         new_children = children.dup
         new_children[index] = node
-        emit_type(*new_children)
+        emit_children(new_children)
       end
 
-      def emit_type(*children)
+      def emit_type(*children) = emit_children(children)
+
+      def emit_children(children)
         emit(::Parser::AST::Node.new(node.type, children))
       end
 

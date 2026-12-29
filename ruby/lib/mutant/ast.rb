@@ -17,9 +17,14 @@ module Mutant
       include Adamantium, Anima.new(:node, :stack)
     end
 
-    def on_line(line)
-      line_map.fetch(line, EMPTY_HASH).map do |node, stack|
-        View.new(node:, stack:)
+    # Method definitions that start on a line
+    #
+    # @param [Integer] line
+    #
+    # @return [Array<View>]
+    def method_views(line)
+      line_map.fetch(line, EMPTY_ARRAY).filter_map do |node, stack|
+        View.new(node:, stack:) if METHOD_TYPES.include?(node.type)
       end
     end
 
@@ -77,10 +82,6 @@ module Mutant
 
   private
 
-    def method_views(line)
-      on_line(line).select { |view| METHOD_TYPES.include?(view.node.type) }
-    end
-
     # The enclosing scopes, and the receiver and name of the method
     def method_identity(view)
       node   = view.node
@@ -105,19 +106,22 @@ module Mutant
     def commented_nodes(view)
       macros    = view.stack.reverse.take_while { |node| node.type.equal?(:send) }
       statement = macros.last || view.node
-      parent    = view.stack.at(-macros.length.succ)
 
-      [view.node, *macros, *signature(parent, statement)]
+      [view.node, *macros, signatures[statement]]
     end
 
-    def signature(parent, statement)
-      siblings = parent&.type.equal?(:begin) ? parent.children : EMPTY_ARRAY
-
-      siblings
-        .each_cons(2)
-        .select { |previous, current| current.equal?(statement) && signature?(previous) }
-        .map(&:first)
+    # Signatures by the statement after them
+    def signatures
+      line_map
+        .each_value
+        .flat_map { |entries| entries.map(&:first) }
+        .select { |node| node.type.equal?(:begin) }
+        .flat_map { |node| node.children.each_cons(2).select { |previous, _statement| signature?(previous) } }
+        .each_with_object({}.compare_by_identity) do |(signature, statement), signatures|
+          signatures[statement] = signature
+        end
     end
+    memoize :signatures
 
     def signature?(node)
       node.type.equal?(:block) && node.children.first.children.at(1).equal?(:sig)
