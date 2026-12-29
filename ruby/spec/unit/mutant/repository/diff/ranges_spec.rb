@@ -1,38 +1,38 @@
 # frozen_string_literal: true
 
 RSpec.describe Mutant::Repository::Diff::Ranges do
+  let(:diff) do
+    Tempfile.open('old') do |old_file|
+      old_file.write(old)
+      old_file.flush
+      Tempfile.open('new') do |new_file|
+        new_file.write(new)
+        new_file.flush
+        stdout, status = Open3.capture2(
+          *%W[
+            git
+            diff
+            --no-index
+            --unified=0
+            --
+            #{old_file.path}
+            #{new_file.path}
+          ]
+        )
+
+        fail unless [0, 256].include?(status.to_i)
+
+        stdout
+      end
+    end
+  end
+
   describe '.parse' do
     def apply
       described_class.parse(diff, path)
     end
 
     let(:path) { instance_double(Pathname, binread: new.b, expand_path: 'path', read: new) }
-
-    let(:diff) do
-      Tempfile.open('old') do |old_file|
-        old_file.write(old)
-        old_file.flush
-        Tempfile.open('new') do |new_file|
-          new_file.write(new)
-          new_file.flush
-          stdout, status = Open3.capture2(
-            *%W[
-              git
-              diff
-              --no-index
-              --unified=0
-              --
-              #{old_file.path}
-              #{new_file.path}
-            ]
-          )
-
-          fail unless [0, 256].include?(status.to_i)
-
-          stdout
-        end
-      end
-    end
 
     context 'on empty diff' do
       let(:old) { '' }
@@ -702,6 +702,33 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
         it 'includes the line after it' do
           expect(apply).to eql([1.5..1.5, 2..2].to_set)
         end
+      end
+    end
+  end
+
+  describe '.code_lines' do
+    def apply = described_class.code_lines(diff)
+
+    let(:old) { "a\nb\n# c\n\nd\n" }
+
+    {
+      'an unchanged file'                     => ["a\nb\n# c\n\nd\n",                []],
+      'added code'                            => ["a\nb\nx\ny\n# c\n\nd\n",          [3, 4]],
+      'code added with comments, blank lines' => ["a\nb\n\n  # x\n  y\n# c\n\nd\n", [5]],
+      'changed code'                          => ["a\nx\n# c\n\nd\n",                [2]],
+      'removed code'                          => ["a\n# c\n\nd\n",                   [1.5]],
+      'code replaced with a comment'          => ["a\n# b\n# c\n\nd\n",              [2]],
+      'code replaced with a blank line'       => ["a\n\n# c\n\nd\n",                 [2]],
+      'code and comments replaced'            => ["a\nx\n  # y\nd\n",                [2, 3]],
+      'a changed comment'                     => ["a\nb\n  # é\n\nd\n",              []],
+      'a comment replaced with code'          => ["a\nb\nx\n\nd\n", [3]],
+      'a removed comment and a blank line'    => ["a\nb\nd\n",                       []],
+      'several changes'                       => ["x\nb\n# c\n\ny\n",                [1, 5]]
+    }.each do |name, (new, expected)|
+      context "with #{name}" do
+        let(:new) { new }
+
+        it { expect(apply).to eql(expected) }
       end
     end
   end

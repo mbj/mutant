@@ -5,9 +5,25 @@ module Mutant
   class Test
     include Anima.new(
       :expressions,
+      :group_locations,
       :id,
       :locations
     )
+
+    TEST_METHOD = /\Atest/
+
+    private_constant(*constants(false))
+
+    # Initialize object
+    #
+    # @param [Array<String>] group_locations
+    #   the definitions of the groups that run the test, such as an RSpec context
+    #   or a test class. A group can run tests that are defined elsewhere.
+    #
+    # @return [undefined]
+    def initialize(group_locations: EMPTY_ARRAY, **attributes)
+      super
+    end
 
     # Identification string
     #
@@ -32,6 +48,29 @@ module Mutant
 
       ["#{path}:#{line}[#{name}]", "#{path}:#{line}", path]
     end
+
+    # Locations of a test class and of its methods that are not tests
+    #
+    # @param [Class] klass
+    #
+    # @return [Array<String>]
+    def self.class_locations(klass)
+      methods = [*klass.instance_methods(false), *klass.private_instance_methods(false)].grep_v(TEST_METHOD)
+
+      [constant_location(klass), *methods.map { |name| klass.instance_method(name).source_location }]
+        .reject { |location| location.nil? || location.empty? }
+        .map { |path, line| "#{path}:#{line}" }
+    end
+
+    # Test frameworks also name classes by a description
+    def self.constant_location(klass)
+      name = klass.name
+
+      Object.const_source_location(name) if name
+    rescue NameError
+      nil
+    end
+    private_class_method :constant_location
 
   end # Test
 end # Mutant

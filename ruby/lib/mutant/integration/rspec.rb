@@ -186,10 +186,15 @@ module Mutant
         metadata = example.metadata
 
         Test.new(
-          expressions: parse_metadata(metadata),
-          id:          test_id(metadata, index),
-          locations:   [example.id, metadata.fetch(:location), metadata.fetch(:rerun_file_path)]
+          expressions:     parse_metadata(metadata),
+          group_locations: group_locations(metadata[:example_group]),
+          id:              test_id(metadata, index),
+          locations:       [example.id, metadata.fetch(:location), metadata.fetch(:rerun_file_path)]
         )
+      end
+
+      def group_locations(group)
+        group ? [group.fetch(:location), *group_locations(group[:parent_example_group])] : EMPTY_ARRAY
       end
 
       def test_id(metadata, index)

@@ -40,13 +40,13 @@ module Mutant
           .touches?(line_range)
       end
 
-      # Changed line ranges of a file
+      # Lines of a file with changed code
       #
       # @param [Pathname] path
       #
-      # @return [Set<Range<Numeric>>]
-      def changed_ranges(path)
-        touched_path(path) { return EMPTY_ARRAY.to_set }.changed_ranges
+      # @return [Array<Numeric>]
+      def changed_code_lines(path)
+        touched_path(path) { return EMPTY_ARRAY }.changed_code_lines
       end
 
       def touches_path?(path)
@@ -138,21 +138,25 @@ module Mutant
           end && !same_code?(line_range.begin)
         end
 
-        # Changed line ranges
+        # Lines with changed code
         #
-        # Uses the plumbing command, as the output of `git diff` depends on the
-        # git configuration of the user, such as external diff tools and colors.
-        #
-        # @return [Set<Range<Numeric>>]
-        def changed_ranges
-          world
-            .capture_command(%W[git diff-index --unified=0 #{to} -- #{path}])
-            .fmap { |status| Ranges.parse(status.stdout, path) }
-            .from_right
-        end
-        memoize :changed_ranges
+        # @return [Array<Numeric>]
+        def changed_code_lines = Ranges.code_lines(unified_diff)
 
       private
+
+        def changed_ranges = Ranges.parse(unified_diff, path)
+        memoize :changed_ranges
+
+        # Uses the plumbing command, as the output of `git diff` depends on the
+        # git configuration of the user, such as external diff tools and colors.
+        def unified_diff
+          world
+            .capture_command(%W[git diff-index --unified=0 #{to} -- #{path}])
+            .from_right
+            .stdout
+        end
+        memoize :unified_diff
 
         # Unless mutant can read and parse the old file, the code counts as changed
         def same_code?(line)

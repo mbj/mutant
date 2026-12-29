@@ -40,4 +40,64 @@ RSpec.describe Mutant::Test do
       end
     end
   end
+
+  describe '#group_locations' do
+    it 'defaults to none, as integrations may not know them' do
+      expect(described_class.new(expressions: [], id: 'a', locations: []).group_locations).to eql([])
+    end
+  end
+
+  describe '.class_locations' do
+    def apply = described_class.class_locations(klass)
+
+    let(:definition) { __LINE__ + 3 }
+
+    let(:klass) do
+      stub_const('GroupTest', Class.new do
+        def setup = nil
+
+        def test_a = nil
+
+        define_method(:'test: b') { nil } # rubocop:disable Naming/MethodName
+
+      private
+
+        def helper = nil
+      end)
+    end
+
+    it 'returns the constant and the methods that are not tests' do
+      line = definition
+
+      expect(apply.drop(1)).to eql(["#{__FILE__}:#{line + 1}", "#{__FILE__}:#{line + 9}"])
+      expect(apply.first).to match(/:\d+\z/)
+    end
+
+    context 'when mutant has a constant with the same name' do
+      before { described_class.const_set(:GroupTest, Class.new) }
+      after  { described_class.__send__(:remove_const, :GroupTest) }
+
+      it 'finds the constant of the class' do
+        expect(apply.first).not_to start_with(__FILE__)
+      end
+    end
+
+    context 'on a class of Ruby' do
+      let(:klass) { Random }
+
+      it { expect(apply).to eql([]) }
+    end
+
+    context 'on a class without a constant' do
+      let(:klass) { Class.new { def self.name = 'Foo::#bar' } }
+
+      it { expect(apply).to eql([]) }
+    end
+
+    context 'on an anonymous class' do
+      let(:klass) { Class.new }
+
+      it { expect(apply).to eql([]) }
+    end
+  end
 end

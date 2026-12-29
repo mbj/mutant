@@ -11,6 +11,8 @@ module Mutant
         REMOVED_COMMENT_REGEXP = /\A-\s*(?:#|\z)/
         REMOVED_DISABLE_REGEXP = /\A-\s*#(?:.*\s)?mutant:disable\s/
         COMMENT_REGEXP         = /\A\s*(?:#|\z)/
+        ADDED_REGEXP           = /\A\+/
+        ADDED_COMMENT_REGEXP   = /\A\+\s*(?:#|\z)/
 
         private_constant(*constants(false))
 
@@ -28,7 +30,7 @@ module Mutant
         #
         # @return [Set<Range<Numeric>>]
         def self.parse(diff, path)
-          hunks    = diff.lines.slice_before(REGEXP).select { |lines| REGEXP.match?(lines.first) }
+          hunks    = hunks(diff)
           enabling = hunks.select(&method(:enables_subject?)).map { |lines| following_line(lines) }
 
           [
@@ -36,6 +38,40 @@ module Mutant
             *method_lines(path, enabling).map { |line| line..line }
           ].to_set
         end
+
+        # Parse a unified diff into the lines of the new file with changed code
+        #
+        # Changes to comments and blank lines do not count. A line of code replaced
+        # with one of these does, as this removes the code.
+        #
+        # @param [String] diff
+        #
+        # @return [Array<Numeric>]
+        #   for removed lines, the point halfway between the lines around them
+        def self.code_lines(diff)
+          hunks(diff).flat_map do |lines|
+            range = mk_range(*position(lines))
+
+            if lines.grep(REMOVED_REGEXP).all?(REMOVED_COMMENT_REGEXP)
+              added_code(range.begin, lines)
+            else
+              range.begin.integer? ? range.to_a : range.begin
+            end
+          end
+        end
+
+        def self.added_code(start, lines)
+          lines
+            .grep(ADDED_REGEXP)
+            .each_with_index
+            .filter_map { |line, index| start + index unless ADDED_COMMENT_REGEXP.match?(line) }
+        end
+        private_class_method :added_code
+
+        def self.hunks(diff)
+          diff.lines.slice_before(REGEXP).select { |lines| REGEXP.match?(lines.first) }
+        end
+        private_class_method :hunks
 
         def self.position(lines)
           REGEXP.match(lines.first).captures.map { |capture| Integer(capture || 1) }
