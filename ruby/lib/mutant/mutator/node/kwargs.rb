@@ -33,7 +33,7 @@ module Mutant
         end
 
         def emit_double_splat_removal
-          return unless children.one?
+          return unless children.length.equal?(1)
 
           argument = Mutant::Util.one(children)
 

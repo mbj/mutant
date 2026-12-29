@@ -19,6 +19,13 @@ module Mutant
           }.freeze
         }.freeze
 
+        AUTODETECTED_RADIXES = [N_NIL, ::Parser::AST::Node.new(:int, [0])].freeze
+        BLOCKS               = %i[block numblock itblock].to_set.freeze
+        DELETE_SELECTORS     = { tr: :delete, tr!: :delete!, tr_s: :delete, tr_s!: :delete! }.freeze
+        EMPTY_STRING         = ::Parser::AST::Node.new(:str, [''])
+        NON_VALUES           = %i[block_pass forwarded_args forwarded_restarg kwargs splat].to_set.add(nil).freeze
+        RADIX_INDEX          = 3
+        RADIXES              = [8, 10, 16].map { |radix| ::Parser::AST::Node.new(:int, [radix]) }.freeze
         REGEXP_MATCH_METHODS = %i[=~ match match?].freeze
 
         REGEXP_START_WITH_NODES =
@@ -71,20 +78,27 @@ module Mutant
         end
 
         def emit_selector_specific_mutations
-          emit_reduce_to_sum_mutation
+          emit_collection_mutations
           emit_start_end_with_mutations
           emit_predicate_mutations
           emit_type_coercion_mutations
           emit_static_send
           emit_const_get_mutation
-          emit_dig_mutation
           emit_double_negation_mutation
           emit_lambda_mutation
+          emit_delete_mutation
+        end
+
+        def emit_collection_mutations
+          emit_reduce_to_sum_mutation
+          emit_dig_mutation
+          emit_length_mutation
         end
 
         def emit_type_coercion_mutations
           emit_array_mutation
           emit_integer_mutation
+          emit_radix_mutations
           emit_empty_collection_mutation
         end
 
@@ -104,7 +118,7 @@ module Mutant
         end
 
         def emit_start_end_with_mutations
-          return unless REGEXP_MATCH_METHODS.include?(selector) && arguments.one?
+          return unless REGEXP_MATCH_METHODS.include?(selector) && arguments.length.equal?(1)
 
           argument = Mutant::Util.one(arguments)
 
@@ -212,6 +226,37 @@ module Mutant
           emit(s(:send, nil, :Integer, receiver))
         end
 
+        def emit_radix_mutations
+          return unless kernel_integer?
+
+          value, *options = arguments
+
+          return if NON_VALUES.include?(value&.type) || !options.all?(&method(:n_kwargs?))
+
+          RADIXES.each { |radix| emit_type(receiver, selector, value, radix, *options) }
+        end
+
+        def kernel_integer? = selector.equal?(:Integer) && possible_kernel_method?
+
+        # Unlike `one?`, `length` counts `nil` and `false`
+        def emit_length_mutation
+          return if !selector.equal?(:one?) || arguments.any? || block_call?
+
+          emit(s(:send, s(node.type, receiver, :length), :equal?, s(:int, 1)))
+        end
+
+        def block_call?
+          BLOCKS.include?(parent_type) && parent_node.children.first.equal?(node)
+        end
+
+        def emit_delete_mutation
+          pattern, replacement = arguments
+
+          return unless DELETE_SELECTORS.key?(selector) && replacement.eql?(EMPTY_STRING)
+
+          emit_type(receiver, DELETE_SELECTORS.fetch(selector), pattern)
+        end
+
         def emit_const_get_mutation
           return unless selector.equal?(:const_get) && n_sym?(arguments.first)
 
@@ -232,9 +277,21 @@ module Mutant
         def mutate_arguments
           emit_type(receiver, selector)
           remaining_children_indices.each do |index|
+            next mutate_radix(index) if radix?(index)
+
             mutate_argument_index(index)
             delete_child(index)
           end
+        end
+
+        # `Integer` detects the radix without an explicit one. Mutating to that would
+        # contradict the mutation that adds the radix.
+        def mutate_radix(index)
+          mutate_child(index) { |node| !AUTODETECTED_RADIXES.include?(node) }
+        end
+
+        def radix?(index)
+          kernel_integer? && index.equal?(RADIX_INDEX) && n_int?(children.fetch(index))
         end
 
         def mutate_argument_index(index)
@@ -242,7 +299,7 @@ module Mutant
         end
 
         def emit_argument_propagation
-          return unless arguments.one?
+          return unless arguments.length.equal?(1)
 
           argument = Mutant::Util.one(arguments)
 

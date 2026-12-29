@@ -22,7 +22,7 @@ module Mutant
 
         def emit_when_mutations
           indices = children.each_index.drop(1).take(children.length - 2)
-          one = indices.one?
+          one = indices.length.equal?(1)
           indices.each do |index|
             mutate_child(index)
             delete_child(index) unless one
@@ -31,7 +31,8 @@ module Mutant
 
         def emit_else_mutations
           else_index = children.length - 1
-          return unless children.fetch(else_index)
+          else_branch = children.fetch(else_index)
+          return if else_branch.nil? || unreachable?(else_branch)
           mutate_child(else_index)
           emit_child_update(else_index, nil)
         end

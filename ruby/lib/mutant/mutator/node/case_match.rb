@@ -34,7 +34,7 @@ module Mutant
         end
 
         def emit_else_mutations
-          return unless else_branch
+          return if else_branch.nil? || unreachable?(else_branch)
 
           emit_else_branch_mutations
           emit_else_branch(nil)

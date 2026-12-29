@@ -54,6 +54,29 @@
   Mutating a block without parameters whose body used it, such as
   `foo { def bar(&nil) = 1 }`, raised `KeyError: key not found: :blocknilarg`.
 
+* Mutate `begin; foo; ensure; bar; end` to `foo.tap { bar }`, which only runs
+  `bar` when `foo` does not raise.
+  [#1232](https://github.com/mbj/mutant/issues/1232)
+
+* Remove the `ensure` of a `begin` block with more than one statement. Mutant
+  generated invalid code for that mutation, and discarded it.
+
+* Mutate `Integer(foo)` to a radix of 8, 10 and 16. Without one, `Integer` also
+  accepts formats such as `0x10` and `010`. Mutant no longer mutates an explicit
+  radix back to detecting it.
+  [#704](https://github.com/mbj/mutant/issues/704)
+
+* Mutate `foo.one?` to `foo.length.equal?(1)`, as `one?` ignores `nil` and `false`.
+  [#1246](https://github.com/mbj/mutant/issues/1246)
+
+* Mutate `foo.tr('a', '')` and `foo.tr_s('a', '')` to `foo.delete('a')`, and the
+  same for `tr!` and `tr_s!`.
+  [#1286](https://github.com/mbj/mutant/issues/1286)
+
+* Skip the mutations of `else T.absurd(foo)` in `if` and `case`. Sorbet proves that
+  branch to be unreachable, so no test can kill them.
+  [#1289](https://github.com/mbj/mutant/issues/1289)
+
 * Fix the mutations of `[**a]` with unparser 0.10. Mutant emitted a bare `**a`,
   so `mutant util mutation` reported a Mutation-Generation-Error, and a run
   discarded it.

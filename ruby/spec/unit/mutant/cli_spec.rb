@@ -2023,8 +2023,8 @@ RSpec.describe Mutant::CLI do
       end
 
       context 'with --jobs option' do
-        let(:arguments)           { super() + %w[--jobs 10] }
-        let(:expected_cli_config) { super().with(jobs: 10)  }
+        let(:arguments)           { super() + %w[--jobs 12] }
+        let(:expected_cli_config) { super().with(jobs: 12)  }
 
         include_examples 'CLI run'
       end

@@ -2340,3 +2340,244 @@ Mutant::Meta::Example.add :send do
   mutation 'Date'
   mutation 'foo'
 end
+
+Mutant::Meta::Example.add :send do
+  source 'Integer(foo)'
+
+  singleton_mutations
+  mutation 'Integer()'
+  mutation 'foo'
+  mutation 'Integer(nil)'
+  mutation 'Integer(foo, 8)'
+  mutation 'Integer(foo, 10)'
+  mutation 'Integer(foo, 16)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'Integer(foo, exception: bar)'
+
+  singleton_mutations
+  mutation 'Integer()'
+  mutation 'Integer(foo)'
+  mutation 'Integer(exception: bar)'
+  mutation 'Integer(nil, exception: bar)'
+  mutation 'Integer(foo, exception: nil)'
+  mutation 'Integer(foo, exception__mutant__: bar)'
+  mutation 'Integer(foo, 8, exception: bar)'
+  mutation 'Integer(foo, 10, exception: bar)'
+  mutation 'Integer(foo, 16, exception: bar)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'Integer(foo, 10)'
+
+  singleton_mutations
+  mutation 'Integer()'
+  mutation 'Integer(10)'
+  mutation 'Integer(nil, 10)'
+  mutation 'Integer(foo, 1)'
+  mutation 'Integer(foo, 9)'
+  mutation 'Integer(foo, 11)'
+  mutation 'Integer(foo, 167)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'Integer(foo, bar)'
+
+  singleton_mutations
+  mutation 'Integer()'
+  mutation 'Integer(foo)'
+  mutation 'Integer(bar)'
+  mutation 'Integer(nil, bar)'
+  mutation 'Integer(foo, nil)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'foo.Integer(bar)'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'foo.Integer'
+  mutation 'self.Integer(bar)'
+  mutation 'foo.Integer(nil)'
+  mutation 'bar'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'Integer(*foo)'
+
+  singleton_mutations
+  mutation 'Integer()'
+  mutation 'Integer(nil)'
+  mutation 'Integer(foo)'
+  mutation 'Integer(*nil)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'foo.one?'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'self.one?'
+  mutation 'true'
+  mutation 'false'
+  mutation 'foo.length.equal?(1)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'foo.one?(bar)'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'self.one?(bar)'
+  mutation 'foo.one?'
+  mutation 'foo.one?(nil)'
+  mutation 'bar'
+  mutation 'true'
+  mutation 'false'
+end
+
+Mutant::Meta::Example.add :block do
+  source 'foo.one? { bar }'
+
+  singleton_mutations
+  mutation 'foo'
+  mutation 'foo.one?'
+  mutation 'self.one? { bar }'
+  mutation 'foo { bar }'
+  mutation 'foo.one? {}'
+  mutation 'foo.one? { nil }'
+  mutation 'foo.one? { raise }'
+  mutation 'bar'
+  mutation 'foo.one?.bar'
+end
+
+%w[tr tr_s].each do |selector|
+  Mutant::Meta::Example.add :send do
+    source "foo.#{selector}('a', '')"
+
+    singleton_mutations
+    mutation 'foo'
+    mutation "foo.#{selector}"
+    mutation "foo.#{selector}('a')"
+    mutation "foo.#{selector}('')"
+    mutation "foo.#{selector}('', '')"
+    mutation "foo.#{selector}(nil, '')"
+    mutation "foo.#{selector}('a', nil)"
+    mutation "self.#{selector}('a', '')"
+    mutation "foo.delete('a')"
+  end
+end
+
+{ 'tr!' => 'tr', 'tr_s!' => 'tr_s' }.each do |selector, replacement|
+  Mutant::Meta::Example.add :send do
+    source "foo.#{selector}('a', '')"
+
+    singleton_mutations
+    mutation 'foo'
+    mutation "foo.#{selector}"
+    mutation "foo.#{replacement}('a', '')"
+    mutation "foo.#{selector}('a')"
+    mutation "foo.#{selector}('')"
+    mutation "foo.#{selector}('', '')"
+    mutation "foo.#{selector}(nil, '')"
+    mutation "foo.#{selector}('a', nil)"
+    mutation "self.#{selector}('a', '')"
+    mutation "foo.delete!('a')"
+  end
+end
+
+Mutant::Meta::Example.add :send do
+  source 'Integer()'
+
+  singleton_mutations
+end
+
+Mutant::Meta::Example.add :send do
+  source 'Integer(5)'
+
+  singleton_mutations
+  mutation 'Integer(5, 8)'
+  mutation 'Integer(5, 10)'
+  mutation 'Integer(5, 16)'
+  mutation '5'
+  mutation 'Integer()'
+  mutation 'Integer(nil)'
+  mutation 'Integer(0)'
+  mutation 'Integer(1)'
+  mutation 'Integer(6)'
+  mutation 'Integer(4)'
+  mutation 'Integer(167)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'Kernel.Integer(foo)'
+
+  singleton_mutations
+  mutation 'Kernel'
+  mutation 'Kernel.Integer(foo, 8)'
+  mutation 'Kernel.Integer(foo, 10)'
+  mutation 'Kernel.Integer(foo, 16)'
+  mutation 'foo'
+  mutation 'self.Integer(foo)'
+  mutation 'Kernel.Integer'
+  mutation 'Kernel.Integer(nil)'
+end
+
+Mutant::Meta::Example.add :send do
+  source 'Integer(foo, 10, exception: bar)'
+
+  singleton_mutations
+  mutation 'Integer()'
+  mutation 'Integer(nil, 10, exception: bar)'
+  mutation 'Integer(10, exception: bar)'
+  mutation 'Integer(foo, 1, exception: bar)'
+  mutation 'Integer(foo, 11, exception: bar)'
+  mutation 'Integer(foo, 9, exception: bar)'
+  mutation 'Integer(foo, 167, exception: bar)'
+  mutation 'Integer(foo, 10, exception__mutant__: bar)'
+  mutation 'Integer(foo, 10, exception: nil)'
+  mutation 'Integer(foo, 10)'
+end
+
+Mutant::Meta::Example.add :send do
+  source "foo.tr('a', 'b')"
+
+  singleton_mutations
+  mutation 'foo'
+  mutation "self.tr('a', 'b')"
+  mutation 'foo.tr'
+  mutation "foo.tr(nil, 'b')"
+  mutation "foo.tr('', 'b')"
+  mutation "foo.tr('b')"
+  mutation "foo.tr('a', nil)"
+  mutation "foo.tr('a', '')"
+  mutation "foo.tr('a')"
+end
+
+Mutant::Meta::Example.add :send do
+  source "foo.bar('a', '')"
+
+  singleton_mutations
+  mutation 'foo'
+  mutation "self.bar('a', '')"
+  mutation 'foo.bar'
+  mutation "foo.bar(nil, '')"
+  mutation "foo.bar('', '')"
+  mutation "foo.bar('')"
+  mutation "foo.bar('a', nil)"
+  mutation "foo.bar('a')"
+end
+
+Mutant::Meta::Example.add :send do
+  source 'foo.one?.bar'
+
+  singleton_mutations
+  mutation 'foo.one?'
+  mutation 'self.bar'
+  mutation 'foo.bar'
+  mutation 'foo.length.equal?(1).bar'
+  mutation 'true.bar'
+  mutation 'false.bar'
+  mutation 'self.one?.bar'
+end

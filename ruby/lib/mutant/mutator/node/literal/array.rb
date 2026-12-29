@@ -17,7 +17,7 @@ module Mutant
             emit_singletons
             emit_type
             mutate_body
-            return unless children.one?
+            return unless children.length.equal?(1)
             emit(first) unless n_splat?(first) || n_kwargs?(first)
           end
 
