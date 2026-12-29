@@ -1,4 +1,5 @@
 /.bundle
+/bin
 /Cargo.lock
 /ruby/tmp
 /ruby/.mutant

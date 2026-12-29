@@ -30,9 +30,10 @@ pub enum Command {
         /// Version to release, as in 0.18.0
         version: Version,
     },
-    /// Push all gems to rubygems.org, tag the commit and create the GitHub release
+    /// Tag the commit, push all gems to rubygems.org and create the GitHub release
     ///
-    /// Skips the steps that are already done, so it can run again after a failure.
+    /// Skips the steps that are already done, so it can run again after a failure. To
+    /// continue after other changes were merged to main, check out the tag first.
     Publish {
         /// Verify and build, but do not push anything
         #[arg(long)]
@@ -132,8 +133,16 @@ fn publish(dry_run: bool) -> Result<()> {
     let tag = version.tag();
     let notes = release_notes(&read(CHANGELOG_PATH)?, version)?;
 
-    verify_commit()?;
+    verify_origin()?;
+    verify_clean()?;
     let tagged = verify_tag(&tag)?;
+
+    // The tag marks the commit of a release that has started, whatever happens on main
+    if !tagged {
+        verify_latest()?;
+        verify_unpublished(version)?;
+    }
+
     run("gh", &["auth", "status"], ".")?;
 
     // Build everything first, as there is no way to take back a pushed gem
@@ -147,14 +156,7 @@ fn publish(dry_run: bool) -> Result<()> {
         return Ok(());
     }
 
-    for gem in GEMS {
-        if is_published(gem, version) {
-            println!("{gem} {version} is already on rubygems.org");
-        } else {
-            run("gem", &["push", &gem_path(gem, version)], ".")?;
-        }
-    }
-
+    // Tag first, so that a release that fails halfway can continue from the same commit
     if tagged {
         println!("{tag} is already tagged");
     } else {
@@ -165,15 +167,65 @@ fn publish(dry_run: bool) -> Result<()> {
         )?;
     }
 
+    for gem in GEMS {
+        if is_published(gem, version) {
+            println!("{gem} {version} is already on rubygems.org");
+        } else {
+            run("gem", &["push", &gem_path(gem, version)], ".")?;
+        }
+    }
+
     create_github_release(&tag, &notes)
 }
 
-/// The commit to release has to be the one everybody else sees on main
-fn verify_commit() -> Result<()> {
-    if !capture("git", &["status", "--porcelain"])?.is_empty() {
+/// The tag and the GitHub release have to be in the same repository
+fn verify_origin() -> Result<()> {
+    let urls = capture(
+        "git",
+        &["config", "--get-regexp", r"^remote\.origin\.(push)?url$"],
+    )?;
+
+    match urls
+        .lines()
+        .filter_map(|line| line.split_once(' '))
+        .find(|(_, url)| !is_release_repository(url))
+    {
+        None => Ok(()),
+        Some((key, url)) => Err(format!("{key} is {url} instead of {GITHUB_REPOSITORY}.")),
+    }
+}
+
+fn is_release_repository(url: &str) -> bool {
+    let url = url.trim_end_matches('/');
+
+    url.strip_suffix(".git")
+        .unwrap_or(url)
+        .strip_suffix(GITHUB_REPOSITORY)
+        .is_some_and(|host| host.ends_with("github.com/") || host.ends_with("github.com:"))
+}
+
+fn verify_clean() -> Result<()> {
+    let status = ["status", "--porcelain", "--untracked-files=all"];
+
+    if !capture("git", &status)?.is_empty() {
         return Err("The working directory has uncommitted changes.".to_string());
     }
 
+    // The mutant gem contains all files of the directory, including ignored ones
+    let ignored = capture(
+        "git",
+        &[&status[..], &["--ignored", "--", "ruby/lib"]].concat(),
+    )?;
+
+    if ignored.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("ruby/lib contains ignored files:\n{ignored}"))
+    }
+}
+
+/// The commit to release has to be the one everybody else sees on main
+fn verify_latest() -> Result<()> {
     run("git", &["fetch", "--quiet", "origin", "main"], ".")?;
 
     if head()? != capture("git", &["rev-parse", "FETCH_HEAD"])? {
@@ -181,6 +233,17 @@ fn verify_commit() -> Result<()> {
     }
 
     Ok(())
+}
+
+/// Publishing starts with the tag, so gems without one are from an unknown commit
+fn verify_unpublished(version: Version) -> Result<()> {
+    match GEMS.iter().find(|gem| is_published(gem, version)) {
+        None => Ok(()),
+        Some(gem) => Err(format!(
+            "{gem} {version} is already on rubygems.org, but {} does not exist.",
+            version.tag()
+        )),
+    }
 }
 
 /// Returns if the tag exists on the current commit
@@ -422,6 +485,27 @@ mod tests {
 
         for input in ["", "0.18", "0.18.0.1", "v0.18.0", "0.18.0.pre"] {
             assert!(input.parse::<Version>().is_err(), "{input}");
+        }
+    }
+
+    #[test]
+    fn recognizes_the_repository_of_the_release() {
+        for url in [
+            "https://github.com/mbj/mutant",
+            "https://github.com/mbj/mutant.git",
+            "git@github.com:mbj/mutant.git",
+            "ssh://git@github.com/mbj/mutant/",
+        ] {
+            assert!(is_release_repository(url), "{url}");
+        }
+
+        for url in [
+            "https://github.com/fork/mutant.git",
+            "https://github.com/other-mbj/mutant",
+            "https://github.com/mbj/mutant-fork",
+            "/home/mbj/mutant",
+        ] {
+            assert!(!is_release_repository(url), "{url}");
         }
     }
 
