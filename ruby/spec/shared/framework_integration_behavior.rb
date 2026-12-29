@@ -24,11 +24,14 @@ RSpec.shared_context 'framework integration setup' do
     end
   end
 
+  # The tests take milliseconds, but a slow CI machine can exceed the default timeout of 5 seconds
   let(:effective_base_cmd) do
+    command = [*base_cmd, '--mutation-timeout', '60']
+
     if ENV.key?('MUTANT_JOBS')
-      [*base_cmd, '--jobs', ENV.fetch('MUTANT_JOBS')]
+      [*command, '--jobs', ENV.fetch('MUTANT_JOBS')]
     else
-      base_cmd
+      command
     end
   end
 end
