@@ -44,13 +44,19 @@ module Mutant
 
     def override
       recorder = self
+      message  = message_only?
 
       Module.new do
-        define_method(:warn) do |message, **options|
-          recorder.record(message, **options)
-          super(message, **options)
+        define_method(:warn) do |text, **options|
+          recorder.record(text, **options)
+          message ? super(text) : super(text, **options)
         end
       end
+    end
+
+    # Projects can replace the method with one that takes no category
+    def message_only?
+      warning.instance_method(:warn).parameters in [[:req, _name]]
     end
   end # WarningRecorder
 end # Mutant

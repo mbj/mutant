@@ -309,9 +309,10 @@ coverage_criteria:
   # * `false` - mutant will ignore Ruby warnings when determining mutation coverage.
   # Warnings of Ruby and of `Kernel#warn` count. Run mutant with `RUBYOPT=-w` for verbose
   # ones, and `RUBYOPT=-W:deprecated` for deprecations. Warnings do not count if a test
-  # captures them, as with `output.to_stderr` in RSpec, if an override of `Warning.warn`
-  # does not pass them on, or if another process emits them. Capturing the output of
-  # all processes, as with `output.to_stderr_from_any_process`, does not exclude them.
+  # captures them, as with `output.to_stderr` in RSpec, if an override of `Warning.warn`,
+  # as with `Warning.extend`, does not pass them on, or if another process emits them.
+  # They do count if a module you prepend to `Warning` filters them, or if a test captures
+  # the output of all processes, as with `output.to_stderr_from_any_process`.
   warning: false
 ```
 

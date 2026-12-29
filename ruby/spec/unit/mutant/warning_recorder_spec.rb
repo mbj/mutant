@@ -66,6 +66,28 @@ RSpec.describe Mutant::WarningRecorder do
       end
     end
 
+    context 'when the original method does not support categories' do
+      let(:warning) do
+        log = events
+
+        Module.new do
+          extend self
+
+          define_singleton_method(:[]) { |_category| true }
+          define_method(:warn) { |message| log << message }
+        end
+      end
+
+      it 'does not pass the category' do
+        apply
+
+        warning.warn('message', category: :deprecated)
+
+        expect(object.messages).to eql(%w[message])
+        expect(events).to eql(%w[message])
+      end
+    end
+
     context 'when the project overrides the method' do
       let(:filter) do
         Module.new do
