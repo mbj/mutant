@@ -1,6 +1,7 @@
 use clap::{Parser, Subcommand};
 use std::num::NonZeroU32;
 
+mod release;
 mod ruby;
 
 #[derive(Parser)]
@@ -13,8 +14,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Build and push all gems to rubygems.org
-    Release,
+    /// Prepare and publish releases
+    Release {
+        #[command(subcommand)]
+        command: release::Command,
+    },
     /// Execute commands in Ruby environment
     Ruby {
         #[arg(long, default_value = "host")]
@@ -37,7 +41,7 @@ fn main() -> ruby::RunResult {
     let cli = Cli::parse();
 
     match cli.command {
-        Command::Release => release(),
+        Command::Release { command } => command.run(),
         Command::Ruby {
             ruby_runtime,
             rerun,
@@ -59,51 +63,4 @@ fn main() -> ruby::RunResult {
             command.run(ruby_runtime, rerun_config)
         }
     }
-}
-
-fn release() -> ruby::RunResult {
-    let version = std::fs::read_to_string("ruby/VERSION")
-        .expect("Failed to read ruby/VERSION")
-        .trim()
-        .to_string();
-
-    const GEMSPECS: &[&str] = &[
-        "mutant.gemspec",
-        "mutant-rspec.gemspec",
-        "mutant-minitest.gemspec",
-        "mutant-test-unit.gemspec",
-        "mutant-tldr.gemspec",
-    ];
-
-    for gemspec in GEMSPECS {
-        if !gem_build(gemspec) {
-            return ruby::RunResult::Failure;
-        }
-        if !gem_push(gemspec, &version) {
-            return ruby::RunResult::Failure;
-        }
-    }
-
-    ruby::RunResult::Success
-}
-
-fn gem_build(gemspec: &str) -> bool {
-    log::info!("Building {}", gemspec);
-    std::process::Command::new("gem")
-        .args(["build", gemspec])
-        .current_dir("ruby")
-        .status()
-        .expect("Failed to run gem build")
-        .success()
-}
-
-fn gem_push(gemspec: &str, version: &str) -> bool {
-    let gem_file = gemspec.replace(".gemspec", &format!("-{}.gem", version));
-    log::info!("Pushing {}", gem_file);
-    std::process::Command::new("gem")
-        .args(["push", &gem_file])
-        .current_dir("ruby")
-        .status()
-        .expect("Failed to run gem push")
-        .success()
 }

@@ -76,6 +76,8 @@ jobs:
       run: cargo build --release --target ${{ matrix.target }}
     - name: Run clippy
       run: cargo clippy --release --target ${{ matrix.target }}
+    - name: Run tests
+      run: cargo test --release --target ${{ matrix.target }}
     - uses: actions/upload-artifact@v7
       with:
         name: manager-${{ matrix.target }}
