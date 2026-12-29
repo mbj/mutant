@@ -200,3 +200,103 @@ Mutant::Meta::Example.add :ensure do
   mutation 'it = 1; nil'
   mutation 'it = 1'
 end
+
+# Without parentheses, the block would belong to the last part of the body
+Mutant::Meta::Example.add :ensure do
+  source 'begin; @foo = bar; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; @foo = nil; ensure; baz; end'
+  mutation 'begin; @foo = bar; ensure; nil; end'
+  mutation 'begin; @foo = bar; end'
+  mutation 'begin; (@foo = bar).tap { baz }; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; foo.bar = baz; ensure; qux; end'
+
+  singleton_mutations
+  mutation 'begin; nil; ensure; qux; end'
+  mutation 'begin; foo; ensure; qux; end'
+  mutation 'begin; foo.bar; ensure; qux; end'
+  mutation 'begin; foo.bar = nil; ensure; qux; end'
+  mutation 'begin; self.bar = baz; ensure; qux; end'
+  mutation 'begin; baz; ensure; qux; end'
+  mutation 'begin; foo.bar = baz; ensure; nil; end'
+  mutation 'begin; foo.bar = baz; end'
+  mutation 'begin; (foo.bar = baz).tap { qux }; end'
+end
+
+# Variables of a block in the cleanup are not visible outside of it
+Mutant::Meta::Example.add :ensure do
+  source 'begin; foo; ensure; bar { |baz| baz }; end'
+
+  singleton_mutations
+  mutation 'begin; nil; ensure; bar { |baz| baz }; end'
+  mutation 'begin; foo; ensure; nil; end'
+  mutation 'begin; foo; ensure; bar; end'
+  mutation 'begin; foo; ensure; bar { |baz| }; end'
+  mutation 'begin; foo; ensure; bar { |baz| raise }; end'
+  mutation 'begin; foo; ensure; bar { |baz| nil }; end'
+  mutation 'begin; foo; end'
+  mutation 'begin; foo.tap { bar { |baz| baz } }; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; foo; ensure; def bar; baz = 1; end; end'
+
+  singleton_mutations
+  mutation 'begin; nil; ensure; def bar; baz = 1; end; end'
+  mutation 'begin; foo; ensure; def bar; raise; end; end'
+  mutation 'begin; foo; ensure; def bar; super; end; end'
+  mutation 'begin; foo; ensure; def bar; end; end'
+  mutation 'begin; foo; ensure; def bar; baz = nil; end; end'
+  mutation 'begin; foo; ensure; def bar; baz = 0; end; end'
+  mutation 'begin; foo; ensure; def bar; baz = 2; end; end'
+  mutation 'begin; foo; ensure; def bar; baz = 167; end; end'
+  mutation 'begin; foo; end'
+  mutation 'begin; foo.tap { def bar; baz = 1; end }; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; foo => bar; ensure; baz; end'
+
+  singleton_mutations
+  mutation 'begin; foo => bar; end'
+  mutation 'begin; nil => bar; ensure; baz; end'
+  mutation 'begin; foo => bar; ensure; nil; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; foo&.bar = baz; ensure; qux; end'
+
+  singleton_mutations
+  mutation 'begin; nil; ensure; qux; end'
+  mutation 'begin; foo; ensure; qux; end'
+  mutation 'begin; baz; ensure; qux; end'
+  mutation 'begin; self&.bar = baz; ensure; qux; end'
+  mutation 'begin; foo&.bar = nil; ensure; qux; end'
+  mutation 'begin; foo&.bar; ensure; qux; end'
+  mutation 'begin; foo.bar = baz; ensure; qux; end'
+  mutation 'begin; foo&.bar = baz; ensure; nil; end'
+  mutation 'begin; foo&.bar = baz; end'
+  mutation 'begin; (foo&.bar = baz).tap { qux }; end'
+end
+
+Mutant::Meta::Example.add :ensure do
+  source 'begin; foo; ensure; (bar = baz).each { qux }; end'
+
+  singleton_mutations
+  mutation 'begin; nil; ensure; (bar = baz).each { qux }; end'
+  mutation 'begin; foo; ensure; nil; end'
+  mutation 'begin; foo; ensure; qux; end'
+  mutation 'begin; foo; ensure; (bar = baz); end'
+  mutation 'begin; foo; ensure; (bar = baz).each; end'
+  mutation 'begin; foo; ensure; (bar = baz).each.qux; end'
+  mutation 'begin; foo; ensure; (bar = baz).each {}; end'
+  mutation 'begin; foo; ensure; (bar = baz).each { nil }; end'
+  mutation 'begin; foo; ensure; (bar = baz).each { raise }; end'
+  mutation 'begin; foo; ensure; (bar = nil).each { qux }; end'
+  mutation 'begin; foo; ensure; self.each { qux }; end'
+  mutation 'begin; foo; end'
+end

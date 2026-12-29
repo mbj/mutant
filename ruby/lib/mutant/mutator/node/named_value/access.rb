@@ -31,8 +31,12 @@ module Mutant
             end
 
             def emit_attribute_reader
-              emit(s(:send, nil, attribute_name)) if attribute_readers.include?(attribute_name)
+              return unless attribute_readers.include?(attribute_name)
+
+              emit(s(:send, reader_receiver, attribute_name))
             end
+
+            def reader_receiver = (N_SELF if KEYWORDS.include?(attribute_name))
 
             def attribute_name = name[1..].to_sym
           end # Ivar

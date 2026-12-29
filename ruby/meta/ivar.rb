@@ -46,3 +46,13 @@ Mutant::Meta::Example.add :ivar, :send do
   mutation '@foo'
   mutation 'bar'
 end
+
+# Ruby only parses the name as a method call with an explicit receiver
+Mutant::Meta::Example.add :ivar do
+  declare_attribute_reader :end
+
+  source '@end'
+
+  singleton_mutations
+  mutation 'self.end'
+end
