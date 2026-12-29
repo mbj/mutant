@@ -150,6 +150,23 @@ RSpec.describe Mutant::AST do
     end
   end
 
+  describe '#endless_method_end' do
+    {
+      "class A; def a = 1\nend\n"                    => 1.5,
+      "def a = 1\n"                                  => 1.5,
+      "def self.a = b\n  .c\n"                       => 2.5,
+      "def a = b(<<~X, <<~Y).c\n x\nX\n y\nY\n"      => 5.5,
+      "def a = [\n  <<~X\n    x\n  X\n].b\n\n"       => 5.5,
+      "private def a = (); def b = c(\n  <<~X\nX\n)" => 4.5,
+      "def a\nend\n"                                 => nil,
+      "a\n"                                          => nil
+    }.each do |source, expected|
+      it "returns #{expected.inspect} for #{source.inspect}" do
+        expect(Mutant::Parser.parse(source).from_right.endless_method_end(1)).to eql(expected)
+      end
+    end
+  end
+
   describe '#same_methods?' do
     def parse(source)
       Mutant::Parser.parse(source).from_right

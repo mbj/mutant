@@ -36,7 +36,7 @@ RSpec.describe Mutant::Repository::Diff do
       {
         receiver:  world,
         selector:  :capture_command,
-        arguments: [%w[git diff-index to_rev]],
+        arguments: [%w[git diff-index -z to_rev]],
         reaction:  { return: mk_command_status_result(index_stdout) }
       },
       *file_diff_expectations
@@ -70,7 +70,7 @@ RSpec.describe Mutant::Repository::Diff do
     end
 
     context 'when the file changed' do
-      let(:index_stdout) { ":000000 000000 #{blob} #{blob} M\tbar.rb\n" }
+      let(:index_stdout) { ":000000 000000 #{blob} #{blob} M\0bar.rb\0" }
 
       let(:file_diff_expectations) do
         [
@@ -139,7 +139,7 @@ RSpec.describe Mutant::Repository::Diff do
           {
             receiver:  world,
             selector:  :capture_command,
-            arguments: [%w[git diff-index to_rev]],
+            arguments: [%w[git diff-index -z to_rev]],
             reaction:  { return: mk_command_failure("fatal: ambiguous argument 'to_rev'\n") }
           },
           {
@@ -201,24 +201,22 @@ RSpec.describe Mutant::Repository::Diff do
       end
     end
 
-    context 'when a diff-index line is invalid' do
+    context 'when a diff-index entry is invalid' do
       let(:index_stdout) { 'invalid-line' }
 
       it 'raises error' do
         expect { verify_events { apply } }
           .to raise_error(
             described_class::Error,
-            'Invalid git diff-index line: invalid-line'
+            'Invalid git diff-index entry: invalid-line'
           )
       end
     end
 
     context 'when file is touched in the diff' do
       let(:index_stdout) do
-        <<~STR
-          :100644 100644 #{blob} 0000000000000000000000000000000000000000 M\tbar.rb
-          :000000 000000 0000000000000000000000000000000000000000 0000000000000000000000000000000000000000 M\tbaz.rb
-        STR
+        ":100644 100644 #{blob} 0000000000000000000000000000000000000000 M\0bar.rb\0" \
+          ":000000 000000 0000000000000000000000000000000000000000 0000000000000000000000000000000000000000 M\0baz.rb\0"
       end
 
       let(:file_diff_expectations) do
@@ -396,6 +394,68 @@ RSpec.describe Mutant::Repository::Diff do
     end
   end
 
+  describe 'in a repository' do
+    around do |example|
+      Dir.mktmpdir do |directory|
+        @root = Pathname.new(directory).realpath
+        Dir.chdir(@root) { example.run }
+      end
+    end
+
+    def git(*arguments)
+      identity = %w[-c user.name=mutant -c user.email=mutant@example.com]
+
+      Kernel.system('git', *identity, *arguments, exception: true)
+    end
+
+    def commit(name, source)
+      File.write(name, source)
+      git('init', '--quiet')
+      git('add', '.')
+      git('commit', '--quiet', '--message', 'test')
+    end
+
+    let(:diff) { described_class.new(to: 'HEAD', world: Mutant::WORLD) }
+
+    ['é.rb', "a\tb.rb", 'a"b.rb', 'a b.rb'].each do |name|
+      it "finds changes to #{name.inspect}" do
+        commit(name, "def a = 1\n")
+        File.write(name, "def a = 2\n")
+
+        expect(diff.touches?(@root.join(name), 1..1)).to be(true)
+        expect(diff.touches_path?(@root.join(name))).to be(true)
+      end
+    end
+
+    {
+      'the removed last line of an endless method' => [
+        "def a = b\n  .c\n  .d\n", "def a = b\n  .c\n", 1..2, true
+      ],
+      'the body of a heredoc in an endless method' => [
+        "def a = b(<<~X)\n  c\nX\n", "def a = b(<<~X)\n  d\nX\n", 1..1, true
+      ],
+      'the last line of a method'                  => [
+        "def a\n  b end\n", "def a\n  c end\n", 1..2, true
+      ],
+      'a line removed after an endless method'     => [
+        "def a = b\n\ndef c = d\n", "def a = b\ndef c = d\n", 1..1, false
+      ],
+      'the endless method after one'               => [
+        "def a = b\ndef c = d\n", "def a = b\ndef c = e\n", 1..1, false
+      ],
+      'a line removed after a block'               => [
+        "define_method(:a) do\nend\nb\n", "define_method(:a) do\nend\n", 1..2, false
+      ]
+    }.each do |name, (old, new, lines, expected)|
+      it "returns #{expected} for #{name}" do
+        commit('a.rb', old)
+        File.write('a.rb', new)
+
+        expect(diff.touches?(@root.join('a.rb'), lines)).to be(expected)
+      end
+    end
+  end
+
   describe '#touches_path?' do
     def apply
       subject.touches_path?(path)
@@ -411,10 +471,8 @@ RSpec.describe Mutant::Repository::Diff do
 
     context 'when file is touched in the diff' do
       let(:index_stdout) do
-        <<~STR
-          :000000 000000 0000000000000000000000000000000000000000 0000000000000000000000000000000000000000 M\tbar.rb
-          :000000 000000 0000000000000000000000000000000000000000 0000000000000000000000000000000000000000 M\tbaz.rb
-        STR
+        ":000000 000000 0000000000000000000000000000000000000000 0000000000000000000000000000000000000000 M\0bar.rb\0" \
+          ":000000 000000 0000000000000000000000000000000000000000 0000000000000000000000000000000000000000 M\0baz.rb\0"
       end
 
       it 'returns true' do

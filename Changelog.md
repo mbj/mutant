@@ -1,5 +1,9 @@
 # unreleased
 
+* Select more of the changed subjects on `--since`. Mutant missed files with
+  special characters in their path, such as `é`, removing the last line of an
+  endless method, and changes to a heredoc in one.
+
 * Select the subjects of changed tests on `--since`. A change that weakens a test
   can leave mutations alive although the code is the same. Expect runs with
   `--since` to select more subjects.

@@ -74,6 +74,23 @@ module Mutant
       end
     end
 
+    # Position after the last line of the endless methods defined on a line
+    #
+    # These have no `end`, so removing their last line changes nothing between
+    # the lines that are left. The bodies of their heredocs follow the method.
+    #
+    # @param [Integer] line
+    #
+    # @return [Float, nil]
+    def endless_method_end(line)
+      last_line = method_views(line)
+        .reject { |view| view.node.location.end }
+        .flat_map { |view| last_lines(view.node) }
+        .max
+
+      last_line + 0.5 if last_line
+    end
+
     # Definitions of each method, in the order of the source
     #
     # @return [Hash{Array => Array}]
@@ -111,6 +128,17 @@ module Mutant
       location = node.location
 
       [location.line, location.last_line]
+    end
+
+    def last_lines(node)
+      location = node.location
+      heredoc  = location.heredoc_end.last_line if location.instance_of?(::Parser::Source::Map::Heredoc)
+
+      [
+        *heredoc,
+        *location.expression&.last_line,
+        *node.children.grep(::Parser::AST::Node).flat_map(&method(:last_lines))
+      ]
     end
 
     def commented_nodes(view)

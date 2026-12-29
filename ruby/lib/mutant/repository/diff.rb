@@ -6,7 +6,9 @@ module Mutant
     class Diff
       include Adamantium, Anima.new(:world, :to)
 
-      FORMAT = /\A:\d{6} \d{6} ([a-f\d]{40}) [a-f\d]{40} [ACDMRTUX]\t(.*)\n\z/
+      FORMAT = /\A:\d{6} \d{6} ([a-f\d]{40}) [a-f\d]{40} [ACDMRTUX]\0(.*)\0\z/m
+
+      ENTRY = /[^\0]+(?:\0[^\0]+\0)?/
 
       GIT_FAILURE = 'Failed to find the changes to select subjects by: %s'
 
@@ -76,27 +78,30 @@ module Mutant
       end
 
       def touched_path(path, &)
-        touched_paths.from_right { |message| fail Error, message }.fetch(path, &)
+        touched_paths.from_right { |message| fail Error, message }.fetch(path_key(path), &)
       end
+
+      # Git reports paths as bytes, which do not equal a path in another encoding
+      def path_key(path) = path.to_s.b
 
       def touched_paths = repository_root.bind(&method(:diff_index))
       memoize :touched_paths
 
       def diff_index(root)
-        capture(%W[git diff-index #{to}])
+        capture(%W[git diff-index -z #{to}])
           .lmap { |message| shallow_clone? ? message + SHALLOW_CLONE_HINT : message }
           .bind do |status|
             Mutant
-              .traverse(->(line) { parse_line(root, line) }, status.stdout.lines)
+              .traverse(->(entry) { parse_entry(root, entry) }, status.stdout.scan(ENTRY))
               .fmap do |paths|
-                paths.to_h { |path| [path.path, path] }
+                paths.to_h { |path| [path_key(path.path), path] }
               end
           end
       end
 
       # rubocop:disable Metrics/MethodLength
-      def parse_line(root, line)
-        match = FORMAT.match(line)
+      def parse_entry(root, entry)
+        match = FORMAT.match(entry)
 
         if match
           blob, path = match.captures
@@ -110,7 +115,7 @@ module Mutant
             )
           )
         else
-          Either::Left.new("Invalid git diff-index line: #{line}")
+          Either::Left.new("Invalid git diff-index entry: #{entry}")
         end
       end
       # rubocop:enable Metrics/MethodLength
@@ -133,9 +138,7 @@ module Mutant
         #
         # @return [Boolean]
         def touches?(line_range)
-          changed_ranges.any? do |range|
-            Range.overlap?(range, line_range)
-          end && !same_code?(line_range.begin)
+          changed_in?(line_range) && !same_code?(line_range.begin)
         end
 
         # Lines with changed code
@@ -144,6 +147,14 @@ module Mutant
         def changed_code_lines = Ranges.code_lines(unified_diff)
 
       private
+
+        def changed_in?(line_range)
+          changed_ranges.any? { |range| Range.overlap?(range, code_lines(line_range)) }
+        end
+
+        def code_lines(line_range)
+          ::Range.new(line_range.begin, ast.endless_method_end(line_range.begin) || line_range.end)
+        end
 
         def changed_ranges = Ranges.parse(unified_diff, path)
         memoize :changed_ranges
