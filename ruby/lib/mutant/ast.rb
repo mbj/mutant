@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 module Mutant
-  # rubocop:disable Metrics/ClassLength
   class AST
     include Adamantium, Anima.new(
       :node,
@@ -36,16 +35,6 @@ module Mutant
       commented_nodes(view).flat_map { |node| comment_associations.fetch(node, EMPTY_ARRAY) }
     end
 
-    # Lines of the methods that comments before a line of code apply to
-    #
-    # @param [Integer] line
-    #
-    # @return [Array<Integer>]
-    #   the line itself when there is no such method
-    def method_lines(line)
-      commented_method_lines.fetch(line) { [line] }
-    end
-
     # Lines of the blocks and definitions around a line
     #
     # @param [Numeric] line
@@ -67,28 +56,11 @@ module Mutant
     #
     # @return [Boolean]
     def same_methods?(other, line)
-      identities = method_views(line).map(&method(:method_identity))
+      identities = method_views(line).to_set(&method(:method_identity))
 
       identities.any? && identities.all? do |identity|
         definitions.fetch(identity).eql?(other.definitions[identity])
       end
-    end
-
-    # Position after the last line of the endless methods defined on a line
-    #
-    # These have no `end`, so removing their last line changes nothing between
-    # the lines that are left. The bodies of their heredocs follow the method.
-    #
-    # @param [Integer] line
-    #
-    # @return [Float, nil]
-    def endless_method_end(line)
-      last_line = method_views(line)
-        .reject { |view| view.node.location.end }
-        .flat_map { |view| last_lines(view.node) }
-        .max
-
-      last_line + 0.5 if last_line
     end
 
     # Definitions of each method, in the order of the source
@@ -130,17 +102,6 @@ module Mutant
       [location.line, location.last_line]
     end
 
-    def last_lines(node)
-      location = node.location
-      heredoc  = location.heredoc_end.last_line if location.instance_of?(::Parser::Source::Map::Heredoc)
-
-      [
-        *heredoc,
-        *location.expression&.last_line,
-        *node.children.grep(::Parser::AST::Node).flat_map(&method(:last_lines))
-      ]
-    end
-
     def commented_nodes(view)
       macros    = view.stack.reverse.take_while { |node| node.type.equal?(:send) }
       statement = macros.last || view.node
@@ -148,17 +109,6 @@ module Mutant
 
       [view.node, *macros, *signature(parent, statement)]
     end
-
-    def commented_method_lines
-      line_map.each_key.with_object({}) do |method_line, lines|
-        method_views(method_line).each do |view|
-          commented_nodes(view).map { |node| node.location.line }.uniq.each do |line|
-            (lines[line] ||= []) << method_line
-          end
-        end
-      end
-    end
-    memoize :commented_method_lines
 
     def signature(parent, statement)
       siblings = parent&.type.equal?(:begin) ? parent.children : EMPTY_ARRAY
@@ -203,5 +153,4 @@ module Mutant
       end
     end
   end # AST
-  # rubocop:enable Metrics/ClassLength
 end # Mutant

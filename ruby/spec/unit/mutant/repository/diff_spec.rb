@@ -77,7 +77,7 @@ RSpec.describe Mutant::Repository::Diff do
           {
             receiver:  world,
             selector:  :capture_command,
-            arguments: [%w[git diff-index --unified=0 to_rev -- /foo/bar.rb]],
+            arguments: [%w[git diff-index --text --unified=0 to_rev -- /foo/bar.rb]],
             reaction:  { return: mk_command_status_result("@@ -1 +1 @@\n-a\n+b\n@@ -5 +5,2 @@\n-# c\n+# d\n+e\n") }
           }
         ]
@@ -214,6 +214,10 @@ RSpec.describe Mutant::Repository::Diff do
     end
 
     context 'when file is touched in the diff' do
+      let(:new_source)      { "\n\n\ndef b\nend\n" }
+      let(:old_source)      { "\n\n\ndef a\nend\n" }
+      let(:blob_result)     { mk_command_status_result(old_source.b) }
+
       let(:index_stdout) do
         ":100644 100644 #{blob} 0000000000000000000000000000000000000000 M\0bar.rb\0" \
           ":000000 000000 0000000000000000000000000000000000000000 0000000000000000000000000000000000000000 M\0baz.rb\0"
@@ -224,172 +228,83 @@ RSpec.describe Mutant::Repository::Diff do
           {
             receiver:  world,
             selector:  :capture_command,
-            arguments: [%w[git diff-index --unified=0 to_rev -- /foo/bar.rb]],
-            reaction:  { return: mk_command_status_result(diff_stdout) }
-          },
-          *blob_expectations
-        ]
-      end
-
-      let(:blob_expectations) do
-        [
-          {
-            receiver:  world,
-            selector:  :capture_command,
             arguments: [%W[git cat-file blob #{blob}]],
             reaction:  { return: blob_result }
-          }
+          },
+          *unified_diff_expectations
         ]
       end
 
-      let(:blob_result) { mk_command_status_result(old_source) }
-      let(:old_source)  { "\n\n\ndef a\nend\n" }
-      let(:new_source)  { "\n\n\ndef b\nend\n" }
+      let(:unified_diff_expectations) { [] }
 
       before do
         root = allowed_paths.fetch('/foo')
 
-        allow(path).to receive_messages(binread: new_source, read: new_source)
+        allow(path).to receive_messages(read: new_source)
         allow(root).to receive(:join).and_call_original
         allow(root).to receive(:join).with(allowed_paths.fetch('bar.rb').to_s).and_return(path)
       end
 
-      context 'and diff touches the line range' do
-        let(:diff_stdout) do
-          <<~'DIFF'
-            --- bar.rb
-            +++ bar.rb
-            @@ -4 +4 @@ header
-            -a
-            +b
-            @@ -8 +8 @@ header
-            -a
-            +b
-          DIFF
-        end
-
-        it 'returns true' do
-          verify_events { expect(apply).to be(true) }
-        end
-
-        context 'but not the code of the method' do
-          let(:old_code)   { "\n\ndef b()\n # é\n 'é'\nend\n" }
-          let(:old_source) { old_code.b                       }
-          let(:new_source) { "\n\n\ndef b\n 'é'\nend\n"       }
-
-          it 'returns false' do
-            verify_events { expect(apply).to be(false) }
-          end
-
-          it 'parses the output of git as UTF-8' do
-            allow(Mutant::Parser).to receive(:parse).and_call_original
-
-            verify_events { apply }
-
-            expect(Mutant::Parser).to have_received(:parse).with(old_code)
-          end
-        end
-
-        context 'and the old source does not parse' do
-          let(:old_source) { 'def b' }
-
-          it 'returns true' do
-            verify_events { expect(apply).to be(true) }
-          end
-        end
-
-        context 'and git does not know the old source' do
-          let(:blob_result) { left(instance_double(Mutant::World::CommandStatus)) }
-
-          it 'returns true' do
-            verify_events { expect(apply).to be(true) }
-          end
-        end
+      it 'returns true when the method changed' do
+        verify_events { expect(apply).to be(true) }
       end
 
-      context 'and diff removes a line inside of the line range' do
-        let(:diff_stdout) do
-          <<~'DIFF'
-            --- bar.rb
-            +++ bar.rb
-            @@ -5 +4,0 @@ header
-            -a
-          DIFF
-        end
-
-        it 'returns true' do
-          verify_events { expect(apply).to be(true) }
-        end
-      end
-
-      context 'and diff removes a line right before the line range' do
-        let(:blob_expectations) { [] }
-
-        let(:diff_stdout) do
-          <<~'DIFF'
-            --- bar.rb
-            +++ bar.rb
-            @@ -4 +3,0 @@ header
-            -a
-          DIFF
-        end
+      context 'and the code of the method is the same' do
+        let(:old_source) { "\n\ndef b()\n # é\n 'é'\nend\n" }
+        let(:new_source) { "\n\n\ndef b\n 'é'\nend\n"       }
 
         it 'returns false' do
           verify_events { expect(apply).to be(false) }
         end
-      end
 
-      context 'and diff removes a line right after the line range' do
-        let(:blob_expectations) { [] }
+        it 'parses the output of git as UTF-8' do
+          allow(Mutant::Parser).to receive(:parse).and_call_original
 
-        let(:diff_stdout) do
-          <<~'DIFF'
-            --- bar.rb
-            +++ bar.rb
-            @@ -6 +5,0 @@ header
-            -a
-          DIFF
-        end
+          verify_events { apply }
 
-        it 'returns false' do
-          verify_events { expect(apply).to be(false) }
+          expect(Mutant::Parser).to have_received(:parse).with(old_source)
         end
       end
 
-      context 'and diff removes a disable directive before comments above the line range' do
-        let(:diff_stdout) do
-          <<~'DIFF'
-            --- bar.rb
-            +++ bar.rb
-            @@ -3 +2,0 @@ header
-            -# mutant:disable
-          DIFF
+      shared_examples 'the changed lines' do
+        let(:unified_diff_expectations) do
+          [
+            {
+              receiver:  world,
+              selector:  :capture_command,
+              arguments: [%w[git diff-index --text --unified=0 to_rev -- /foo/bar.rb]],
+              reaction:  { return: mk_command_status_result(diff_stdout) }
+            }
+          ]
         end
 
-        let(:new_source) { "a\nb\n# c\ndef d\nend\n"                   }
-        let(:old_source) { "a\nb\n# mutant:disable\n# c\ndef d\nend\n" }
+        {
+          "@@ -4 +4 @@ header\n-a\n+b\n@@ -8 +8 @@ header\n-a\n+b\n" => true,
+          "@@ -5 +4,0 @@ header\n-a\n"                               => true,
+          "@@ -4 +3,0 @@ header\n-a\n"                               => false,
+          "@@ -6 +5,0 @@ header\n-a\n"                               => false,
+          "@@ -3 +3 @@ header\n-a\n+b\n"                             => false
+        }.each do |hunks, expected|
+          context "with the hunks #{hunks.inspect}" do
+            let(:diff_stdout) { "--- bar.rb\n+++ bar.rb\n#{hunks}" }
 
-        it 'returns true' do
-          verify_events { expect(apply).to be(true) }
+            it "returns #{expected}" do
+              verify_events { expect(apply).to be(expected) }
+            end
+          end
         end
       end
 
-      context 'and diff does not touch the line range' do
-        let(:blob_expectations) { [] }
+      context 'and the old source does not parse' do
+        let(:old_source) { 'def b' }
 
-        let(:diff_stdout) do
-          <<~'DIFF'
-            --- bar.rb
-            +++ bar.rb
-            @@ -3 +3 @@ header
-            -a
-            +b
-          DIFF
-        end
+        include_examples 'the changed lines'
+      end
 
-        it 'returns false' do
-          verify_events { expect(apply).to be(false) }
-        end
+      context 'and git does not know the old source' do
+        let(:blob_result) { left(instance_double(Mutant::World::CommandStatus)) }
+
+        include_examples 'the changed lines'
       end
     end
   end
@@ -427,24 +342,58 @@ RSpec.describe Mutant::Repository::Diff do
       end
     end
 
+    it 'finds changes below a directory with decomposed characters' do
+      directory = @root.join("u\u0308").tap(&:mkdir)
+
+      Dir.chdir(directory) do
+        commit('a.rb', "def a = 1\n")
+        File.write('a.rb', "def a = 2\n")
+
+        expect(diff.touches_path?(@root.join("\u00FC/a.rb"))).to be(true)
+      end
+    end
+
+    it 'finds changed lines of files that git takes for binary' do
+      File.write('.gitattributes', "*.rb -diff\n")
+      commit('a.rb', "a\nb\n")
+      File.write('a.rb', "a\nc\n")
+
+      expect(diff.changed_code_lines(@root.join('a.rb'))).to eql([2])
+    end
+
     {
-      'the removed last line of an endless method' => [
+      'the removed last line of an endless method'     => [
         "def a = b\n  .c\n  .d\n", "def a = b\n  .c\n", 1..2, true
       ],
-      'the body of a heredoc in an endless method' => [
+      'the body of a heredoc in an endless method'     => [
         "def a = b(<<~X)\n  c\nX\n", "def a = b(<<~X)\n  d\nX\n", 1..1, true
       ],
-      'the last line of a method'                  => [
+      'the last line of a method'                      => [
         "def a\n  b end\n", "def a\n  c end\n", 1..2, true
       ],
-      'a line removed after an endless method'     => [
+      'a line removed after an endless method'         => [
         "def a = b\n\ndef c = d\n", "def a = b\ndef c = d\n", 1..1, false
       ],
-      'the endless method after one'               => [
+      'the endless method after one'                   => [
         "def a = b\ndef c = d\n", "def a = b\ndef c = e\n", 1..1, false
       ],
-      'a line removed after a block'               => [
-        "define_method(:a) do\nend\nb\n", "define_method(:a) do\nend\n", 1..2, false
+      'a signed method that lost its directive'        => [
+        "# mutant:disable\nsig { void }\ndef a = 1\n", "sig { foo }\ndef a = 1\n", 2..2, true
+      ],
+      'a method that lost its directive and signature' => [
+        "# mutant:disable\nsig { void }\ndef a = 1\n", "def a = 1\n", 1..1, true
+      ],
+      'a method that lost its directive in a macro'    => [
+        "# mutant:disable\nfoo(\n  def a = 1\n)\n", "bar(\n  def a = 1\n)\n", 2..2, true
+      ],
+      'a method that lost its directive to other code' => [
+        "# mutant:disable\ndef a = 1\n", "# mutant:disable\nfoo\ndef a = 1\n", 3..3, true
+      ],
+      'a method that lost a block comment'             => [
+        "=begin\nmutant:disable\n=end\ndef a = 1\n", "def a = 1\n", 1..1, true
+      ],
+      'a method that gained a directive'               => [
+        "a\ndef a = 1\n", "a\n# mutant:disable\ndef a = 1\n", 3..3, true
       ]
     }.each do |name, (old, new, lines, expected)|
       it "returns #{expected} for #{name}" do
@@ -477,6 +426,17 @@ RSpec.describe Mutant::Repository::Diff do
 
       it 'returns true' do
         verify_events { expect(apply).to be(true) }
+      end
+    end
+
+    context 'when the name of the file is not valid UTF-8' do
+      let(:index_stdout) { ":000000 000000 #{blob} #{blob} M\0\xA4\xA2.rb\0".b }
+
+      it 'finds that file, and no other one' do
+        verify_events do
+          expect(subject.touches_path?(Pathname.new("/foo/\xA4\xA2.rb"))).to be(true)
+          expect(subject.touches_path?(Pathname.new("/foo/\xA4\xA4.rb"))).to be(false)
+        end
       end
     end
   end
