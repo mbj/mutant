@@ -4,6 +4,7 @@ module Mutant
   class Mutator
     class Node
       class Itblock < self
+        include PatternPredicate
 
         handle(:itblock)
 
@@ -14,6 +15,7 @@ module Mutant
         def dispatch
           emit_nil
           emit_receiver_mutations(&method(:n_send?))
+          emit_pattern_predicate(receiver, s(:lvar, :it))
           emit_body_mutations(&method(:references_it?))
         end
 

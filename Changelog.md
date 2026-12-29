@@ -128,6 +128,10 @@
   nested in it. Check your `ignore` config for exact constants: they now apply.
   [#1163](https://github.com/mbj/mutant/issues/1163)
 
+* Mutate `foo.all? { |bar| bar == baz }` to `foo.all?(baz)`, and the same for
+  `any?`, `none?` and `one?`.
+  [#1336](https://github.com/mbj/mutant/issues/1336)
+
 * Mutate the body of regexps that span multiple lines. Mutant built these
   mutations in a shape that unparser rejects, so `mutant util mutation`
   crashed, and a run discarded them.

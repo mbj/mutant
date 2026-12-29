@@ -4,6 +4,7 @@ module Mutant
   class Mutator
     class Node
       class Numblock < self
+        include PatternPredicate
 
         PARAMETERS = (1..9).to_h { |number| [:"_#{number}", number] }.freeze
 
@@ -18,6 +19,7 @@ module Mutant
         def dispatch
           emit_nil
           emit_receiver_mutations(&method(:n_send?))
+          emit_pattern_predicate(receiver, s(:lvar, :_1))
           emit_numbered_body_mutations
         end
 
