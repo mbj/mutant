@@ -31,7 +31,7 @@ module Mutant
 
             def run
               status(
-                FORMAT,
+                self.class::FORMAT,
                 amount_mutation_results,
                 amount_mutations,
                 amount_mutations_alive,
@@ -51,19 +51,19 @@ module Mutant
 
             def run
               bar  = ProgressBar.build(current: amount_mutation_results, total: amount_mutations, width: bar_width)
-              line = FORMAT % format_args(bar.percentage, bar.render)
+              line = self.class::FORMAT % format_args(bar.percentage, bar.render)
               output.write(colorize(status_color, line))
             end
 
           private
 
             def format_args(percentage, bar)
-              [PREFIX, amount_mutation_results, amount_mutations, percentage, bar,
+              [self.class::PREFIX, amount_mutation_results, amount_mutations, percentage, bar,
                amount_mutations_alive, runtime, mutations_per_second]
             end
 
             def bar_width
-              non_bar_content = FORMAT % format_args(PERCENTAGE_ESTIMATE, nil)
+              non_bar_content = self.class::FORMAT % format_args(PERCENTAGE_ESTIMATE, nil)
               available_width = output.terminal_width - non_bar_content.length
               available_width.clamp(0, MAX_BAR_WIDTH)
             end

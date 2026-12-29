@@ -41,6 +41,11 @@ module Mutant
         # @return [String]
         abstract_method :test_progress
 
+        # Progress representation
+        #
+        # @return [String]
+        abstract_method :verification_progress
+
         # Report delay in seconds
         #
         # @return [Float]
@@ -100,6 +105,13 @@ module Mutant
             format(Printer::Test::Env, env)
           end
 
+          # Verification start representation
+          #
+          # @return [String]
+          def verification_start(env)
+            format(Printer::Verification::Env, env)
+          end
+
           # Progress representation
           #
           # @return [String]
@@ -114,6 +126,13 @@ module Mutant
             wrap_progress { format(test_status_progressive_printer, status) }
           end
 
+          # Progress representation
+          #
+          # @return [String]
+          def verification_progress(status)
+            wrap_progress { format(verification_status_progressive_printer, status) }
+          end
+
         private
 
           def new_buffer = StringIO.new
@@ -121,6 +140,10 @@ module Mutant
           def status_progressive_printer = tty ? Printer::StatusProgressive::Tty : Printer::StatusProgressive::Pipe
 
           def test_status_progressive_printer = tty ? Printer::Test::StatusProgressive::Tty : Printer::Test::StatusProgressive::Pipe
+
+          def verification_status_progressive_printer
+            tty ? Printer::Verification::StatusProgressive::Tty : Printer::Verification::StatusProgressive::Pipe
+          end
 
           # Wrap progress output with TTY-specific line handling
           #

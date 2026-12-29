@@ -85,12 +85,12 @@ module Mutant
 
       selected_subjects = subject_select(env, matched_subjects)
 
-      mutable_subjects = env.record(:mutation_generate) do
-        selected_subjects.select { |subject| generate_mutations(env.world, subject) }
+      mutable_subjects, skipped_subjects = env.record(:mutation_generate) do
+        selected_subjects.partition { |subject| generate_mutations(env.world, subject) }
       end
 
       setup_integration(
-        env:,
+        env:               env.with(skipped_subjects:),
         mutations:         mutable_subjects.flat_map(&:mutations),
         selected_subjects: mutable_subjects
       )

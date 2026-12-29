@@ -10,6 +10,7 @@ RSpec.describe Mutant::Env do
       mutations:        [mutation],
       parser:           Mutant::Parser.new,
       selector:,
+      skipped_subjects: [],
       subjects:,
       world:
     )
@@ -374,6 +375,7 @@ RSpec.describe Mutant::Env do
           mutations:        Mutant::EMPTY_ARRAY,
           parser:           Mutant::Parser.new,
           selector:         Mutant::Selector::Null.new,
+          skipped_subjects: Mutant::EMPTY_ARRAY,
           subjects:         Mutant::EMPTY_ARRAY,
           world:
         )

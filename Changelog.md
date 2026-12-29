@@ -54,6 +54,12 @@
   without that subject. Such an exception used to stop the whole run.
   [#1105](https://github.com/mbj/mutant/issues/1105)
 
+* Add `mutant environment verify`. It runs the tests of each subject once against
+  the original code, without any mutations, to find code bases, tests or mutant
+  bugs that would make the results of a run meaningless. A timeout counts as a
+  failure, and so does a subject whose mutations mutant fails to generate.
+  [#1334](https://github.com/mbj/mutant/issues/1334)
+
 * Fix a crash on extended regexps with an unbalanced parenthesis in a
   comment. Mutating `/a # :(\n/x` raised
   `Regexp::Scanner::PrematureEndError`, because mutant ignored the `x`

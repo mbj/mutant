@@ -118,6 +118,21 @@ bundle exec mutant environment subject list --format json --since main
 {"subjects":[{"expression":"MyApp::UserService#create","mutations":28},{"expression":"MyApp::UserService#delete","mutations":3}],"total_mutations":31}
 ```
 
+### `mutant environment verify`
+
+Run the tests of each subject once against its original code, inserted the way a mutation is.
+
+```sh
+bundle exec mutant environment verify
+```
+
+Mutant cannot trust the kills of a subject whose tests do not pass on the original code. This command finds these subjects without running any mutations, which helps when setting up mutant on a new code base. It exits nonzero when:
+
+- The tests of a subject fail, abort or time out. They pass in `mutant test`, but not here, when they depend on another test to run first, or on how the code was loaded.
+- Mutant fails to generate the mutations of a subject.
+
+It takes the same options as `mutant run`, such as subject expressions and `--since`. Subjects without any selected tests cannot fail, and are counted as `Untested`.
+
 ### `mutant environment irb`
 
 Open an IRB session with the mutant environment fully loaded.
@@ -237,7 +252,10 @@ bundle exec mutant environment subject list
 # 3. Verify tests work with mutant (if needed)
 bundle exec mutant test run
 
-# 4. Run mutation testing
+# 4. Verify the tests of each subject pass on the original code
+bundle exec mutant environment verify
+
+# 5. Run mutation testing
 bundle exec mutant run
 ```
 

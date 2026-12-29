@@ -45,6 +45,40 @@ RSpec.describe Mutant::Reporter::CLI::Format::Progressive do
     end
   end
 
+  describe '#verification_start' do
+    let(:tty?) { false }
+
+    it 'returns verification environment report' do
+      expect(format.verification_start(env)).to include("Verification environment:\n", "Subjects:        1\n")
+    end
+  end
+
+  describe '#verification_progress' do
+    subject { format.verification_progress(verification_status) }
+
+    let(:verification_status) do
+      status.with(
+        payload: Mutant::Verification::Result.new(env:, runtime: 1.0, subject_results: [])
+      )
+    end
+
+    context 'when tty is false' do
+      let(:tty?) { false }
+
+      it 'returns content without escape sequences' do
+        expect(subject).to match(/\Aprogress: 00.02 failed: 0 .*\n\z/)
+      end
+    end
+
+    context 'when tty is true' do
+      let(:tty?) { true }
+
+      it 'returns the progress bar after a clear sequence' do
+        expect(subject).to start_with("\r#{clear_line}\e[32mVERIFYING 0/2")
+      end
+    end
+  end
+
   describe '#progress' do
     subject { format.progress(status) }
 

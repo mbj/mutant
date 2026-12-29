@@ -54,6 +54,27 @@ module Mutant
     # @return [self]
     abstract_method :test_progress
 
+    # Report verification start
+    #
+    # @param [Env] env
+    #
+    # @return [self]
+    abstract_method :verification_start
+
+    # Report verification progress
+    #
+    # @param [Parallel::Status] status
+    #
+    # @return [self]
+    abstract_method :verification_progress
+
+    # Report verification result
+    #
+    # @param [Verification::Result] result
+    #
+    # @return [self]
+    abstract_method :verification_report
+
     # The reporter delay
     #
     # @return [Float]

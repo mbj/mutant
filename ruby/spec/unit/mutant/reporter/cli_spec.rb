@@ -13,6 +13,23 @@ RSpec.describe Mutant::Reporter::CLI do
     output.read
   end
 
+  let(:verification_result) do
+    Mutant::Verification::Result.new(env:, runtime: 4.0, subject_results: [])
+  end
+
+  let(:verification_status) do
+    Mutant::Parallel::Status.new(active_jobs: Set.new, done: true, payload: verification_result)
+  end
+
+  def render(printer, object, tty: false)
+    buffer = StringIO.new
+    printer.call(
+      output: described_class::Format::Output.new(tty:, buffer:, terminal_width: 80),
+      object:
+    )
+    buffer.string
+  end
+
   def self.it_reports(expected_content)
     it 'writes expected report to output' do
       expect(subject).to be(object)
@@ -163,6 +180,51 @@ RSpec.describe Mutant::Reporter::CLI do
       Jobs:         auto
       Tests:        2
     REPORT
+  end
+
+  describe '#verification_start' do
+    subject { object.verification_start(env) }
+
+    it 'writes the verification environment' do
+      expect(subject).to be(object)
+      expect(contents).to eql(render(described_class::Printer::Verification::Env, env))
+    end
+  end
+
+  describe '#verification_progress' do
+    subject { object.verification_progress(verification_status) }
+
+    it 'writes the progress' do
+      expect(subject).to be(object)
+      expect(contents).to eql(
+        render(described_class::Printer::Verification::StatusProgressive::Pipe, verification_status)
+      )
+    end
+  end
+
+  describe '#verification_report' do
+    subject { object.verification_report(verification_result) }
+
+    let(:report) { render(described_class::Printer::Verification::Result, verification_result) }
+
+    it 'writes the result' do
+      expect(subject).to be(object)
+      expect(contents).to eql(report)
+    end
+
+    context 'in TTY mode' do
+      let(:tty?)      { true }
+      let(:output_io) { instance_double(IO, winsize: [24, 80]) }
+
+      let(:progress) do
+        render(described_class::Printer::Verification::StatusProgressive::Tty, verification_status, tty: true)
+      end
+
+      it 'writes the final progress before the result' do
+        expect(subject).to be(object)
+        expect(contents).to eql("\r\e[2K#{progress}\n#{report}")
+      end
+    end
   end
 
   describe '#report' do

@@ -11,6 +11,7 @@ module Mutant
       :mutations,
       :parser,
       :selector,
+      :skipped_subjects,
       :subjects,
       :world
     )
@@ -40,6 +41,7 @@ module Mutant
         mutations:        EMPTY_ARRAY,
         parser:           Parser.new,
         selector:         Selector::Null.new,
+        skipped_subjects: EMPTY_ARRAY,
         subjects:         EMPTY_ARRAY,
         world:
       )
