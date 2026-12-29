@@ -17,7 +17,7 @@ Contact [mbj@schirp-dso.com](mailto:mbj@schirp-dso.com?subject=Mutant%20CLA) for
 
 Mutant is tested on CI across the following dimensions:
 
-* Ruby versions: 3.2, 3.3, 3.4, 4.0
+* Ruby versions: 3.3, 3.4, 4.0, 4.1
 * Targets:
   * aarch64-apple-darwin
   * aarch64-unknown-linux-gnu
@@ -38,7 +38,14 @@ Mutant is tested on CI across the following dimensions:
   * rspectre: Detection of unused test setup in the unit specs
   * rubocop: Style and lint checks
 
-This results in 240 test jobs per commit (4 Ruby versions x 5 targets x 12 test suites).
+Not every combination runs, which leaves 174 test jobs per commit:
+
+* aarch64-apple-darwin only runs rspec unit, quick-start-verify and rspec integration-misc, on the
+  oldest and the newest Ruby version, as few macOS jobs can run at once.
+* rspectre and rubocop only run on x86_64-unknown-linux-gnu, as their results do not depend on the
+  target.
+
+A push to a pull request cancels the run of its previous commit.
 
 ## Running Tests Locally
 
