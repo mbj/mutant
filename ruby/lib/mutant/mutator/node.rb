@@ -10,7 +10,7 @@ module Mutant
       include AbstractType, Unparser::Constants
       include AST::NamedChildren, AST::NodePredicates, AST::Sexp, AST::Nodes
 
-      include anima.add(:config)
+      include anima.add(:attribute_readers, :config)
 
       TAUTOLOGY = ->(_input) { true }
 
@@ -18,18 +18,20 @@ module Mutant
 
       # Lookup and invoke dedicated AST mutator
       #
-      # @param input [Parser::AST::Node]
+      # @param attribute_readers [#include?]
+      # @param node [Parser::AST::Node]
       # @param parent [nil,Mutant::Mutator::Node]
       #
       # @return [Set<Parser::AST::Node>]
-      def self.mutate(config:, node:, parent: nil)
+      def self.mutate(attribute_readers:, config:, node:, parent: nil) # rubocop:disable Metrics/ParameterLists
         config.ignore_patterns.each do |pattern|
           return Set.new if pattern.match?(node)
         end
 
         self::REGISTRY.lookup(node.type).call(
+          attribute_readers:,
           config:,
-          input:  node,
+          input:             node,
           parent:
         )
       end
@@ -67,7 +69,7 @@ module Mutant
       alias_method :dup_node, :dup_input
 
       def mutate(node:, parent: nil)
-        self.class.mutate(config:, node:, parent:)
+        self.class.mutate(attribute_readers:, config:, node:, parent:)
       end
 
       def mutate_child(index, &block)
@@ -118,9 +120,10 @@ module Mutant
 
       def run(mutator)
         mutator.call(
+          attribute_readers:,
           config:,
           input:,
-          parent: nil
+          parent:            nil
         ).each(&method(:emit))
       end
 

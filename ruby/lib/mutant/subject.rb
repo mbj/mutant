@@ -16,7 +16,8 @@ module Mutant
     def mutations
       [neutral_mutation].concat(
         Mutator::Node.mutate(
-          config: config.mutation,
+          attribute_readers:,
+          config:            config.mutation,
           node:
         ).each_with_object([]) do |mutant, aggregate|
           Mutation::Evil
@@ -91,6 +92,11 @@ module Mutant
     abstract_method :match_expressions
 
   private
+
+    # Attribute readers of the object that executes the subject
+    #
+    # @return [#include?]
+    abstract_method :attribute_readers
 
     def neutral_mutation
       Mutation::Neutral

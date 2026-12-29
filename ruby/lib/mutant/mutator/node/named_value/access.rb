@@ -8,13 +8,33 @@ module Mutant
         # Mutation emitter to handle named value access nodes
         class Access < Node
 
-          handle(:gvar, :cvar, :ivar, :lvar, :self)
+          handle(:gvar, :cvar, :lvar, :self)
 
         private
 
           def dispatch
             emit_singletons
           end
+
+          # Named value access emitter for instance variables
+          class Ivar < Access
+            handle(:ivar)
+
+            children :name
+
+          private
+
+            def dispatch
+              super
+              emit_attribute_reader
+            end
+
+            def emit_attribute_reader
+              emit(s(:send, nil, attribute_name)) if attribute_readers.include?(attribute_name)
+            end
+
+            def attribute_name = name[1..].to_sym
+          end # Ivar
 
         end # Access
       end # NamedValue

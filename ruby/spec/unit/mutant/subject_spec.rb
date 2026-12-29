@@ -13,6 +13,8 @@ RSpec.describe Mutant::Subject do
           Mutant::Expression::Namespace::Exact.new(scope_name: 'SubjectB')
         ]
       end
+
+      def attribute_readers = %i[bar].to_set
     end
   end
 
@@ -89,7 +91,8 @@ RSpec.describe Mutant::Subject do
       expect(Mutant::Mutator::Node)
         .to receive(:mutate)
         .with(
-          config: Mutant::Mutation::Config::DEFAULT,
+          attribute_readers: Set.new(%i[bar]),
+          config:            Mutant::Mutation::Config::DEFAULT,
           node:
         )
         .and_return([mutation_a, mutation_b])

@@ -16,6 +16,10 @@ module Mutant
 
         def post_insert = tap { scope.raw.singleton_class.__send__(visibility, name) }
 
+      private
+
+        def attribute_readers = AttributeReaders.new(raw: scope.raw.singleton_class)
+
       end # Singleton
     end # Method
   end # Subject

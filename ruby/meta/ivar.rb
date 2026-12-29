@@ -5,3 +5,44 @@ Mutant::Meta::Example.add :ivar do
 
   singleton_mutations
 end
+
+Mutant::Meta::Example.add :ivar do
+  declare_attribute_reader :foo
+
+  source '[@foo, @bar]'
+
+  singleton_mutations
+  mutation '[nil, @bar]'
+  mutation '[foo, @bar]'
+  mutation '[@foo, nil]'
+  mutation '[@foo]'
+  mutation '[@bar]'
+  mutation '[]'
+end
+
+Mutant::Meta::Example.add :ivar do
+  declare_attribute_reader :foo
+  declare_lvar :foo
+
+  source '[@foo]'
+
+  singleton_mutations
+  mutation '[]'
+  mutation '[nil]'
+  mutation '[foo()]'
+  mutation '@foo'
+end
+
+Mutant::Meta::Example.add :ivar, :send do
+  declare_attribute_reader :foo
+
+  source '@foo * bar'
+
+  singleton_mutations
+  mutation 'foo * bar'
+  mutation 'nil * bar'
+  mutation '@foo * nil'
+  mutation '@foo / bar'
+  mutation '@foo'
+  mutation 'bar'
+end

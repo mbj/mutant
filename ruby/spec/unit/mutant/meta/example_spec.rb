@@ -3,15 +3,18 @@
 RSpec.describe Mutant::Meta::Example do
   let(:object) do
     described_class.new(
-      expected:        mutation_nodes,
+      attribute_readers:,
+      expected:          mutation_nodes,
       location:,
-      lvars:           [],
+      lvars:             [],
       node:,
       operators:,
-      original_source: 'true',
-      types:           [node.type]
+      original_source:   'true',
+      types:             [node.type]
     )
   end
+
+  let(:attribute_readers) { Set.new }
 
   let(:operators) do
     Mutant::Mutation::Operators::Full.new
@@ -90,6 +93,14 @@ RSpec.describe Mutant::Meta::Example do
           end
         )
       end
+    end
+
+    context 'on declared attribute reader' do
+      let(:attribute_readers) { Set.new(%i[foo])                   }
+      let(:expected)          { [s(:nil), s(:send, nil, :foo)]     }
+      let(:node)              { s(:ivar, :@foo)                    }
+
+      include_examples 'expected mutations'
     end
 
     context 'on light operator set' do

@@ -15,6 +15,18 @@ Mutant::Meta::Example.add :op_asgn, :send do
 end
 
 Mutant::Meta::Example.add :op_asgn, :send do
+  declare_attribute_reader :a
+
+  source '@a.b <<= c'
+
+  mutation '@a <<= c'
+  mutation '@a.b <<= nil'
+  mutation '@a.b >>= c'
+  mutation 'a.b <<= c'
+  mutation 'self.b <<= c'
+end
+
+Mutant::Meta::Example.add :op_asgn, :send do
   source 'a.b += 1'
 
   mutation 'a.b += 0'

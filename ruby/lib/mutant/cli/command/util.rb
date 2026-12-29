@@ -80,8 +80,9 @@ module Mutant
             success = true
 
             Mutator::Node.mutate(
-              config: Mutant::Mutation::Config::DEFAULT.with(ignore_patterns: @ignore_patterns),
-              node:   target.node
+              attribute_readers: EMPTY_ARRAY,
+              config:            Mutant::Mutation::Config::DEFAULT.with(ignore_patterns: @ignore_patterns),
+              node:              target.node
             ).each do |mutation|
               Mutant::Mutation::Evil.from_node(subject: target, node: mutation).either(
                 ->(violation) { world.stdout.puts(violation.report); success = false },

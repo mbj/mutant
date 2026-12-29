@@ -567,6 +567,25 @@ RSpec.describe Mutant::CLI do
     end
 
     make do
+      message = <<~'MESSAGE'
+        @@ -1 +1 @@
+        -@foo
+        +nil
+      MESSAGE
+
+      {
+        arguments:              %w[util mutation -e @foo],
+        expected_events:        [
+          [:stdout, :puts, '<cli-source>'],
+          [:stdout, :write, message]
+        ],
+        expected_exit:          true,
+        expected_print_profile: false,
+        expected_zombie:        false
+      }
+    end
+
+    make do
       {
         arguments:              %w[util mutation -e true -i true],
         expected_events:        [

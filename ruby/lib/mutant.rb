@@ -194,6 +194,7 @@ module Mutant
     require 'mutant/context'
     require 'mutant/scope'
     require 'mutant/subject'
+    require 'mutant/subject/attribute_readers'
     require 'mutant/subject/config'
     require 'mutant/subject/method'
     require 'mutant/subject/method/instance'

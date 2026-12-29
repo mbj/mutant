@@ -183,7 +183,8 @@ module MutantSpec
         end
 
         mutations = Mutant::Mutator::Node.mutate(
-          config: Mutant::Mutation::Config::DEFAULT.with(operators: Mutant::Mutation::Operators::Full.new),
+          attribute_readers: Set.new,
+          config:            Mutant::Mutation::Config::DEFAULT.with(operators: Mutant::Mutation::Operators::Full.new),
           node:
         )
 

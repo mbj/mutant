@@ -14,13 +14,14 @@ RSpec.describe Mutant::Meta::Example::Verification do
 
   let(:example) do
     Mutant::Meta::Example.new(
+      attribute_readers: Set.new,
       expected:,
       location:,
-      lvars:           [],
-      node:            s(:true),
-      operators:       Mutant::Mutation::Operators::Full.new,
+      lvars:             [],
+      node:              s(:true),
+      operators:         Mutant::Mutation::Operators::Full.new,
       original_source:,
-      types:           [:true]
+      types:             [:true]
     )
   end
 

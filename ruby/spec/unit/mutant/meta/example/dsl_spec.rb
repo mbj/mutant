@@ -11,6 +11,8 @@ RSpec.describe Mutant::Meta::Example::DSL do
       )
     end
 
+    let(:attribute_readers) { Set.new }
+
     let(:expected)  { []                                           }
     let(:location)  { instance_double(Thread::Backtrace::Location) }
     let(:lvars)     { []                                           }
@@ -20,12 +22,13 @@ RSpec.describe Mutant::Meta::Example::DSL do
 
     let(:expected_example) do
       Mutant::Meta::Example.new(
+        attribute_readers:,
         expected:,
         location:,
         lvars:,
         node:,
         operators:,
-        original_source: source,
+        original_source:   source,
         types:
       )
     end
@@ -49,6 +52,18 @@ RSpec.describe Mutant::Meta::Example::DSL do
 
       expect_example do
         source 'false'
+      end
+    end
+
+    context 'using #declare_attribute_reader' do
+      let(:attribute_readers) { Set.new(%i[a]) }
+      let(:node)              { s(:ivar, :@a)  }
+      let(:source)            { '@a'           }
+
+      expect_example do
+        declare_attribute_reader :a
+
+        source '@a'
       end
     end
 
