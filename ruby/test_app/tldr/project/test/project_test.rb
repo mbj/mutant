@@ -14,3 +14,20 @@ class BrokenTest < ProjectTest
     assert_equal(2, Project::Broken.new.value)
   end
 end
+
+class ExitingTest < ProjectTest
+  cover 'Project::Exiting*'
+
+  def test_value
+    Project::Exiting.new.value
+    assert_equal(1, 2)
+  end
+end
+
+class RedefiningTest < ProjectTest
+  cover 'Project::Redefining*'
+
+  def test_value
+    assert_equal(1, Project::Redefining.new.value)
+  end
+end

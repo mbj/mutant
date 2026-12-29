@@ -50,6 +50,24 @@ RSpec.describe 'tldr integration', mutant: false do
       expect(status.success?).to be(true), output
     end
 
+    it 'fails a test whose code exits' do
+      output, status = mutant_run('Project::Exiting#value')
+
+      expect(status.success?).to be(false)
+      expect(output).to include('neutral:Project::Exiting#value', 'ExitingTest#test_value', 'SystemExit')
+    end
+
+    it 'keeps verbose warnings' do
+      output, status = Open3.capture2e(
+        environment.merge('RUBYOPT' => '-w'),
+        *%w[bundle exec mutant run --include lib --integration tldr --require project --usage opensource],
+        *%w[--config warning.yml Project::Redefining#value]
+      )
+
+      expect(status.success?).to be(false)
+      expect(output).to include('neutral:Project::Redefining#value', 'method redefined')
+    end
+
     it 'reports why a test failed' do
       output, status = mutant_run('Project::Broken#value')
 

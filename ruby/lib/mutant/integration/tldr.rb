@@ -45,7 +45,9 @@ module Mutant
         warnings:     false
       }.freeze
 
-      # Reporter that only prints failing tests
+      FINISHED = :mutant_tldr_finished
+
+      # Reporter that prints failing tests, and passes the result to the test case
       class Reporter
         def after_test(result)
           return unless result.failing?
@@ -55,6 +57,8 @@ module Mutant
           puts(IDENTIFICATION_FORMAT % [test.test_class, test.method_name])
           puts(result.error.full_message(highlight: false))
         end
+
+        def after_suite(results) = throw(FINISHED, results.none?(&:failing?))
       end # Reporter
 
       # Compose a test class with one of its test methods
@@ -71,8 +75,9 @@ module Mutant
 
         # Run test case
         #
-        # The runner of tldr always exits. It also does not rescue exceptions
-        # like SystemStackError, which count as test failures.
+        # The runner of tldr exits after the test, unless the reporter prevents it.
+        # It also does not rescue exceptions like SystemStackError, or the
+        # SystemExit of code that exits, which count as test failures.
         #
         # @param [TLDR::Config] config
         #
@@ -80,9 +85,9 @@ module Mutant
         #
         # rubocop:disable Lint/RescueException
         def call(config)
-          ::TLDR::Runner.new.run(config, ::TLDR::Plan.new([tldr_test], STRATEGY))
-        rescue SystemExit => exception
-          exception.success?
+          catch(FINISHED) do
+            ::TLDR::Runner.new.run(config, ::TLDR::Plan.new([tldr_test], STRATEGY))
+          end
         rescue NoMemoryError, SignalException
           raise
         rescue Exception => exception
@@ -181,11 +186,15 @@ module Mutant
         )
       end
 
-      # Planning loads the test helper and the tests
+      # Planning loads the test helper and the tests, and changes $VERBOSE
       def all_test_cases
+        verbose = $VERBOSE
+
         ::TLDR::Planner.new.plan(config.dup).tests.map do |test|
           TestCase.new(tldr_test: test)
         end
+      ensure
+        $VERBOSE = verbose
       end
 
       def config = ::TLDR::Config.new(**CONFIG_OPTIONS, seed: world.random.srand)
