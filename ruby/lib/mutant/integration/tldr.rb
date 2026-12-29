@@ -95,7 +95,7 @@ module Mutant
         # Every location a recording may name the test method by
         #
         # @return [Array<String>]
-        def locations = Test.method_locations(klass:, method_name: tldr_test.method_name)
+        def locations = Test.line_locations(klass:, method_name: tldr_test.method_name)
 
         # @return [Array<String>]
         def group_locations = Test.class_locations(klass)

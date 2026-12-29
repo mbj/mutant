@@ -57,6 +57,9 @@ tests defined in a loop are found. What a spec file runs outside its tests, such
 as a `before(:all)` hook, is recorded for the file, and selects every test in
 it. Simplecov 1.4.0 is the first version to record those hooks that way.
 
+Simplecov records the tests of RSpec and Minitest. With Test::Unit and tldr,
+mutant selects the tests by their expressions instead.
+
 ## Choosing a strategy
 
 The default is `auto`. Mutant reads `coverage/coverage.json` when it is there and
@@ -154,6 +157,7 @@ unless ENV.key?('MUTANT')
 end
 ```
 
-A recording that names no test of the running suite was taken somewhere else.
+A recording that names no test of the running suite was taken somewhere else,
+or before the tests moved to other lines.
 Under `auto` mutant falls back to the expressions, and under `context_map` it
 refuses to run, so a stale or foreign recording never quietly selects nothing.

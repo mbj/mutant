@@ -23,8 +23,8 @@
   that can match several subjects, such as `Foo*`, do not fail the run.
   [#971](https://github.com/mbj/mutant/issues/971)
 
-* Support recordings made with `track_tests granularity: :file`. `auto` ignored
-  them, and `context_map` refused to run.
+* Support recordings made with `track_tests granularity: :file` for RSpec and
+  Minitest. `auto` ignored them, and `context_map` refused to run.
 
 * Integrations now pass a list of `locations:` to `Mutant::Test.new` instead of
   one `location:`. This only affects integrations maintained outside of mutant.

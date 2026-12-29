@@ -32,21 +32,36 @@ module Mutant
 
     # Every location a per test coverage recording may name a test method by
     #
-    # Its line with its name appended when other tests share that line, its
-    # line alone when none do, and its file for the coverage recorded for the
-    # file as a whole. A method without a source location goes by its name.
+    # These are its line locations, and its file for the coverage recorded for
+    # the file as a whole. Only for test frameworks that simplecov supports.
+    # With others, it credits everything the suite runs to one test file.
     #
     # @param [Class] klass
     # @param [Symbol] method_name
     #
     # @return [Array<String>]
     def self.method_locations(klass:, method_name:)
+      [
+        *line_locations(klass:, method_name:),
+        *klass.instance_method(method_name).source_location&.first
+      ]
+    end
+
+    # Its line with its name appended when other tests share that line, and its
+    # line alone when none do. A method without a source location goes by its
+    # name.
+    #
+    # @param [Class] klass
+    # @param [Symbol] method_name
+    #
+    # @return [Array<String>]
+    def self.line_locations(klass:, method_name:)
       name       = "#{klass}##{method_name}"
       path, line = klass.instance_method(method_name).source_location
 
       return [name] unless path
 
-      ["#{path}:#{line}[#{name}]", "#{path}:#{line}", path]
+      ["#{path}:#{line}[#{name}]", "#{path}:#{line}"]
     end
 
     # Locations of a test class and of its methods that are not tests
