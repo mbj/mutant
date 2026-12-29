@@ -364,4 +364,44 @@ RSpec.describe Mutant::AST::Structure::Node do
       end
     end
   end
+
+  describe '#maybe_variable_descendants' do
+    def apply
+      instance.maybe_variable_descendants(:children)
+    end
+
+    let(:instance) { described_class.new(type: :foo, fixed: [], variable:) }
+
+    context 'with descendants of that name' do
+      let(:variable) { described_class::Variable::Descendants.new(name: :children, range: 0..) }
+
+      it 'returns the descendants' do
+        expect(apply).to be(variable)
+      end
+    end
+
+    context 'with descendants of another name' do
+      let(:variable) { described_class::Variable::Descendants.new(name: :others, range: 0..) }
+
+      it 'returns nil' do
+        expect(apply).to be(nil)
+      end
+    end
+
+    context 'with attributes of that name' do
+      let(:variable) { described_class::Variable::Attributes.new(name: :children, range: 0..) }
+
+      it 'returns nil' do
+        expect(apply).to be(nil)
+      end
+    end
+
+    context 'without variable children' do
+      let(:variable) { nil }
+
+      it 'returns nil' do
+        expect(apply).to be(nil)
+      end
+    end
+  end
 end

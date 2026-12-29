@@ -226,6 +226,12 @@
   that configuration.
   [#1387](https://github.com/mbj/mutant/issues/1387)
 
+* Match the arguments of calls, and other children that a node has any number of,
+  in `ignore_patterns`. The pattern
+  `send{selector=raise arguments=const{name=NotImplementedError}}` ignores
+  `raise NotImplementedError`. See [AST Pattern Matching](/docs/ast-pattern.md).
+  [#1606](https://github.com/mbj/mutant/issues/1606)
+
 * Mutate methods wrapped by a prepended module, such as those memoized with
   the `memosa` gem. Reflection returned the wrapper, whose source lives in
   the gem, so mutant found no subject and skipped the method without a

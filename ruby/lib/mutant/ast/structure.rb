@@ -96,6 +96,10 @@ module Mutant
           descendants[name]
         end
 
+        def maybe_variable_descendants(name)
+          variable if variable.instance_of?(Variable::Descendants) && variable.name.equal?(name)
+        end
+
         def self.fixed(values)
           values.each_with_index.map do |(klass, name), index|
             klass.new(index:, name:)
