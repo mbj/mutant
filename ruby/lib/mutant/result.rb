@@ -32,10 +32,13 @@ module Mutant
       # @param [Symbol] collection
       #   the attribute name used to receive collection
       #
+      # @param [Numeric] initial
+      #   the sum of an empty collection
+      #
       # @return [undefined]
-      def sum(name, collection)
+      def sum(name, collection, initial = 0)
         define_method(name) do
-          public_send(collection).map(&name).sum
+          public_send(collection).sum(initial, &name)
         end
         memoize(name)
       end
@@ -101,7 +104,7 @@ module Mutant
       sum :amount_mutations_killed,  :subject_results
       sum :amount_mutations_pending, :subject_results
       sum :amount_timeouts,          :subject_results
-      sum :killtime,                 :subject_results
+      sum :killtime,                 :subject_results, 0.0
 
       # Amount of evil mutations
       #
@@ -352,8 +355,8 @@ module Mutant
         :tests
       )
 
-      sum :killtime, :coverage_results
-      sum :runtime,  :coverage_results
+      sum :killtime, :coverage_results, 0.0
+      sum :runtime,  :coverage_results, 0.0
 
       # Test if subject was processed successful
       #
