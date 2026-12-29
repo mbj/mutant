@@ -51,6 +51,27 @@ This command:
 - Prints the test count and identification of each test
 - Useful for verifying test discovery is working correctly
 
+### `mutant environment test unselected`
+
+Lists the available tests that no subject selects, with their expressions.
+
+```sh
+bundle exec mutant environment test unselected 'MyApp*'
+```
+
+**Example output:**
+```
+Unselected tests in environment: 2 of 214
+rspec:12:./spec/my_app/user_spec.rb:31/MyApp::User#nmae returns the name (MyApp::User#nmae)
+rspec:87:./spec/features/signup_spec.rb:4/signing up sends an email (signing)
+```
+
+These tests cannot kill any mutation. Common reasons are:
+- A typo in the description or metadata of the test, or a renamed class or method
+- A test that does not name the code it covers, see [Test Selection](/docs/test-selection.md)
+
+It takes the same options as `mutant run`, and subject expressions as arguments. Pass all subjects of the project, as the tests of any subject that is left out or ignored also show up in the list.
+
 ## Configuration
 
 The test runner uses the same configuration file as mutation testing. All relevant settings apply:

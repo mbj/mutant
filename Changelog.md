@@ -99,6 +99,11 @@
   their own instead of printing a diff for each.
   [#1203](https://github.com/mbj/mutant/issues/1203)
 
+* Add `mutant environment test unselected`, which lists the tests that no subject
+  selects, with their expressions. A typo in a test's description or metadata, or
+  a renamed method, silently stopped the test from killing any mutations.
+  [#462](https://github.com/mbj/mutant/issues/462)
+
 * Fix `--start-subject` and `--ignore-subject` on an exact constant, such as
   `Foo::Bar`. The expression matched none of the methods on the constant, so
   `--start-subject Foo::Bar` selected no subjects, and an ignore of `Foo::Bar`
