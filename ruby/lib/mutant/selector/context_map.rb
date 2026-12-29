@@ -41,9 +41,14 @@ module Mutant
       # since been renamed away, covers everything and matches nothing. Left
       # unsaid it looks exactly like a suite in which no test covers anything.
       #
+      # A file keeps its name when its tests move to other lines, so it only
+      # counts if the recording names nothing but files.
+      #
       # @return [Boolean]
       def unmatched?
-        index.each_key.none? { |location| context_map.context_ids.include?(location) }
+        files, tests = context_map.context_ids.partition { |id| id.end_with?('.rb') }
+
+        (tests.empty? ? files : tests).none?(&index)
       end
 
     private

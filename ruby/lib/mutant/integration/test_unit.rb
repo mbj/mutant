@@ -119,7 +119,7 @@ module Mutant
           expressions:     test_case.expressions(expression_parser),
           group_locations: Test.class_locations(test_case.klass),
           id:              test_case.identification,
-          locations:       Test.method_locations(klass: test_case.klass, method_name: test_case.test_method)
+          locations:       Test.line_locations(klass: test_case.klass, method_name: test_case.test_method)
         )
       end
 

@@ -328,6 +328,25 @@ RSpec.describe Mutant::Selector::ContextMap do
       it { expect(apply).to be(true) }
     end
 
+    context 'with a recording that only names the file of a test' do
+      let(:test_a) { mk_test(%w[spec/a_spec.rb:12 spec/a_spec.rb], 'a') }
+
+      let(:available_tests) { [test_a] }
+      let(:context_map)     { Mutant::ContextMap.new(root:, tables: { source => contexts }) }
+
+      context 'as it only names files' do
+        let(:contexts) { { '/project/spec/a_spec.rb' => 0b100 } }
+
+        it { expect(apply).to be(false) }
+      end
+
+      context 'as the lines of its tests changed' do
+        let(:contexts) { { '/project/spec/a_spec.rb' => 0b100, '/project/spec/a_spec.rb:10' => 0b100 } }
+
+        it { expect(apply).to be(true) }
+      end
+    end
+
     context 'without available tests' do
       let(:available_tests) { [] }
 
