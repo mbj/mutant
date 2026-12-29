@@ -161,6 +161,14 @@ Mutant::Meta::Example.add :send do
 
   singleton_mutations
   mutation 'each'
+  mutation 'to_set'
+end
+
+Mutant::Meta::Example.add :send, operators: :light do
+  source 'map'
+
+  singleton_mutations
+  mutation 'each'
 end
 
 Mutant::Meta::Example.add :send do

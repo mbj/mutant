@@ -251,8 +251,8 @@ mutation:
   ignore_patterns:
   - send{selector=log}
   # Select full mutation operators by default mutant only applies the light set
-  # Only difference between full and light right now is that light does not apply
-  # `#== -> #eql?` mutation
+  # The light set leaves out replacements that often survive without a real gap in
+  # the tests: those of `==`, `eql?`, `first` and `last`, and `map` to `to_set`
   # At this moment there is no CLI equivalent for this setting.
   operators: full # or `light`
 ```
