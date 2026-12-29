@@ -120,6 +120,11 @@
   option and read the comment as regexp syntax. Comments in extended
   regexps are no longer mutated.
 
+* Mutate `map` to `to_set` with `operators: full`. It survives when no test has
+  duplicate elements, or depends on an array. The default `light` operators leave
+  it out, as such code often works with both.
+  [#1241](https://github.com/mbj/mutant/issues/1241)
+
 * Mutate the values of `nil` keys in keyword arguments. Mutant emitted no
   mutations of `bar` in `foo(nil => bar)`.
 

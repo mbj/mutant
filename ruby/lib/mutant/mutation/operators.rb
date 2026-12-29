@@ -84,7 +84,7 @@ module Mutant
           kind_of?:           %i[instance_of?],
           last:               %i[first],
           lstrip!:            %i[lstrip],
-          map:                %i[each],
+          map:                %i[each to_set],
           map!:               %i[map],
           match:              %i[match?],
           max:                %i[first last min],
@@ -163,6 +163,7 @@ module Mutant
             replacements.delete(:eql?)
             replacements.delete(:first)
             replacements.delete(:last)
+            replacements[:map] = replacements.fetch(:map) - %i[to_set]
           end
           .freeze
       end
