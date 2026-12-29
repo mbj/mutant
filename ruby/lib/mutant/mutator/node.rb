@@ -124,6 +124,9 @@ module Mutant
 
       def parent_type = parent_node&.type
 
+      # Unparser can only emit an `if` below these nodes when it has both branches
+      def flow_modifier_parent? = AST::Types::FLOW_MODIFIER.include?(parent_type)
+
       def left_op_assignment?
         AST::Types::OP_ASSIGN.include?(parent_type) && parent.node.children.first.equal?(node)
       end
