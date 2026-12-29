@@ -113,11 +113,12 @@ end
 Mutant::Meta::Example.add :regexp do
   source <<~'RUBY'
     /a
+    a
     \d/
   RUBY
 
   singleton_mutations
   regexp_mutations
 
-  mutation "/a\n\\D/"
+  mutation "/a\na\n\\D/"
 end

@@ -128,7 +128,9 @@ module Mutant
         end
 
         def emit_regexp_to_prefix_suffix(argument)
-          string = Regexp.regexp_body(argument) or return
+          string = Regexp.regexp_body(argument)
+
+          return unless string
 
           expressions = ::Regexp::Parser.parse(string)
 
