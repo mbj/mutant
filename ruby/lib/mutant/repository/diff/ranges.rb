@@ -8,11 +8,11 @@ module Mutant
         REGEXP  = /\A@@ -#{DECIMAL}(?:,#{DECIMAL})? \+(#{DECIMAL})(?:,(#{DECIMAL}))? @@/
 
         REMOVED_REGEXP         = /\A-/
-        REMOVED_COMMENT_REGEXP = /\A-\s*(?:#|\z)/
+        REMOVED_COMMENT_REGEXP = /\A-\s*(?:#(?!\{)|\z)/
         REMOVED_DISABLE_REGEXP = /\A-\s*#(?:.*\s)?mutant:disable\s/
         COMMENT_REGEXP         = /\A\s*(?:#|\z)/
         ADDED_REGEXP           = /\A\+/
-        ADDED_COMMENT_REGEXP   = /\A\+\s*(?:#|\z)/
+        ADDED_COMMENT_REGEXP   = /\A\+\s*(?:#(?!\{)|\z)/
 
         private_constant(*constants(false))
 

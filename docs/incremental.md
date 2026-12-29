@@ -46,7 +46,9 @@ all tests of the group around it. The subjects of a test are the ones it names, 
 their recorded coverage. Changes to blank lines and comments do not count.
 
 Mutant only knows the tests that exist now. When you remove all tests of a subject, it
-does not select that subject, so run mutant for it without `--since`.
+does not select that subject, so run mutant for it without `--since`. It also does not
+follow test setup that comes from elsewhere, such as an RSpec `shared_context`, a base
+class or a helper module.
 
 ## Example
 

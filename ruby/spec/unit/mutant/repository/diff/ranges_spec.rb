@@ -722,6 +722,7 @@ RSpec.describe Mutant::Repository::Diff::Ranges do
       'code and comments replaced'            => ["a\nx\n  # y\nd\n",                [2, 3]],
       'a changed comment'                     => ["a\nb\n  # é\n\nd\n",              []],
       'a comment replaced with code'          => ["a\nb\nx\n\nd\n", [3]],
+      'an interpolation at the line start'    => ["a\n\#{b}\nd\n", [2]],
       'a removed comment and a blank line'    => ["a\nb\nd\n",                       []],
       'several changes'                       => ["x\nb\n# c\n\ny\n",                [1, 5]]
     }.each do |name, (new, expected)|

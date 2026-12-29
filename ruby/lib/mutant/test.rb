@@ -62,12 +62,12 @@ module Mutant
         .map { |path, line| "#{path}:#{line}" }
     end
 
-    # Test frameworks also name classes by a description
+    # Test frameworks also name classes by a description, such as the tested class
     def self.constant_location(klass)
       name = klass.name
 
-      Object.const_source_location(name) if name
-    rescue NameError
+      Object.const_source_location(name) if Object.const_get(name).equal?(klass)
+    rescue NameError, TypeError
       nil
     end
     private_class_method :constant_location

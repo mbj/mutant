@@ -94,6 +94,18 @@ RSpec.describe Mutant::Test do
       it { expect(apply).to eql([]) }
     end
 
+    context 'on a class named like the class under test' do
+      let(:klass) { Class.new { def self.name = 'Mutant::Test' } }
+
+      it { expect(apply).to eql([]) }
+    end
+
+    context 'on a class named like a constant that is not a class' do
+      let(:klass) { Class.new { def self.name = 'Mutant::Test::TEST_METHOD::nested' } }
+
+      it { expect(apply).to eql([]) }
+    end
+
     context 'on an anonymous class' do
       let(:klass) { Class.new }
 
