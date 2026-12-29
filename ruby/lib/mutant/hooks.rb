@@ -79,10 +79,19 @@ module Mutant
     end
     # rubocop:enable Security/Eval
 
-    def self.load_config(config)
-      config.hooks.reduce(empty) do |current, path|
-        current.merge(load_pathname(path))
+    # Load the hooks of the plugins, and after them the ones of the hook files
+    #
+    # @param [Config] config
+    # @param [#require] kernel
+    #
+    # @return [Either<String, Hooks>]
+    def self.load_config(config:, kernel:)
+      Mutant.traverse(->(name) { Plugin.load(kernel:, name:) }, config.plugins).fmap do |plugins|
+        [*plugins.map(&method(:load_plugin)), *config.hooks.map(&method(:load_pathname))].reduce(empty, :merge)
       end
     end
+
+    def self.load_plugin(plugin) = Builder.new.tap(&plugin.public_method(:register)).to_hooks
+    private_class_method :load_plugin
   end # Hooks
 end # Mutant

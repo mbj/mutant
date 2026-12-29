@@ -150,7 +150,7 @@ RSpec.describe Mutant::Bootstrap do
       allow(world).to receive(:record).and_yield
       allow(hooks).to receive_messages(run: undefined)
       allow(load_path).to receive_messages(:<< => undefined)
-      allow(Mutant::Hooks).to receive_messages(load_config: hooks)
+      allow(Mutant::Hooks).to receive_messages(load_config: right(hooks))
       allow(Mutant::Integration).to receive_messages(setup: integration_result)
       allow(integration).to receive_messages(available_tests:)
 
@@ -312,6 +312,20 @@ RSpec.describe Mutant::Bootstrap do
     end
   end
 
+  describe 'with a plugin that does not load' do
+    before do
+      allow(world).to receive(:record).and_yield
+      allow(Mutant::Hooks).to receive_messages(load_config: left('some-message'))
+    end
+
+    it 'returns the error' do
+      env = Mutant::Env.empty(world, config)
+
+      expect(described_class.call(env)).to eql(left('some-message'))
+      expect(described_class.call_test(env)).to eql(left('some-message'))
+    end
+  end
+
   describe '#call' do
     let(:env_with_scopes) { env_initial }
     let(:match_warnings)  { []          }
@@ -340,8 +354,8 @@ RSpec.describe Mutant::Bootstrap do
         {
           receiver:  Mutant::Hooks,
           selector:  :load_config,
-          arguments: [config],
-          reaction:  { return: hooks }
+          arguments: [{ config:, kernel: }],
+          reaction:  { return: right(hooks) }
         },
         {
           receiver:  world,
@@ -796,8 +810,8 @@ RSpec.describe Mutant::Bootstrap do
           {
             receiver:  Mutant::Hooks,
             selector:  :load_config,
-            arguments: [config],
-            reaction:  { return: hooks }
+            arguments: [{ config:, kernel: }],
+            reaction:  { return: right(hooks) }
           },
           {
             receiver:  world,
@@ -910,8 +924,8 @@ RSpec.describe Mutant::Bootstrap do
         {
           receiver:  Mutant::Hooks,
           selector:  :load_config,
-          arguments: [config],
-          reaction:  { return: hooks }
+          arguments: [{ config:, kernel: }],
+          reaction:  { return: right(hooks) }
         },
         {
           receiver:  world,

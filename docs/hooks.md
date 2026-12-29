@@ -63,6 +63,37 @@ hooks.register(:mutation_insert_post) do |mutation:|
 end
 ```
 
+## Plugins
+
+A plugin is a gem that registers hooks. Add the gem to your `Gemfile`, and its name without the
+`mutant-` prefix to the configuration file:
+
+```yml
+---
+plugins:
+  - rails # the gem mutant-rails
+  - sql   # the gem mutant-sql
+```
+
+You do not need a hook file for them. If you have one, its hooks run after the ones of the plugins.
+
+### Writing a Plugin
+
+The gem `mutant-foo` has a file `lib/mutant/plugin/foo.rb`. It defines the module `Mutant::Plugin::Foo`
+with a method `register`, which receives the same `hooks` as a hook file:
+
+```ruby
+module Mutant
+  module Plugin
+    module Foo
+      def self.register(hooks)
+        hooks.register(:mutate_node) { |node:| Mutations.call(node) }
+      end
+    end
+  end
+end
+```
+
 ## Common Use Cases
 
 ### Rails Application with Database Isolation
@@ -87,26 +118,7 @@ end
 
 Mutant does not run the hook for nodes that match `ignore_patterns`. It discards nodes that it cannot
 turn into valid Ruby code, without a message, so check that a run has the mutations that you expect.
-`mutant util mutation` does not load hooks.
-
-### Sharing Hooks in a Gem
-
-A hook file can pass `hooks` to a gem, which registers its hooks on it:
-
-```ruby
-require 'your_gem'
-
-YourGem.register(hooks)
-```
-
-```ruby
-# In the gem
-module YourGem
-  def self.register(hooks)
-    hooks.register(:mutate_node) { |node:| Mutations.call(node) }
-  end
-end
-```
+`mutant util mutation` does not load hooks or plugins.
 
 ### Mutation Instrumentation
 

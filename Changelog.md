@@ -136,6 +136,11 @@
   either.
   [#1690](https://github.com/mbj/mutant/issues/1690)
 
+* Add plugins, which are gems that register hooks. List them by name under the new
+  `plugins` key of the configuration file, as in `plugins: [rails]` for the gem
+  `mutant-rails`. The `hooks` key still takes the paths of hook files. See
+  [Plugins](/docs/hooks.md#plugins).
+
 * Add the hook `mutate_node`. It returns additional mutations of a node, so a gem
   can add mutations for the methods of a framework. See
   [Hooks](/docs/hooks.md#additional-mutations).

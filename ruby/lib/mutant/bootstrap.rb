@@ -57,7 +57,8 @@ module Mutant
       env.record(:bootstrap) do
         Mutant
           .traverse(:verify.to_proc, env.config.matcher.diffs)
-          .bind { setup_env(env) }
+          .bind { load_hooks(env) }
+          .bind(&method(:setup_env))
       end
     end
 
@@ -68,18 +69,17 @@ module Mutant
     # @return [Either<String, Env>]
     def self.call_test(env)
       env.record(:bootstrap) do
-        env = load_hooks(env).tap(&method(:infect))
-        setup_integration(
-          env:               env,
-          mutations:         [],
-          selected_subjects: []
-        )
+        load_hooks(env).bind do |env_with_hooks|
+          infect(env_with_hooks)
+
+          setup_integration(env: env_with_hooks, mutations: [], selected_subjects: [])
+        end
       end
     end
 
     # rubocop:disable Metrics/MethodLength
     def self.setup_env(env)
-      env = load_hooks(env)
+      env = env
         .tap(&method(:infect))
         .with(matchable_scopes: matchable_scopes(env))
 
@@ -238,7 +238,9 @@ module Mutant
     # rubocop:enable Metrics/MethodLength
     def self.load_hooks(env)
       env.record(__method__) do
-        env.with(hooks: Hooks.load_config(env.config))
+        Hooks
+          .load_config(config: env.config, kernel: env.world.kernel)
+          .fmap { |hooks| env.with(hooks:) }
       end
     end
     private_class_method :load_hooks

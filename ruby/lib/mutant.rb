@@ -117,6 +117,7 @@ module Mutant
     require 'mutant/require_highjack'
     require 'mutant/mutation'
     require 'mutant/hooks'
+    require 'mutant/plugin'
     require 'mutant/mutation/operators'
     require 'mutant/usage'
     require 'mutant/mutation/config'
@@ -392,6 +393,7 @@ module Mutant
       jobs:                  nil,
       matcher:               Matcher::Config::DEFAULT,
       mutation:              Mutation::Config::EMPTY,
+      plugins:               EMPTY_ARRAY,
       reporter:              Reporter::CLI.build(WORLD.stdout),
       requires:              EMPTY_ARRAY,
       selection:             Config::Selection::DEFAULT,
