@@ -103,3 +103,22 @@ Mutant::Meta::Example.add :numblock, :def, :zsuper do
   mutation 'def foo(a); bar { _1; nil }; end'
   mutation 'def foo(a); bar { _1; super() }; end'
 end
+
+# The argument would refer to a parameter of the removed block
+Mutant::Meta::Example.add :numblock do
+  source 'foo.any? { _1 == _2 }'
+
+  singleton_mutations
+  mutation 'foo { _1 == _2 }'
+  mutation 'foo.all? { _1 == _2 }'
+  mutation 'foo.empty? { _1 == _2 }'
+  mutation 'foo.none? { _1 == _2 }'
+  mutation 'self.any? { _1 == _2 }'
+  mutation 'foo.any? { _1 }'
+  mutation 'foo.any? { _2 }'
+  mutation 'foo.any? { nil == _2 }'
+  mutation 'foo.any? { _1 == nil }'
+  mutation 'foo.any? { _1 != _2 }'
+  mutation 'foo.any? { _1.eql?(_2) }'
+  mutation 'foo.any? { _1.equal?(_2) }'
+end
