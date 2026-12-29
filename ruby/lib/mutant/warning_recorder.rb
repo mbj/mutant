@@ -3,6 +3,9 @@
 module Mutant
   # Records the Ruby warnings that reach the standard error stream
   #
+  # This records in place of the method that prints the warnings, behind any
+  # override of `Warning.warn`, so that projects and tests can filter warnings.
+  #
   # There is no way to stop recording, as this runs in the process of a single
   # mutation.
   class WarningRecorder
@@ -22,7 +25,7 @@ module Mutant
     # Start recording
     #
     # @return [self]
-    def install = tap { warning.singleton_class.prepend(override) }
+    def install = tap { warning.prepend(override) }
 
     # Record warning
     #
@@ -40,22 +43,20 @@ module Mutant
   private
 
     def override
-      emit     = emitter
       recorder = self
+      message  = message_only?
 
       Module.new do
-        define_method(:warn) do |message, **options|
-          recorder.record(message, **options)
-          emit.call(message, **options)
+        define_method(:warn) do |text, **options|
+          recorder.record(text, **options)
+          message ? super(text) : super(text, **options)
         end
       end
     end
 
     # Projects can replace the method with one that takes no category
-    def emitter
-      original = warning.public_method(:warn)
-
-      original.arity.equal?(1) ? ->(message, **) { original.call(message) } : original
+    def message_only?
+      warning.instance_method(:warn).parameters in [[:req, _name]]
     end
   end # WarningRecorder
 end # Mutant
