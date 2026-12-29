@@ -8,7 +8,7 @@ RSpec.describe Mutant::TouchedTests do
 
   let(:diff) do
     instance_double(Mutant::Repository::Diff).tap do |diff|
-      allow(diff).to receive(:changed_ranges) { |path| changes.fetch(path, []).to_set }
+      allow(diff).to receive(:changed_code_lines) { |path| changes.fetch(path, []) }
     end
   end
 
@@ -59,11 +59,13 @@ RSpec.describe Mutant::TouchedTests do
     RUBY
   end
 
-  def mk_test(id, *locations) = Mutant::Test.new(expressions: [], id:, locations:)
+  def mk_test(id, *locations, group_locations: [])
+    Mutant::Test.new(expressions: [], group_locations:, id:, locations:)
+  end
 
   describe '#call' do
-    def apply(*ranges)
-      changes[file] = ranges
+    def apply(*lines)
+      changes[file] = lines
 
       object.call
     end
@@ -73,69 +75,103 @@ RSpec.describe Mutant::TouchedTests do
     end
 
     it 'returns the test with a changed line' do
-      expect(apply(7..7)).to eql([test_a, test_shared])
+      expect(apply(7)).to eql([test_a, test_shared])
     end
 
     it 'returns the test with a removed line' do
-      expect(apply(6.5..6.5)).to eql([test_a, test_shared])
+      expect(apply(6.5)).to eql([test_a, test_shared])
     end
 
     it 'returns a test on a single line' do
-      expect(apply(10..10)).to eql([test_b, test_shared])
+      expect(apply(10)).to eql([test_b, test_shared])
+    end
+
+    context 'when a group runs a test that is defined elsewhere' do
+      let(:tests) { [test_a, test_c, test_shared] }
+
+      let(:test_shared) do
+        mk_test('shared', "#{directory}/shared.rb:1", file.to_s, group_locations: ["#{file}:15", "#{file}:2"])
+      end
+
+      it 'returns the test when the setup of the group changed' do
+        expect(apply(16)).to eql([test_c, test_shared])
+      end
+
+      it 'returns the test when the setup of an outer group changed' do
+        expect(apply(3)).to eql([test_a, test_c, test_shared])
+      end
+
+      it 'does not return the test when another group changed' do
+        expect(apply(12)).to eql([test_a])
+      end
+
+      it 'does not return the test when another test changed' do
+        expect(apply(18)).to eql([test_c])
+      end
+    end
+
+    context 'when the name of a test contains a newline' do
+      let(:tests) { [mk_test('b', "#{file}:10[B#test\nb]"), mk_test('c', "C#test\nc")] }
+
+      it 'reads its location' do
+        expect(apply(10)).to eql(tests.take(1))
+      end
+    end
+
+    context 'when the locale does not support the characters of a file' do
+      before do
+        file.write(file.read.sub('# comment', "é = 'é'"))
+        allow(Encoding).to receive_messages(default_external: Encoding::US_ASCII)
+      end
+
+      it 'still finds the group of the change' do
+        expect(apply(17)).to eql([test_c, test_shared])
+      end
     end
 
     context 'with a leading zero in the line of a test' do
       let(:tests) { [mk_test('b', "#{file}:08")] }
 
       it 'reads the line as a decimal number' do
-        expect(apply(8..8)).to eql(tests)
+        expect(apply(8)).to eql(tests)
       end
     end
 
     it 'returns every test with a changed line' do
-      expect(apply(7..7, 18..18)).to eql([test_a, test_c, test_shared])
+      expect(apply(7, 18)).to eql([test_a, test_c, test_shared])
     end
 
     it 'returns the tests of the group with a changed setup' do
-      expect(apply(12..12)).to eql([test_a, test_b, test_shared])
+      expect(apply(12)).to eql([test_a, test_b, test_shared])
     end
 
     it 'returns the tests of the group with a changed helper method' do
-      expect(apply(16..16)).to eql([test_c, test_shared])
+      expect(apply(16)).to eql([test_c, test_shared])
     end
 
     it 'returns the tests of the group with a removed test' do
-      expect(apply(8.5..8.5)).to eql([test_a, test_b, test_shared])
+      expect(apply(8.5)).to eql([test_a, test_b, test_shared])
     end
 
     it 'returns the tests of all nested groups' do
-      expect(apply(3..3)).to eql([test_a, test_b, test_c, test_shared])
+      expect(apply(3)).to eql([test_a, test_b, test_c, test_shared])
     end
 
     it 'returns all tests of the file when the change is outside of any group' do
-      expect(apply(1..1)).to eql([test_a, test_b, test_c, test_shared])
-    end
-
-    it 'ignores blank lines and comments' do
-      expect(apply(4..4, 9..9, 11..11)).to eql([])
-    end
-
-    it 'ignores the blank lines around a changed test' do
-      expect(apply(8..11)).to eql([test_a, test_b, test_shared])
-      expect(apply(9..11)).to eql([test_a, test_b, test_shared])
+      expect(apply(1)).to eql([test_a, test_b, test_c, test_shared])
     end
 
     it 'asks for the changes of a file once' do
-      apply(7..7)
+      apply(7)
 
-      expect(diff).to have_received(:changed_ranges).with(file).once
+      expect(diff).to have_received(:changed_code_lines).with(file).once
     end
 
     context 'with locations relative to the working directory' do
       let(:tests) { [mk_test('a', './foo_spec.rb:6', './foo_spec.rb')] }
 
       it 'returns the test with a changed line' do
-        changes[file.realpath] = [7..7]
+        changes[file.realpath] = [7]
 
         Dir.chdir(directory) { expect(object.call).to eql(tests) }
       end
@@ -144,7 +180,7 @@ RSpec.describe Mutant::TouchedTests do
     it 'returns all tests of a file mutant cannot parse' do
       file.write("foo\n(\n")
 
-      expect(apply(1..1)).to eql([test_a, test_b, test_c, test_shared])
+      expect(apply(1)).to eql([test_a, test_b, test_c, test_shared])
     end
 
     context 'with several diffs' do
@@ -152,12 +188,12 @@ RSpec.describe Mutant::TouchedTests do
 
       let(:other_diff) do
         instance_double(Mutant::Repository::Diff).tap do |other|
-          allow(other).to receive(:changed_ranges) { |path| path.eql?(file) ? Set[17..17] : Set[] }
+          allow(other).to receive(:changed_code_lines) { |path| path.eql?(file) ? [17] : [] }
         end
       end
 
       it 'returns the tests changed in any of them' do
-        expect(apply(7..7)).to eql([test_a, test_c, test_shared])
+        expect(apply(7)).to eql([test_a, test_c, test_shared])
       end
     end
   end

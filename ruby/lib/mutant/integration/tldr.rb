@@ -97,6 +97,9 @@ module Mutant
         # @return [Array<String>]
         def locations = Test.method_locations(klass:, method_name: tldr_test.method_name)
 
+        # @return [Array<String>]
+        def group_locations = Test.class_locations(klass)
+
         # Parse expressions
         #
         # @param [ExpressionParser] parser
@@ -171,9 +174,10 @@ module Mutant
 
       def construct_test(test_case)
         Test.new(
-          expressions: test_case.expressions(expression_parser),
-          id:          test_case.identification,
-          locations:   test_case.locations
+          expressions:     test_case.expressions(expression_parser),
+          group_locations: test_case.group_locations,
+          id:              test_case.identification,
+          locations:       test_case.locations
         )
       end
 

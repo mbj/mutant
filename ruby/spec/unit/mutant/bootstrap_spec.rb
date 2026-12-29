@@ -174,6 +174,13 @@ RSpec.describe Mutant::Bootstrap do
         expect(env.mutations).to eql(env.subjects.flat_map(&:mutations))
       end
 
+      it 'only selects the tests of subjects that the test names' do
+        allow(Mutant::Selector::Expression).to receive(:new).and_call_original
+        apply
+
+        expect(Mutant::Selector::Expression).to have_received(:new).exactly(2).times
+      end
+
       it 'records the segment' do
         apply
 
@@ -231,14 +238,57 @@ RSpec.describe Mutant::Bootstrap do
         end
       end
 
+      context 'when the start subject is the subject of the test, and other subjects changed' do
+        let(:start_expressions) { [parse_expression('TestApp::Literal#string')] }
+
+        let(:diff) do
+          super().tap do |diff|
+            allow(diff).to receive(:touches?) { |_path, lines|
+ changed.any?(&lines.method(:cover?))
+            }
+          end
+        end
+
+        let(:changed) do
+          %i[command uncovered_string].map { |name| TestApp::Literal.instance_method(name).source_location.last }
+        end
+
+        it 'only excludes the changed subjects before it' do
+          expect(subject_names(apply.from_right)).to eql(%w[TestApp::Literal#string TestApp::Literal#uncovered_string])
+        end
+      end
+
       context 'when generating the mutations of the subject raises an exception' do
         before do
           allow(world).to receive_messages(stderr: instance_double(IO, puts: nil))
           allow(Mutant::Mutator::Node).to receive(:mutate).and_raise(KeyError)
         end
 
-        it 'does not add the subject' do
-          expect(subject_names(apply.from_right)).to eql([])
+        it 'skips the subject' do
+          env = apply.from_right
+
+          expect(subject_names(env)).to eql([])
+          expect(env.skipped_subjects.map { |subject| subject.expression.syntax }).to eql(%w[TestApp::Literal#string])
+        end
+
+        it 'reports the exception once' do
+          apply
+
+          expect(world.stderr).to have_received(:puts).once
+        end
+
+        context 'when the subject changed as well' do
+          let(:changed_line) { TestApp::Literal.instance_method(:string).source_location.last }
+
+          it 'reports the exception once' do
+            apply
+
+            expect(world.stderr).to have_received(:puts).once
+          end
+
+          it 'skips the subject' do
+            expect(apply.from_right.skipped_subjects.length).to be(1)
+          end
         end
       end
     end

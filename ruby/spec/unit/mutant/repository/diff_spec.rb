@@ -56,16 +56,16 @@ RSpec.describe Mutant::Repository::Diff do
     allow(pathname).to receive(:new, &allowed_paths.public_method(:fetch))
   end
 
-  describe '#changed_ranges' do
+  describe '#changed_code_lines' do
     def apply
-      subject.changed_ranges(path)
+      subject.changed_code_lines(path)
     end
 
     context 'when the file did not change' do
       let(:index_stdout) { '' }
 
-      it 'returns no ranges' do
-        verify_events { expect(apply).to eql(Set.new) }
+      it 'returns no lines' do
+        verify_events { expect(apply).to eql([]) }
       end
     end
 
@@ -78,13 +78,13 @@ RSpec.describe Mutant::Repository::Diff do
             receiver:  world,
             selector:  :capture_command,
             arguments: [%w[git diff-index --unified=0 to_rev -- /foo/bar.rb]],
-            reaction:  { return: mk_command_status_result("@@ -1 +1 @@\n@@ -5,2 +4 @@\n") }
+            reaction:  { return: mk_command_status_result("@@ -1 +1 @@\n-a\n+b\n@@ -5 +5,2 @@\n-# c\n+# d\n+e\n") }
           }
         ]
       end
 
-      it 'returns the changed ranges' do
-        verify_events { expect(apply).to eql(Set[1..1, 4..4]) }
+      it 'returns the lines with changed code' do
+        verify_events { expect(apply).to eql([1, 6]) }
       end
     end
   end

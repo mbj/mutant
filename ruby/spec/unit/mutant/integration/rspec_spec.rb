@@ -52,7 +52,11 @@ RSpec.describe Mutant::Integration::Rspec do
       metadata: {
         location:         'example-c-location',
         rerun_file_path:  'example-c-file',
-        full_description: 'Example::C blah'
+        full_description: 'Example::C blah',
+        example_group:    {
+          location:             'inner-group-location',
+          parent_example_group: { location: 'outer-group-location' }
+        }
       }
     )
   end
@@ -159,9 +163,10 @@ RSpec.describe Mutant::Integration::Rspec do
         locations:   %w[example-b example-b-location example-b-file]
       ),
       Mutant::Test.new(
-        id:          'rspec:2:example-c-location/Example::C blah',
-        expressions: [parse_expression('Example::C')],
-        locations:   %w[example-c example-c-location example-c-file]
+        id:              'rspec:2:example-c-location/Example::C blah',
+        expressions:     [parse_expression('Example::C')],
+        group_locations: %w[inner-group-location outer-group-location],
+        locations:       %w[example-c example-c-location example-c-file]
       ),
       Mutant::Test.new(
         id:          "rspec:3:example-d-location/Example::D\nblah",
