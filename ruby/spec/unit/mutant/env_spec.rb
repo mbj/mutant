@@ -16,6 +16,7 @@ RSpec.describe Mutant::Env do
     )
   end
 
+  let(:coverage_criteria) { Mutant::Config::CoverageCriteria::DEFAULT }
   let(:hooks)             { instance_double(Mutant::Hooks)       }
   let(:integration_name)  { instance_double(String)              }
   let(:isolation)         { Mutant::Isolation::None.new          }
@@ -48,6 +49,7 @@ RSpec.describe Mutant::Env do
   let(:config) do
     instance_double(
       Mutant::Config,
+      coverage_criteria:,
       expression_parser: instance_double(Mutant::Expression::Parser),
       integration:       Mutant::Integration::Config::DEFAULT.with(name: integration_name),
       isolation:,
@@ -159,6 +161,124 @@ RSpec.describe Mutant::Env do
       end
 
       include_examples 'mutation kill'
+
+      it 'does not record warnings' do
+        allow(Mutant::WarningRecorder).to receive(:new)
+
+        apply
+
+        expect(Mutant::WarningRecorder).not_to have_received(:new)
+      end
+    end
+
+    context 'when warnings fail tests' do
+      let(:coverage_criteria) { super().with(warning: true)         }
+      let(:isolation_result)  { isolation_success(expected_result)  }
+      let(:loader_result)     { Mutant::Either::Right.new(nil)      }
+      let(:messages)          { []                                  }
+
+      let(:recorder) { instance_double(Mutant::WarningRecorder, messages:) }
+
+      let(:test_result) do
+        Mutant::Result::Test.new(
+          job_index: nil,
+          output:    Mutant::LogCapture::String.new(content: 'output'),
+          passed:    true,
+          runtime:   0.1
+        )
+      end
+
+      before do
+        allow(Mutant::WarningRecorder).to receive(:new).and_return(recorder)
+        allow(recorder).to receive_messages(install: recorder)
+        allow(world.stderr).to receive(:puts)
+        allow(integration).to receive_messages(call: test_result)
+      end
+
+      context 'without any warnings' do
+        let(:expected_result) { test_result }
+
+        include_examples 'mutation kill'
+
+        it 'records warnings from the insertion on' do
+          events = []
+
+          allow(hooks).to receive(:run) { |name, **| events << name }
+          allow(recorder).to receive(:install) { events << :install; recorder }
+          allow(mutation).to receive(:insert) { events << :insert; loader_result }
+
+          apply
+
+          expect(Mutant::WarningRecorder).to have_received(:new).with(stderr: world.stderr, warning: Warning)
+          expect(events).to eql(%i[mutation_insert_pre install insert mutation_insert_post])
+        end
+
+        it 'does not print anything' do
+          apply
+
+          expect(world.stderr).not_to have_received(:puts)
+        end
+
+        context 'when the loader is not successful' do
+          let(:expected_result) { Mutant::Result::Test::VoidValue.instance }
+          let(:loader_result)   { Mutant::Either::Left.new(nil)            }
+
+          include_examples 'mutation kill'
+        end
+      end
+
+      context 'with a warning of the tests' do
+        let(:expected_result) { test_result.with(passed: false) }
+
+        before do
+          allow(integration).to receive(:call) do
+            messages << "warning\n"
+            test_result
+          end
+        end
+
+        include_examples 'mutation kill'
+
+        it 'prints the reason' do
+          apply
+
+          expect(world.stderr).to have_received(:puts).with(<<~'MESSAGE')
+            Ruby warnings fail the tests, as `coverage_criteria.warning` is enabled:
+            warning
+          MESSAGE
+        end
+      end
+
+      context 'with a warning of the insertion' do
+        let(:expected_result) do
+          Mutant::Result::Test.new(
+            job_index: nil,
+            output:    Mutant::LogCapture::String.new(content: ''),
+            passed:    false,
+            runtime:   0.0
+          )
+        end
+
+        before do
+          allow(mutation).to receive(:insert) do
+            messages.push("warning a\n", "warning b\n")
+            loader_result
+          end
+        end
+
+        include_examples 'mutation kill'
+
+        it 'does not run the tests, and prints the reason' do
+          apply
+
+          expect(integration).not_to have_received(:call)
+          expect(world.stderr).to have_received(:puts).once.with(<<~'MESSAGE')
+            Ruby warnings fail the tests, as `coverage_criteria.warning` is enabled:
+            warning a
+            warning b
+          MESSAGE
+        end
+      end
     end
 
     context 'when loader is not successful' do

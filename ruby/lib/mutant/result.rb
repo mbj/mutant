@@ -162,7 +162,7 @@ module Mutant
     end # TestEnv
 
     class CoverageCriteria
-      include Result, Anima.new(*Config::CoverageCriteria.anima.attribute_names)
+      include Result, Anima.new(:process_abort, :test_result, :timeout)
 
       # Test if one coverage criteria indicates success
       #

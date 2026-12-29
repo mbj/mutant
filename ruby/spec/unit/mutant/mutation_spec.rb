@@ -149,6 +149,34 @@ RSpec.describe Mutant::Mutation do
       end
     end
 
+    # Undefining `initialize` warns, which is not a warning of the mutation
+    context 'when preparing the subject warns' do
+      let(:loader_result) { Mutant::Loader::SUCCESS }
+
+      around do |example|
+        verbose  = $VERBOSE
+        $VERBOSE = true
+        example.run
+      ensure
+        $VERBOSE = verbose
+      end
+
+      it 'silences these warnings, and none of the insertion' do
+        verbose = []
+
+        allow(mutation_subject).to receive(:prepare) { verbose << $VERBOSE }
+
+        allow(Mutant::Loader).to receive(:call) do
+          verbose << $VERBOSE
+          loader_result
+        end
+
+        apply
+
+        expect(verbose).to eql([nil, true])
+      end
+    end
+
     context 'on failed loader result' do
       let(:loader_result) { Mutant::Loader::VOID_VALUE }
 

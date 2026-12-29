@@ -96,7 +96,7 @@ module Mutant
     #
     # @return [Loader::Result]
     def insert(kernel)
-      subject.prepare
+      prepare_subject
       Loader.call(
         binding: TOPLEVEL_BINDING,
         kernel:,
@@ -117,6 +117,15 @@ module Mutant
     def evil? = instance_of?(Evil)
 
   private
+
+    # Undefining methods such as `initialize` warns, which is not about the mutation
+    def prepare_subject
+      verbose  = $VERBOSE
+      $VERBOSE = nil
+      subject.prepare
+    ensure
+      $VERBOSE = verbose
+    end
 
     def sha1 = Digest::SHA1.hexdigest(subject.identification + CODE_DELIMITER + source)
 
