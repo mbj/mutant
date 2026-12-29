@@ -388,6 +388,12 @@ module Mutant
       selection:             Config::Selection::DEFAULT,
       usage:                 Usage::Unknown.new
     )
+
+    # Values nobody set, so merging keeps those of the other config
+    EMPTY = DEFAULT.with(
+      coverage_criteria: Config::CoverageCriteria::EMPTY,
+      fail_fast:         nil
+    )
   end # Config
 
   # Traverse values against action

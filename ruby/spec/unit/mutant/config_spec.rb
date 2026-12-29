@@ -49,48 +49,6 @@ RSpec.describe Mutant::Config do
       end
     end
 
-    shared_examples 'sticky boolean' do
-      context 'when original is false' do
-        let(:original_value) { false }
-
-        context 'when other value is false' do
-          let(:other_value) { false }
-
-          it 'sets value to false' do
-            expect_value(false)
-          end
-        end
-
-        context 'when other value is true' do
-          let(:other_value) { true }
-
-          it 'sets value to true' do
-            expect_value(true)
-          end
-        end
-      end
-
-      context 'when original is true' do
-        let(:original_value) { true }
-
-        context 'when other value is false' do
-          let(:other_value) { false }
-
-          it 'sets value to false' do
-            expect_value(true)
-          end
-        end
-
-        context 'when other value is true' do
-          let(:other_value) { true }
-
-          it 'sets value to true' do
-            expect_value(true)
-          end
-        end
-      end
-    end
-
     context 'merging jobs' do
       let(:key)            { :jobs }
       let(:original_value) { 2     }
@@ -204,7 +162,27 @@ RSpec.describe Mutant::Config do
     context 'merging fail fast' do
       let(:key) { :fail_fast }
 
-      include_examples 'sticky boolean'
+      [true, false].each do |value|
+        context "when original is #{value}" do
+          let(:original_value) { value }
+
+          context 'when other value is set' do
+            let(:other_value) { !value }
+
+            it 'uses the other value' do
+              expect_value(other_value)
+            end
+          end
+
+          context 'when other value is not set' do
+            let(:other_value) { nil }
+
+            it 'keeps the original value' do
+              expect_value(original_value)
+            end
+          end
+        end
+      end
     end
 
     context 'merging includes' do
@@ -454,6 +432,50 @@ RSpec.describe Mutant::Config do
                 )
               )
             )
+          end
+
+          context 'with file values that MUTANT_JOBS and the CLI do not set' do
+            let(:cli_config)            { Mutant::Config::EMPTY     }
+            let(:environment_variables) { { 'MUTANT_JOBS' => '4' } }
+
+            let(:path_contents) do
+              <<~'YAML'
+                ---
+                coverage_criteria:
+                  process_abort: true
+                fail_fast: true
+              YAML
+            end
+
+            it 'preserves the file values' do
+              expect(apply).to eql(
+                Mutant::Either::Right.new(
+                  Mutant::Config::DEFAULT.with(
+                    coverage_criteria: Mutant::Config::CoverageCriteria::DEFAULT.with(process_abort: true),
+                    fail_fast:         true,
+                    jobs:              4,
+                    mutation:          Mutant::Mutation::Config::DEFAULT
+                  )
+                )
+              )
+            end
+          end
+
+          context 'with file fail_fast and no MUTANT_JOBS' do
+            let(:cli_config)    { Mutant::Config::EMPTY }
+            let(:path_contents) { 'fail_fast: true'     }
+
+            it 'preserves the file value' do
+              expect(apply.from_right.fail_fast).to be(true)
+            end
+
+            context 'when the CLI disables it' do
+              let(:cli_config) { super().with(fail_fast: false) }
+
+              it 'uses the CLI value' do
+                expect(apply.from_right.fail_fast).to be(false)
+              end
+            end
           end
 
           context 'with file coverage_criteria and no MUTANT_JOBS' do

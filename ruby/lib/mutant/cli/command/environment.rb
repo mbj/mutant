@@ -24,9 +24,7 @@ module Mutant
 
         def initialize(_attributes)
           super
-          @config = Config::DEFAULT.with(
-            coverage_criteria: Config::CoverageCriteria::EMPTY
-          )
+          @config = Config::EMPTY
         end
 
         def bootstrap
@@ -137,8 +135,8 @@ module Mutant
         def add_runner_options(parser)
           parser.separator('Runner:')
 
-          parser.on('--fail-fast', 'Fail fast') do
-            set(fail_fast: true)
+          parser.on('--[no-]fail-fast', 'Fail fast') do |fail_fast|
+            set(fail_fast:)
           end
           parser.on('-j', '--jobs NUMBER', 'Number of kill jobs. Defaults to number of processors.') do |number|
             set(jobs: Integer(number))
