@@ -1710,6 +1710,13 @@ RSpec.describe Mutant::CLI do
 
             include_examples 'CLI run'
           end
+
+          context 'when no subject failed, as mutant skipped some' do
+            let(:expected_message)     { 'Skipped subjects detected, exiting nonzero!' }
+            let(:unexpectedly_covered) { []                                            }
+
+            include_examples 'CLI run'
+          end
         end
 
         context 'on not having found tests' do
@@ -1748,6 +1755,12 @@ RSpec.describe Mutant::CLI do
               ]
             ]
           end
+
+          include_examples 'CLI run'
+        end
+
+        context 'when mutant skipped the subjects' do
+          let(:env) { super().with(skipped_subjects: [instance_double(Mutant::Subject)]) }
 
           include_examples 'CLI run'
         end

@@ -6,7 +6,9 @@ module Mutant
       class Printer
         # Full env result reporter
         class EnvResult < self
-          delegate(:failed_subject_results)
+          delegate(:env, :failed_subject_results)
+
+          SKIPPED_EXPLANATION = 'Mutant failed to generate the mutations of these subjects:'
 
           SEPARATOR       = '-----------------------'
           MORE_MESSAGE    = '(%d more alive mutation(s), use `mutant session subject %s` to see all details)'
@@ -28,7 +30,7 @@ module Mutant
 
           TIMEOUT_FORMAT = '%s (ran into the timeout of %0.9g seconds)'
 
-          private_constant(*constants(false))
+          private_constant(*constants(false) - %i[SKIPPED_EXPLANATION])
 
           # Run printer
           #
@@ -39,9 +41,10 @@ module Mutant
 
             print_subjects(AliveResults::ALIVE_EXPLANATION, tested, :print_subject_summary)
             print_subjects(UNTESTED_EXPLANATION, untested, :print_untested_subject)
-            print_subjects(AliveResults::COVERED_EXPLANATION, covered, :print_covered_subject)
+            print_subjects(AliveResults::COVERED_EXPLANATION, covered, :print_subject)
             visit(EnvProgress, object)
             print_subjects(ORIGINAL_CODE_EXPLANATION, original_failures, :print_original_failure)
+            print_subjects(SKIPPED_EXPLANATION, env.skipped_subjects, :print_subject)
           end
 
         private
@@ -53,7 +56,7 @@ module Mutant
             subject_results.each(&method(printer))
           end
 
-          def print_covered_subject(subject_result) = status(subject_result.identification)
+          def print_subject(subject) = status(subject.identification)
 
           def print_untested_subject(subject_result)
             amount = subject_result.amount_mutations_alive

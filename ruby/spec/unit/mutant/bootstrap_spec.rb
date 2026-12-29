@@ -277,6 +277,24 @@ RSpec.describe Mutant::Bootstrap do
           expect(world.stderr).to have_received(:puts).once
         end
 
+        it 'only prints the start of a long backtrace' do
+          backtrace = Array.new(51) { |index| "frame-#{index}" }
+
+          allow(Mutant::Mutator::Node).to receive(:mutate).and_raise(SystemStackError, 'deep', backtrace)
+
+          apply
+
+          expect(world.stderr).to have_received(:puts).with(end_with("#{backtrace.first(50).join("\n")}\n"))
+        end
+
+        [SystemStackError, NotImplementedError].each do |exception|
+          it "skips the subject on #{exception}" do
+            allow(Mutant::Mutator::Node).to receive(:mutate).and_raise(exception)
+
+            expect(apply.from_right.skipped_subjects.length).to be(1)
+          end
+        end
+
         context 'when the subject changed as well' do
           let(:changed_line) { TestApp::Literal.instance_method(:string).source_location.last }
 

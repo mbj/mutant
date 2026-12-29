@@ -8,6 +8,12 @@
 * Reject a number of jobs below 1. With `--jobs 0`, mutant ran nothing and exited
   with zero.
 
+* Fail `mutant run` when it skipped a subject, because it could not generate the
+  mutations. The run passed without testing that subject. The report now lists the
+  skipped subjects. Mutant also skips a subject on stack overflows and a
+  `NotImplementedError`, which stopped the run, and no longer claims to find no
+  subjects when it skipped all of them.
+
 * Select the subjects of changed tests on `--since`. A change that weakens a test
   can leave mutations alive although the code is the same. Expect runs with
   `--since` to select more subjects.
