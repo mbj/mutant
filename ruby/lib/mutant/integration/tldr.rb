@@ -92,15 +92,10 @@ module Mutant
         end
         # rubocop:enable Lint/RescueException
 
-        # Where the test method is defined
+        # Every location a recording may name the test method by
         #
-        # @return [String, nil]
-        def location
-          path = tldr_test.file
-
-          "#{path}:#{tldr_test.line}" if path
-        end
-        memoize :location
+        # @return [Array<String>]
+        def locations = Test.method_locations(klass:, method_name: tldr_test.method_name)
 
         # Parse expressions
         #
@@ -178,7 +173,7 @@ module Mutant
         Test.new(
           expressions: test_case.expressions(expression_parser),
           id:          test_case.identification,
-          location:    test_case.location
+          locations:   test_case.locations
         )
       end
 

@@ -42,9 +42,8 @@
   exclude: []
 - name: auom
   namespace: AUOM
-  # Use mbj/auom once https://github.com/mbj/auom/pull/33 is merged
-  repo_uri: 'https://github.com/sferik/auom.git'
-  repo_ref: 'd9473ded6d194ce09ee11ab601589eda6df9dcc6'
+  repo_uri: 'https://github.com/mbj/auom.git'
+  repo_ref: 'origin/master'
   integration_name: tldr
   mutation_coverage: true
   # The rspec entry of auom covers it
