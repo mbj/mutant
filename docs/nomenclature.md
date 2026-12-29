@@ -27,12 +27,15 @@ implemented in the OSS version.
 A transformation applied to the AST of a subject. Mutant knows the following high level operator
 classes:
 
-* Semantic Reduction
-* Orthogonal Replacement
-* [Noop](#neutral-noop-tests)
+* [Semantic Reduction](/docs/mutations.md#semantic-reductions): the mutation does less than the
+  original code, or accepts less.
+* [Orthogonal Replacement](/docs/mutations.md#orthogonal-replacements): the mutation does something
+  else instead.
+* Noop: the original code, to check that the tests pass without a mutation.
 
-An exhaustive list can be found in the [mutant-meta](https://github.com/mbj/mutant/tree/master/meta)
-subdirectory of the source.
+See [Mutations](/docs/mutations.md) for the kinds of mutations in each class, and how to respond to
+them. An exhaustive list can be found in the
+[meta](https://github.com/mbj/mutant/tree/main/ruby/meta) subdirectory of the source.
 
 ## Mutation
 

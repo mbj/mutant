@@ -73,8 +73,8 @@ Add tests for the subject, or see [Test Selection](/docs/test-selection.md) if y
 expected mutant to select existing ones. `mutant session subject 'Book#remove_page'`
 prints the mutations.
 
-See [What is an Alive Mutation?](/README.md#what-is-an-alive-mutation) for how to act on each
-surviving mutation in the report.
+See [Mutations](/docs/mutations.md) for what each kind of alive mutation asks, and how to
+respond.
 
 For machine readable results, read the JSON files that mutant writes to
 `.mutant/results/`. They are gzip compressed, and the
