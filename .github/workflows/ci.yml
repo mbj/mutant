@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
 
+# A push to a pull request cancels the run of its previous commit. Runs on main
+# are never cancelled, as each has a group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   base:
     name: Base steps
@@ -110,6 +116,16 @@ jobs:
           - rspec unit
           - rspectre
           - rubocop
+        # The result of these does not depend on the platform.
+        exclude:
+          - { target: aarch64-apple-darwin, execution: rspectre }
+          - { target: aarch64-unknown-linux-musl, execution: rspectre }
+          - { target: aarch64-unknown-linux-gnu, execution: rspectre }
+          - { target: x86_64-unknown-linux-musl, execution: rspectre }
+          - { target: aarch64-apple-darwin, execution: rubocop }
+          - { target: aarch64-unknown-linux-musl, execution: rubocop }
+          - { target: aarch64-unknown-linux-gnu, execution: rubocop }
+          - { target: x86_64-unknown-linux-musl, execution: rubocop }
         include:
           - target: aarch64-apple-darwin
             os: macos-15
