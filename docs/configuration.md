@@ -131,6 +131,8 @@ The fail-fast behavior can also be enabled via the `--fail-fast` CLI flag:
 bundle exec mutant run --fail-fast
 ```
 
+The `--no-fail-fast` CLI flag disables it, also when the configuration file enables it.
+
 **Use cases:**
 - Incremental development: Get immediate feedback on the first uncovered mutation
 - CI pipelines: Fail fast to save build time when mutations are found

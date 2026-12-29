@@ -82,7 +82,7 @@ module Mutant
       other.with(
         coverage_criteria:     coverage_criteria.merge(other.coverage_criteria),
         environment_variables: environment_variables.merge(other.environment_variables),
-        fail_fast:             fail_fast || other.fail_fast,
+        fail_fast:             other.fail_fast.nil? ? fail_fast : other.fail_fast,
         hooks:                 hooks + other.hooks,
         includes:              includes + other.includes,
         integration:           integration.merge(other.integration),
@@ -120,9 +120,9 @@ module Mutant
       if jobs
         Either.wrap_error(ArgumentError) { Integer(jobs, 10) }
           .lmap { |exception| "MUTANT_JOBS environment variable has invalid value: #{jobs.inspect} - #{exception}" }
-          .fmap { |jobs_value| DEFAULT.with(jobs: jobs_value) }
+          .fmap { |jobs_value| EMPTY.with(jobs: jobs_value) }
       else
-        Either::Right.new(DEFAULT.with(coverage_criteria: CoverageCriteria::EMPTY))
+        Either::Right.new(EMPTY)
       end
     end
     private_class_method :load_env_config

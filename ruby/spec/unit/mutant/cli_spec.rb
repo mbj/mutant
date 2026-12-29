@@ -260,7 +260,7 @@ RSpec.describe Mutant::CLI do
 
 
         Runner:
-                --fail-fast                  Fail fast
+                --[no-]fail-fast             Fail fast
             -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
             -t, --mutation-timeout NUMBER    Per mutation analysis timeout
 
@@ -323,7 +323,7 @@ RSpec.describe Mutant::CLI do
 
 
         Runner:
-                --fail-fast                  Fail fast
+                --[no-]fail-fast             Fail fast
             -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
             -t, --mutation-timeout NUMBER    Per mutation analysis timeout
 
@@ -386,7 +386,7 @@ RSpec.describe Mutant::CLI do
 
 
         Runner:
-                --fail-fast                  Fail fast
+                --[no-]fail-fast             Fail fast
             -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
             -t, --mutation-timeout NUMBER    Per mutation analysis timeout
 
@@ -449,7 +449,7 @@ RSpec.describe Mutant::CLI do
 
 
         Runner:
-                --fail-fast                  Fail fast
+                --[no-]fail-fast             Fail fast
             -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
             -t, --mutation-timeout NUMBER    Per mutation analysis timeout
 
@@ -718,9 +718,7 @@ RSpec.describe Mutant::CLI do
       end
 
       let(:expected_cli_config) do
-        Mutant::Config::DEFAULT.with(
-          coverage_criteria: Mutant::Config::CoverageCriteria::EMPTY
-        )
+        Mutant::Config::EMPTY
       end
 
       let(:env) do
@@ -1234,7 +1232,7 @@ RSpec.describe Mutant::CLI do
 
 
         Runner:
-                --fail-fast                  Fail fast
+                --[no-]fail-fast             Fail fast
             -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
             -t, --mutation-timeout NUMBER    Per mutation analysis timeout
 
@@ -1577,7 +1575,7 @@ RSpec.describe Mutant::CLI do
 
 
             Runner:
-                    --fail-fast                  Fail fast
+                    --[no-]fail-fast             Fail fast
                 -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
                 -t, --mutation-timeout NUMBER    Per mutation analysis timeout
 
@@ -1638,7 +1636,7 @@ RSpec.describe Mutant::CLI do
 
 
             Runner:
-                    --fail-fast                  Fail fast
+                    --[no-]fail-fast             Fail fast
                 -j, --jobs NUMBER                Number of kill jobs. Defaults to number of processors.
                 -t, --mutation-timeout NUMBER    Per mutation analysis timeout
 
@@ -1843,6 +1841,13 @@ RSpec.describe Mutant::CLI do
       context 'with --fail-fast option' do
         let(:arguments)           { super() + %w[--fail-fast]     }
         let(:expected_cli_config) { super().with(fail_fast: true) }
+
+        include_examples 'CLI run'
+      end
+
+      context 'with --no-fail-fast option' do
+        let(:arguments)           { super() + %w[--no-fail-fast]   }
+        let(:expected_cli_config) { super().with(fail_fast: false) }
 
         include_examples 'CLI run'
       end

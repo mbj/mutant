@@ -76,6 +76,14 @@
   anything. Runs with `--since` still succeed when no subject changed.
   [#1143](https://github.com/mbj/mutant/issues/1143)
 
+* Add `--no-fail-fast`, to turn off a `fail_fast: true` in the config file for a
+  single run.
+  [#1110](https://github.com/mbj/mutant/issues/1110)
+
+* Fix `MUTANT_JOBS` resetting `coverage_criteria` from the config file to the
+  defaults. With the variable set, mutant ignored settings such as
+  `process_abort: true` or `timeout: false`.
+
 * Do not run the mutations of subjects without selected tests, as nothing could
   kill them. They still count as alive, and the report lists these subjects on
   their own instead of printing a diff for each.
