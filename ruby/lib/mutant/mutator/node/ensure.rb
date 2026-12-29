@@ -26,6 +26,7 @@ module Mutant
           lvasgn
           masgn
           match_pattern_p
+          match_with_lvasgn
           op_asgn
           or
           or_asgn
@@ -35,7 +36,25 @@ module Mutant
         ].to_set.freeze
 
         VALUELESS = %i[break match_pattern next redo retry return].to_set.freeze
-        SEQUENCES = %i[and begin case case_match in_pattern kwbegin or resbody rescue when].to_set.freeze
+        SEQUENCES = %i[begin kwbegin].to_set.freeze
+
+        FIRST = ->(children) { children.take(1) }
+        LAST  = ->(children) { children.last(1) }
+        REST  = ->(children) { children.drop(1) }
+
+        # The children that can be the value of a node
+        VALUES = {
+          and:        FIRST,
+          case:       REST,
+          case_match: REST,
+          ensure:     FIRST,
+          if:         REST,
+          in_pattern: LAST,
+          or:         FIRST,
+          resbody:    LAST,
+          rescue:     ->((body, *handlers, otherwise)) { [*handlers, otherwise || body] },
+          when:       LAST
+        }.freeze
 
         private_constant(*constants(false))
 
@@ -65,8 +84,13 @@ module Mutant
         end
 
         def parenthesize?(node)
-          PARENTHESIZED.include?(node.type) ||
-            ((n_send?(node) || n_csend?(node)) && AST::Meta::Send.new(node:).attribute_assignment?)
+          return true if PARENTHESIZED.include?(node.type)
+          return false unless n_send?(node) || n_csend?(node)
+
+          meta = AST::Meta::Send.new(node:)
+
+          # As in `not(foo && bar)`
+          meta.selector.equal?(:!) || meta.attribute_assignment?
         end
 
         # The variables of a block in the cleanup are not visible after it anyway
@@ -80,9 +104,9 @@ module Mutant
         # Ruby rejects a receiver that never has a value
         def void?(node)
           return true if VALUELESS.include?(node.type)
-          return node.children.drop(1).all? { |child| child && void?(child) } if n_if?(node)
+          return child_nodes(node).any?(&method(:void?)) if SEQUENCES.include?(node.type)
 
-          SEQUENCES.include?(node.type) && child_nodes(node).any?(&method(:void?))
+          VALUES.fetch(node.type) { return false }.call(node.children).all? { |value| value && void?(value) }
         end
 
         # The block would have a parameter of the same name
