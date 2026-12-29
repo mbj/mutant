@@ -35,9 +35,8 @@ expect(MyModel.find_by_id(m.id).name).to eql(resource.name)
 An alternative is to try wrapping each test into an enclosing transaction.
 
 For production-grade database isolation, use [hooks](/docs/hooks.md) to create separate
-databases or database files for each worker process. Rails applications can use the
-patterns in [Rails Integration](/docs/rails.md), including PostgreSQL template databases
-and SQLite database-file copies.
+databases or database files for each worker process. For Rails applications, the
+[`mutant-rails` plugin](/docs/rails.md) does this for PostgreSQL and SQLite.
 
 Do not share one SQLite database file across parallel workers. If you cannot create
 worker-specific database copies, set `--jobs` to 1.
@@ -46,5 +45,5 @@ See Also
 --------
 
 * [Test Runner](/docs/test-runner.md) - Verify parallel execution works before mutation testing
-* [Rails Integration](/docs/rails.md) - Rails database isolation examples
+* [Rails Integration](/docs/rails.md) - Database isolation for Rails applications
 * [Hooks](/docs/hooks.md) - Database isolation examples for parallel workers

@@ -22,9 +22,10 @@ isolate_database = lambda do |base:, index:|
 
   FileUtils.mkdir_p(worker_database_dir)
 
-  name     = File.basename(template, '.*')
+  name     = template.gsub(/\W+/, '_')
   isolated = File.join(worker_database_dir, "#{name}_mutant_worker_#{index}.sqlite3")
-  FileUtils.cp(template, isolated)
+  FileUtils.rm_f([isolated, "#{isolated}-wal", "#{isolated}-shm"])
+  SQLite3::Database.new(template) { |database| database.execute('VACUUM INTO ?', [isolated]) }
 
   base.establish_connection(connection_config.merge(database: isolated))
 end

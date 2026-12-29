@@ -1,0 +1,11 @@
+# frozen_string_literal: true
+
+source 'https://rubygems.org'
+
+%w[rails sql].each { |name| gem "mutant-#{name}", path: "mutant-#{name}" }
+
+gem 'mutant', path: '../ruby'
+
+gem 'rspec'
+gem 'rubocop'
+gem 'sqlite3'

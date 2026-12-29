@@ -8,8 +8,8 @@ require 'active_record/railtie'
 Bundler.require(*Rails.groups)
 
 module RailsExample
-  # Minimal Rails application used to verify the mutant Rails hook recipes
-  # documented in docs/rails.md against every non-EOL Rails version.
+  # Minimal Rails application used to verify the mutant-rails plugin against
+  # every non-EOL Rails version.
   class Application < Rails::Application
     # Track whatever Rails version is actually loaded for this gemfile, so the
     # same app boots unchanged on 7.2, 8.0 and 8.1.

@@ -250,12 +250,14 @@ pub enum Command {
     },
     /// Verify quick_start example works correctly
     QuickStartVerify,
-    /// Verify the rails_example hooks under a Rails version and database
+    /// Run the specs and RuboCop of the plugins
+    PluginsVerify,
+    /// Verify the mutant-rails plugin under a Rails version and database
     RailsVerify {
         /// Rails version under test
         #[arg(long)]
         rails: RailsVersion,
-        /// Database the hooks isolate
+        /// Database the plugin isolates
         #[arg(long)]
         database: Database,
     },
@@ -292,7 +294,7 @@ pub enum Database {
 }
 
 impl Database {
-    // Value of DB_ADAPTER, read by config/database.yml and config/mutant/hooks.rb.
+    // Value of DB_ADAPTER, read by config/database.yml.
     fn adapter(self) -> &'static str {
         match self {
             Self::Postgresql => "postgresql",
@@ -389,6 +391,7 @@ impl Runtime {
     pub fn run(self, command: Command, rerun_config: RerunConfig) -> RunResult {
         match command {
             Command::QuickStartVerify => self.run_quick_start_verify(),
+            Command::PluginsVerify => Self::run_plugins_verify(),
             Command::RailsVerify { rails, database } => Self::run_rails_verify(rails, database),
             Command::RailsVerifySteps => Self::run_rails_verify_steps(&[]),
             _ => match self {
@@ -467,9 +470,34 @@ impl Runtime {
         child.wait().expect("Failed to wait for process")
     }
 
-    // Verify the documented Rails hooks (docs/rails.md, mirrored in
-    // rails_example/config/mutant/hooks_*.rb) actually isolate parallel workers
-    // for a given Rails version and database. PostgreSQL gets an ephemeral
+    fn run_plugins_verify() -> RunResult {
+        let commands: &[&[&str]] = &[
+            &["bundle", "install"],
+            &["bundle", "exec", "rspec"],
+            &["bundle", "exec", "rubocop"],
+        ];
+
+        for arguments in commands {
+            log::info!("PluginsVerify: {}", arguments.join(" "));
+
+            let status = process::Command::new(arguments[0])
+                .args(&arguments[1..])
+                .current_dir("plugins")
+                .status()
+                .expect("Failed to spawn process");
+
+            if !status.success() {
+                eprintln!("PluginsVerify FAILED: {}", arguments.join(" "));
+                return RunResult::Failure;
+            }
+        }
+
+        RunResult::Success
+    }
+
+    // Verify that the mutant-rails plugin boots rails_example, isolates its
+    // parallel workers and mutates its persistence methods for a given Rails
+    // version and database. PostgreSQL gets an ephemeral
     // server via the pg-ephemeral gem's `run-env`; SQLite needs nothing extra.
     fn run_rails_verify(rails: RailsVersion, database: Database) -> RunResult {
         // Run everything from inside the example app. The PostgreSQL path
@@ -567,6 +595,7 @@ impl Runtime {
             "--jobs",
             "2",
             "User#adult?",
+            "User#change_age",
         ];
 
         log::info!("RailsVerify: running without covering spec (expecting survivors)");
@@ -584,6 +613,23 @@ impl Runtime {
             return RunResult::Failure;
         }
         log::info!("RailsVerify: 100% coverage achieved as expected");
+
+        log::info!("RailsVerify: running with the custom hooks of docs/rails.md");
+        let custom_hooks = &[
+            "bundle",
+            "exec",
+            "mutant",
+            "run",
+            "--config",
+            "config/mutant_custom_hooks.yml",
+            "--jobs",
+            "2",
+            "User#adult?",
+        ];
+        if !Self::rails_command(&covering_env, custom_hooks).success() {
+            eprintln!("RailsVerify FAILED: expected 100% coverage with custom hooks");
+            return RunResult::Failure;
+        }
 
         RunResult::Success
     }
@@ -793,6 +839,9 @@ impl Runtime {
             )),
             Command::QuickStartVerify => {
                 unreachable!("QuickStartVerify is handled separately in run()")
+            }
+            Command::PluginsVerify => {
+                unreachable!("PluginsVerify is handled separately in run()")
             }
             Command::RailsVerify { .. } => {
                 unreachable!("RailsVerify is handled separately in run()")

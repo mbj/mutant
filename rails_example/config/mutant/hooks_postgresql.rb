@@ -32,6 +32,9 @@ isolate_database = lambda do |base:, index:|
   template  = db_config.database
   isolated  = "#{template}_mutant_worker_#{index}"
 
+  # PostgreSQL cuts off longer names, and the code below would drop the original
+  raise "The database name #{isolated} is too long" if isolated.bytesize > 63
+
   with_root_connection.call(db_config) do |connection|
     quoted_template = PG::Connection.quote_ident(template)
     quoted_isolated = PG::Connection.quote_ident(isolated)

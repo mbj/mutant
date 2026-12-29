@@ -312,7 +312,7 @@ Check configuration:
 - Verify `includes` paths are correct
 - Check `environment_variables` are set appropriately (e.g., `RAILS_ENV: test`)
 
-For Rails projects, missing or non-firing eager-load hooks are a common cause of empty subject lists — see [Rails Integration](/docs/rails.md).
+For Rails projects, a missing `mutant-rails` plugin or eager-load hook is a common cause of empty subject lists — see [Rails Integration](/docs/rails.md).
 
 ### Understand Generated Mutations
 

@@ -96,11 +96,11 @@ includes:
 # .mutant.yml
 jobs: 8  # Number of parallel workers
 
-environment_variables:
-  RAILS_ENV: test
+plugins:
+  - rails  # Database isolation for Rails applications
 
 hooks:
-  - rails_hooks.rb  # For database isolation, etc.
+  - config/mutant/hooks.rb  # Your own hooks
 ```
 
 The number of parallel jobs can be configured through:
@@ -142,15 +142,9 @@ When running tests in parallel, proper isolation of shared resources is critical
 
 ### Database Isolation with Hooks
 
-For Rails applications, use hooks to create isolated database resources for each worker:
+For Rails applications, the `mutant-rails` plugin gives each worker its own copy of the PostgreSQL and SQLite databases. See [Rails Integration](/docs/rails.md).
 
-```yml
-# .mutant.yml
-hooks:
-  - rails_hooks.rb
-```
-
-See [Rails Integration](/docs/rails.md) for the full setup, including PostgreSQL and SQLite per-worker database isolation examples. The [Hooks documentation](/docs/hooks.md) describes the hook events used.
+For other databases and applications, create the database of each worker in your own hooks. The [Hooks documentation](/docs/hooks.md) describes the hook events.
 
 ### Other Resources
 
