@@ -18,6 +18,8 @@ module Mutant
 
       private
 
+        def attribute_readers = AttributeReaders.new(raw: scope.raw.singleton_class)
+
         def wrap_node(mutant)
           s(:sclass, AST::Nodes::N_SELF, mutant)
         end

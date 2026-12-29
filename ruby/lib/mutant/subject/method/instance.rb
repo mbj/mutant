@@ -16,6 +16,10 @@ module Mutant
 
         def post_insert = tap { scope.raw.__send__(visibility, name) }
 
+      private
+
+        def attribute_readers = AttributeReaders.new(raw: scope.raw)
+
         # Mutator for memoizable memoized instance methods
         class Memoized < self
           include AST::Sexp

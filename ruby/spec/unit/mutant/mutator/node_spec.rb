@@ -37,9 +37,10 @@ RSpec.describe Mutant::Mutator::Node do
     it 'should register mutator' do
       expect(
         subject.mutate(
-          config: Mutant::Mutation::Config::DEFAULT,
-          node:   s(:send),
-          parent: s(:parent)
+          attribute_readers: Set.new,
+          config:            Mutant::Mutation::Config::DEFAULT,
+          node:              s(:send),
+          parent:            s(:parent)
         )
       ).to eql([s(:parent)].to_set)
     end
@@ -63,9 +64,10 @@ RSpec.describe Mutant::Mutator::Node do
 
     def apply
       klass.call(
-        config: Mutant::Mutation::Config::DEFAULT,
-        input:  s(:and, s(:true), s(:true)),
-        parent: nil
+        attribute_readers: Set.new,
+        config:            Mutant::Mutation::Config::DEFAULT,
+        input:             s(:and, s(:true), s(:true)),
+        parent:            nil
       )
     end
 
@@ -82,6 +84,7 @@ RSpec.describe Mutant::Mutator::Node do
   describe '.mutate', mutant_expression: 'Mutant::Mutator::Node*' do
     def apply
       described_class.mutate(
+        attribute_readers: Set.new,
         config:,
         node:
       )

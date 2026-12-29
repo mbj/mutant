@@ -144,6 +144,14 @@
   `--integration tldr`. See [mutant-tldr](/docs/mutant-tldr.md).
   [#1624](https://github.com/mbj/mutant/pull/1624)
 
+* Mutate `@foo` to `foo` again, but only when `foo` is an `attr_reader` or
+  `attr_accessor` of the object that runs the method. Mutant 0.14.0 removed this
+  mutation because a method can do anything. An attribute reader only reads the
+  instance variable, and a typo in its name raises an error instead of returning
+  `nil`. Expect new alive mutations in code that reads such instance variables
+  directly. Call the reader to fix them.
+  [#1592](https://github.com/mbj/mutant/issues/1592)
+
 # v0.17.1 2026-10-21
 
 * Mutate methods exposed via `module_function` where callers use them.

@@ -26,11 +26,12 @@ module Mutant
         #
         # @return [undefined]
         def initialize(location, types, operators)
-          @expected  = []
-          @location  = location
-          @lvars     = []
-          @operators = operators
-          @types     = types
+          @attribute_readers = Set.new
+          @expected          = []
+          @location          = location
+          @lvars             = []
+          @operators         = operators
+          @types             = types
         end
 
         # Example captured by DSL
@@ -39,18 +40,29 @@ module Mutant
         #
         # @raise [RuntimeError]
         #   in case the example cannot be built
+        #
+        # rubocop:disable Metrics/MethodLength
         def example
           fail 'source not defined' unless @source
 
           Example.new(
-            expected:        @expected,
-            location:        @location,
-            lvars:           @lvars,
-            node:            @node,
-            operators:       @operators,
-            original_source: @source,
-            types:           @types
+            attribute_readers: @attribute_readers,
+            expected:          @expected,
+            location:          @location,
+            lvars:             @lvars,
+            node:              @node,
+            operators:         @operators,
+            original_source:   @source,
+            types:             @types
           )
+        end
+        # rubocop:enable Metrics/MethodLength
+
+        # Declare an attribute reader
+        #
+        # @param [Symbol]
+        def declare_attribute_reader(name)
+          @attribute_readers << name
         end
 
         # Declare a local variable

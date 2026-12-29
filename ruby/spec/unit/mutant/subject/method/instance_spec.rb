@@ -85,6 +85,32 @@ RSpec.describe Mutant::Subject::Method::Instance do
     it_behaves_like 'a command method'
   end
 
+  describe '#mutations' do
+    subject { object.mutations.map(&:source) }
+
+    let(:node) { Unparser.parse('def foo; [@on_instance, @on_class]; end') }
+
+    let(:scope) do
+      super().with(
+        raw: Class.new do
+          attr_reader :on_instance
+
+          class << self
+            attr_reader :on_class
+          end
+        end
+      )
+    end
+
+    it 'mutates an instance variable to the attribute reader of the same object' do
+      is_expected.to include("def foo\n  [on_instance, @on_class]\nend")
+    end
+
+    it 'does not use the attribute reader of another object' do
+      expect(subject.grep(/(?<!@)on_class/)).to eql([])
+    end
+  end
+
   describe '#source' do
     subject { object.source }
 

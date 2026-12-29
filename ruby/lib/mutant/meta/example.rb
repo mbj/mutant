@@ -6,6 +6,7 @@ module Mutant
       include Adamantium
 
       include Anima.new(
+        :attribute_readers,
         :expected,
         :location,
         :lvars,
@@ -58,7 +59,8 @@ module Mutant
       # @return [Enumerable<Mutant::Mutation>]
       def generated
         Mutator::Node.mutate(
-          config: Mutation::Config::DEFAULT.with(operators:),
+          attribute_readers:,
+          config:            Mutation::Config::DEFAULT.with(operators:),
           node:
         ).map do |node|
           Mutation::Evil.from_node(subject: self, node:)
