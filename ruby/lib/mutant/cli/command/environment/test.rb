@@ -90,7 +90,9 @@ module Mutant
               unselected = available.reject(&env.selected_tests.public_method(:include?))
 
               print("Unselected tests in environment: #{unselected.length} of #{available.length}")
-              unselected.each { |test| print("#{test.identification} (#{test.expressions.map(&:syntax).join(', ')})") }
+              unselected.each do |test|
+                print("#{test.identification} (#{test.expressions.to_set(&:syntax).join(', ')})")
+              end
 
               Either::Right.new(nil)
             end

@@ -332,6 +332,7 @@ module Mutant
       include CoverageMetric, Result, Anima.new(
         :amount_mutations,
         :coverage_results,
+        :exactly_pending,
         :expression_syntax,
         :identification,
         :node,
@@ -355,9 +356,12 @@ module Mutant
 
       # Test if a pending subject has mutations, and the tests kill all of them
       #
+      # This only applies to subjects that have a pending expression of their own,
+      # as others that a wildcard matches can still have alive mutations.
+      #
       # @return [Boolean]
       def unexpectedly_covered?
-        pending &&
+        exactly_pending &&
           amount_mutations.positive? &&
           uncovered_results.empty? &&
           amount_mutations_killed.equal?(amount_mutations)
@@ -403,6 +407,7 @@ module Mutant
             'amount_mutations'  => object.amount_mutations,
             'coverage_results'  => object.coverage_results
               .map { |coverage_result| Coverage::CODEC.dump(coverage_result).from_right },
+            'exactly_pending'   => object.exactly_pending,
             'expression_syntax' => object.expression_syntax,
             'identification'    => object.identification,
             'pending'           => object.pending,
@@ -427,7 +432,9 @@ module Mutant
       )
 
       # Sessions of earlier versions do not know pending subjects
-      default_pending = Transform::Success.new(block: ->(hash) { { 'pending' => false }.merge(hash) })
+      default_pending = Transform::Success.new(
+        block: ->(hash) { { 'exactly_pending' => false, 'pending' => false }.merge(hash) }
+      )
 
       load = Transform::Sequence.new(
         steps: [
@@ -445,6 +452,7 @@ module Mutant
               )
             ],
             optional: [
+              Transform::Hash::Key.new(value: 'exactly_pending', transform: Transform::BOOLEAN),
               Transform::Hash::Key.new(value: 'pending', transform: Transform::BOOLEAN)
             ]
           ),

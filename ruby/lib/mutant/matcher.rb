@@ -35,6 +35,14 @@ module Mutant
     # @return [Boolean]
     def self.pending_subject?(config, subject) = matches?(config.pending, subject)
 
+    # Test if an expression for only this subject expects its alive mutations
+    #
+    # @param [Config] config
+    # @param [Subject] subject
+    #
+    # @return [Boolean]
+    def self.exactly_pending_subject?(config, subject) = config.pending.include?(subject.expression)
+
     def self.allowed_subject?(config, subject)
       select_subject?(config, subject) && !matches?(config.ignore, subject) && !subject.inline_disabled?
     end

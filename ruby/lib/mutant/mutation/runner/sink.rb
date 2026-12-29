@@ -57,6 +57,7 @@ module Mutant
           @subject_results[subject] = Result::Subject.new(
             amount_mutations:  subject.amount_mutations,
             coverage_results:  previous_coverage_results(subject).dup << coverage,
+            exactly_pending:   Matcher.exactly_pending_subject?(env.config.matcher, subject),
             expression_syntax: subject.expression.syntax,
             identification:    subject.identification,
             node:              subject.node,

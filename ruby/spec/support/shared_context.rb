@@ -281,6 +281,7 @@ module SharedContext
       Mutant::Result::Subject.new(
         amount_mutations:  2,
         coverage_results:  [mutation_a_coverage_result, mutation_b_coverage_result],
+        exactly_pending:   false,
         expression_syntax: subject_a.expression.syntax,
         identification:    subject_a.identification,
         node:              subject_a.node,

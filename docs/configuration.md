@@ -207,7 +207,9 @@ matcher:
   #
   # Mutant runs the mutations of pending subjects, but their alive mutations do not
   # fail the run, and do not count towards the coverage. The run fails once the
-  # tests kill all mutations of a pending subject, so that you can remove it here.
+  # tests kill all mutations of a subject that has its own expression here, such as
+  # `Foo#bar`, so that you can remove it. This does not apply to expressions that can
+  # match several subjects, such as `Foo*`, as the others can have alive mutations.
   #
   # Pending subjects can also be specified on the command line, via `--pending-subject`.
   # Mutant adds these to the ones from the config file. `ignore` takes precedence.

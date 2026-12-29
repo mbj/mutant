@@ -43,8 +43,9 @@ module Mutant
           end
 
           def action
-            path = resolve_session_path or return Either::Left.new('No sessions found')
+            path = resolve_session_path
 
+            return Either::Left.new('No sessions found') unless path
             return Either::Left.new("Session file not found: #{path}") unless path.file?
 
             load_session_file(path).either(
