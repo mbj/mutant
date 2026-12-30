@@ -12,13 +12,17 @@ const GITHUB_REPOSITORY: &str = "mbj/mutant";
 const UNRELEASED_HEADING: &str = "# unreleased";
 const VERSION_PATH: &str = "ruby/VERSION";
 
-/// The other gems depend on the exact version of mutant, so it has to be first
-const GEMS: &[&str] = &[
-    "mutant",
-    "mutant-rspec",
-    "mutant-minitest",
-    "mutant-test-unit",
-    "mutant-tldr",
+/// Directory and name of each gem
+///
+/// The other gems depend on the exact version of mutant, so it has to be first.
+const GEMS: &[(&str, &str)] = &[
+    ("ruby", "mutant"),
+    ("ruby", "mutant-rspec"),
+    ("ruby", "mutant-minitest"),
+    ("ruby", "mutant-test-unit"),
+    ("ruby", "mutant-tldr"),
+    ("plugins/mutant-rails", "mutant-rails"),
+    ("plugins/mutant-sql", "mutant-sql"),
 ];
 
 type Result<T> = std::result::Result<T, String>;
@@ -146,8 +150,8 @@ fn publish(dry_run: bool) -> Result<()> {
     run("gh", &["auth", "status"], ".")?;
 
     // Build everything first, as there is no way to take back a pushed gem
-    for gem in GEMS {
-        build_gem(gem, version)?;
+    for (directory, gem) in GEMS {
+        build_gem(directory, gem, version)?;
     }
 
     if dry_run {
@@ -167,7 +171,7 @@ fn publish(dry_run: bool) -> Result<()> {
         )?;
     }
 
-    for gem in GEMS {
+    for (_directory, gem) in GEMS {
         if is_published(gem, version) {
             println!("{gem} {version} is already on rubygems.org");
         } else {
@@ -237,9 +241,12 @@ fn verify_latest() -> Result<()> {
 
 /// Publishing starts with the tag, so gems without one are from an unknown commit
 fn verify_unpublished(version: Version) -> Result<()> {
-    match GEMS.iter().find(|gem| is_published(gem, version)) {
+    match GEMS
+        .iter()
+        .find(|(_directory, gem)| is_published(gem, version))
+    {
         None => Ok(()),
-        Some(gem) => Err(format!(
+        Some((_directory, gem)) => Err(format!(
             "{gem} {version} is already on rubygems.org, but {} does not exist.",
             version.tag()
         )),
@@ -261,9 +268,13 @@ fn head() -> Result<String> {
     capture("git", &["rev-parse", "HEAD"])
 }
 
-fn build_gem(gem: &str, version: Version) -> Result<()> {
+fn build_gem(directory: &str, gem: &str, version: Version) -> Result<()> {
     fs::create_dir_all(GEM_DIRECTORY)
         .map_err(|error| format!("Failed to create {GEM_DIRECTORY}: {error}"))?;
+
+    // Absolute, as the gems are built in different directories
+    let output = std::path::absolute(gem_path(gem, version))
+        .map_err(|error| format!("Failed to resolve {GEM_DIRECTORY}: {error}"))?;
 
     run(
         "gem",
@@ -271,9 +282,9 @@ fn build_gem(gem: &str, version: Version) -> Result<()> {
             "build",
             &format!("{gem}.gemspec"),
             "--output",
-            &format!("../{}", gem_path(gem, version)),
+            &output.to_string_lossy(),
         ],
-        "ruby",
+        directory,
     )
 }
 

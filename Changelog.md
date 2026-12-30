@@ -146,6 +146,18 @@
   Mutant stops with an error if the hook raises, or does not return mutations. See
   [Hooks](/docs/hooks.md#additional-mutations).
 
+* Add the `mutant-rails` plugin. Its hooks boot the application, give each worker
+  its own databases, and mutate methods such as `save` to `save!`. They do
+  the same as the hooks to copy from the documentation, which keep working. The
+  mutation of `reverse_merge` to `merge` moved there, so it now needs the
+  plugin. See
+  [Rails Integration](/docs/rails.md).
+  [#1238](https://github.com/mbj/mutant/issues/1238)
+
+* Add the `mutant-sql` plugin, whose hook mutates SQL in heredocs. See
+  [SQL Mutations](/docs/sql.md).
+  [#1656](https://github.com/mbj/mutant/pull/1656)
+
 * Report an exception while generating the mutations of a subject, and continue
   without that subject. Such an exception used to stop the whole run.
   [#1105](https://github.com/mbj/mutant/issues/1105)

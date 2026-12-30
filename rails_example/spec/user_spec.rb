@@ -13,12 +13,27 @@ RSpec.describe User do
     expect(adult?(21)).to be(true)
   end
 
-  # The covering example is only loaded when WITH_COVERING_SPEC is set, so the
-  # verify run can demonstrate both a surviving mutation (without it) and 100%
-  # coverage (with it) against a real, persisted record.
+  it 'changes the age' do
+    user = User.create!(age: 17)
+
+    expect(user.change_age(18)).to be(true)
+    expect(user.reload.age).to be(18)
+  end
+
+  if defined?(Mutant::CLI)
+    it 'uses the database of its worker' do
+      expect(User.connection_db_config.database).to match(/_mutant_worker_\d/)
+    end
+  end
+
+  # The verify run first expects mutations to survive without these examples
   if ENV['WITH_COVERING_SPEC']
     it 'is an adult exactly at 18' do
       expect(adult?(18)).to be(true)
+    end
+
+    it 'returns false for an invalid age' do
+      expect(User.create!(age: 17).change_age(-1)).to be(false)
     end
   end
 end

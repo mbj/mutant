@@ -134,7 +134,7 @@ Mutant is supported on Linux and macOS.
 ## Rails
 
 Mutant runs against Rails applications, including parallel-worker database
-isolation (PostgreSQL and SQLite). The hook recipes are verified in CI on every
+isolation (PostgreSQL and SQLite). The `mutant-rails` plugin is verified in CI on every
 non-EOL Rails version:
 
 | Version | Status |
@@ -163,6 +163,7 @@ See [commercial licensing](/docs/commercial.md) for pricing and details.
 * [Test::Unit Integration](/docs/mutant-test-unit.md)
 * [tldr Integration](/docs/mutant-tldr.md)
 * [Rails Integration](/docs/rails.md)
+* [SQL Mutations](/docs/sql.md)
 * [Incremental Mode](/docs/incremental.md)
 * [Test Selection](/docs/test-selection.md)
 * [Reading Reports](/docs/reading-reports.md)

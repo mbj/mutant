@@ -142,13 +142,6 @@ Mutant::Meta::Example.add :send do
 end
 
 Mutant::Meta::Example.add :send do
-  source 'reverse_merge'
-
-  singleton_mutations
-  mutation 'merge'
-end
-
-Mutant::Meta::Example.add :send do
   source 'reverse_map'
 
   singleton_mutations

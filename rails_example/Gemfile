@@ -3,7 +3,7 @@
 source 'https://rubygems.org'
 
 # The Rails version under test is selected by RAILS_VERSION so a single Gemfile
-# covers every non-EOL Rails version the hooks are verified against. There is no
+# covers every non-EOL Rails version the plugin is verified against. There is no
 # default on purpose: the CI matrix is the single source of truth for the
 # version and must set RAILS_VERSION.
 gem 'rails', ENV.fetch('RAILS_VERSION')
@@ -18,5 +18,6 @@ gem 'pg-ephemeral'
 gem 'rspec'
 gem 'rspec-rails'
 
-gem 'mutant',       path: '../ruby'
-gem 'mutant-rspec', path: '../ruby'
+gem 'mutant',       path: '../ruby',                 require: false
+gem 'mutant-rspec', path: '../ruby',                 require: false
+gem 'mutant-rails', path: '../plugins/mutant-rails', require: false

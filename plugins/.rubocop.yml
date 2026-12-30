@@ -1,0 +1,6 @@
+inherit_from: ../ruby/.rubocop.yml
+
+Metrics/BlockLength:
+  Exclude:
+    - '**/*.gemspec'
+    - 'mutant-*/spec/**/*'

@@ -1,0 +1,15 @@
+---
+usage: opensource
+
+requires:
+  - ./config/environment
+
+environment_variables:
+  RAILS_ENV: test
+  PGGSSENCMODE: disable
+
+integration:
+  name: rspec
+
+hooks:
+  - config/mutant/hooks_custom.rb

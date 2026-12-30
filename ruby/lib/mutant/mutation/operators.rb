@@ -106,7 +106,6 @@ module Mutant
           reverse!:           %i[reverse],
           reverse_each:       %i[each],
           reverse_map:        %i[map each],
-          reverse_merge:      %i[merge],
           rotate!:            %i[rotate],
           rstrip!:            %i[rstrip],
           sample:             %i[first last],

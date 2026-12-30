@@ -168,6 +168,29 @@ jobs:
         cache-version: ${{ hashFiles('ruby/*.gemspec') }}
         working-directory: ./ruby
     - run: ./bin/manager ruby ${{ matrix.execution }}
+  plugins-tests:
+    name: Plugins Tests (${{ matrix.ruby }})
+    needs: rust-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: [ruby-3.3, ruby-3.4, ruby-4.0]
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/download-artifact@v8
+      with:
+        name: manager-x86_64-unknown-linux-gnu
+        path: ./bin
+    - run: chmod +x ./bin/manager
+    # Workaround for Bundler 4.x security check on world-writable GHA runner directories.
+    # See: https://github.com/ruby/rubygems/issues/7983
+    - run: mkdir -p /opt/hostedtoolcache/Ruby && chmod -R o-w /opt/hostedtoolcache/Ruby
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ${{ matrix.ruby }}
+    - run: ./bin/manager ruby plugins-verify
   rails-tests:
     name: Rails Tests (rails ${{ matrix.rails }} / ${{ matrix.database }})
     needs: rust-build
@@ -177,7 +200,7 @@ jobs:
       fail-fast: false
       matrix:
         # One representative Ruby per Rails version (Ruby x Rails compatibility),
-        # each against both databases the hooks isolate. PostgreSQL is provided
+        # each against both databases the plugin isolates. PostgreSQL is provided
         # on demand by the pg-ephemeral gem via the runner's Docker.
         include:
           - { rails: "7.2", ruby: ruby-3.3, database: postgresql }

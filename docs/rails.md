@@ -1,17 +1,89 @@
 # Rails Integration
 
-Rails applications have specific requirements when running under mutant: the application must be initialized in test mode, all subjects must be loaded eagerly so they are discoverable, and parallel workers need isolated database resources to avoid conflicts.
+The `mutant-rails` plugin sets mutant up for Rails applications with [hooks](/docs/hooks.md). CI
+verifies it with [`rails_example`](/rails_example) on every non-EOL Rails version (currently **7.2, 8.0
+and 8.1**), against both PostgreSQL and SQLite.
 
-This document is the canonical reference for setting up mutant against a Rails application. The hook recipes below are verified on every non-EOL Rails version (currently **7.2, 8.0 and 8.1**) against both PostgreSQL and SQLite by a runnable example app — see [Verified example](#verified-example). The mechanisms it relies on are documented in:
+## Setup
 
-- [Configuration](/docs/configuration.md) — the configuration file format
-- [Hooks](/docs/hooks.md) — the hooks system used for eager loading and resource isolation
-- [Test Runner](/docs/test-runner.md) — parallel execution and resource isolation
-- [RSpec Integration](/docs/mutant-rspec.md) / [Minitest Integration](/docs/mutant-minitest.md) / [Test::Unit Integration](/docs/mutant-test-unit.md) / [tldr Integration](/docs/mutant-tldr.md) — test framework integrations
+1. Add the plugin and your test [integration](/docs/nomenclature.md#integration) to the `Gemfile`:
 
-## Minimal Setup
+   ```ruby
+   group :development, :test do
+     gem 'mutant-rails', require: false
+     gem 'mutant-rspec', require: false # or mutant-minitest
+   end
+   ```
 
-A working Rails configuration needs three things in `config/mutant.yml`:
+   Without `require: false`, Bundler loads mutant whenever the application starts.
+
+2. Create `config/mutant.yml`:
+
+   ```yml
+   ---
+   usage: opensource # or commercial
+
+   plugins:
+     - rails
+
+   integration:
+     name: rspec # or minitest
+   ```
+
+3. Prepare the test database, and run mutant:
+
+   ```sh
+   RAILS_ENV=test bin/rails db:test:prepare
+   bundle exec mutant run 'User*'
+   ```
+
+Hooks that you copied from earlier versions of this page keep working, and you do not need the plugin for
+them. If you switch to the plugin, remove them, as it does the same. See [Custom Hooks](#custom-hooks).
+
+## What the Plugin Does
+
+- **Boots the application** in the test environment. It sets `RAILS_ENV` and loads
+  `config/environment.rb`.
+- **Loads all classes.** Rails loads a constant when something first refers to it, so mutant would not
+  find most subjects otherwise.
+- **Isolates the databases.** Each worker gets its own copy of every PostgreSQL and SQLite database that
+  the application connects to, for both `mutant run` and `mutant test`. The PostgreSQL user needs the
+  permission to create databases. A SQLite database has to be a file, not in memory.
+- **Adds mutations** for Active Record and Active Support.
+- **Disables Kerberos in `libpq` on macOS**, with `PGGSSENCMODE=disable`. `libpq` can crash there when a
+  forked process looks for credentials.
+
+The [`environment_variables`](/docs/configuration.md#environment_variables) of your configuration take
+precedence over `RAILS_ENV` and `PGGSSENCMODE`.
+
+## Mutations
+
+| Original | Mutation |
+|---|---|
+| `create` | `create!` |
+| `create_or_find_by` | `create_or_find_by!` |
+| `destroy` | `destroy!` |
+| `find_by` | `find_by!` |
+| `find_or_create_by` | `find_or_create_by!` |
+| `reverse_merge` | `merge` |
+| `save` | `save!` |
+| `update` | `update!` |
+
+If such a mutation survives, no test shows why the code needs the variant that does not raise. Use the
+stricter method, or test what happens when the record is invalid or missing.
+
+## Custom Hooks
+
+You can also register your own [hooks](/docs/hooks.md), with or without the plugin. Use them for a database
+that the plugin cannot copy, such as MySQL, or to set up other resources of each worker. The plugin prints a
+warning when it finds such a database, and all workers share it unless your hooks isolate it.
+
+The recipes below do the same as the plugin, so do not use both. They are for projects that want to change
+the isolation, or that cannot add the plugin.
+
+### Configuration
+
+Without the plugin, a Rails configuration needs three things in `config/mutant.yml`:
 
 ```yml
 ---
@@ -30,6 +102,7 @@ hooks:
 
 - `requires: ./config/environment` loads the Rails application.
 - `RAILS_ENV: test` is set before the application loads, so initializers see the correct environment. See [`environment_variables`](/docs/configuration.md#environment_variables).
+- With PostgreSQL on macOS, also set `PGGSSENCMODE: disable`. `libpq` can crash there when a worker looks for Kerberos credentials.
 - `hooks:` is where Rails-specific behavior (eager loading, database isolation) is wired in.
 
 The same configuration can be expressed on the CLI:
@@ -38,7 +111,7 @@ The same configuration can be expressed on the CLI:
 RAILS_ENV=test bundle exec mutant run -r ./config/environment --integration rspec User
 ```
 
-## Recommended Hook: Eager Load
+### Recommended Hook: Eager Load
 
 Rails relies on autoloading: a constant is only loaded the first time it is referenced. Mutant needs all subjects to be present in memory before subject discovery runs — otherwise classes that have not been touched will be invisible to the matcher.
 
@@ -54,7 +127,7 @@ This is the recommended baseline for any Rails project, even when no other hooks
 
 See the [hooks reference](/docs/hooks.md#available-hooks) for the full list of hook events.
 
-## Database Isolation for Parallel Workers (PostgreSQL)
+### Database Isolation for Parallel Workers (PostgreSQL)
 
 > **PostgreSQL-specific.** The example below uses the `pg` driver (`PG.connect`, `PG::Connection`) and the `CREATE DATABASE ... TEMPLATE` clause. The hook structure is portable to other adapters (see [Other Databases](#other-databases) below), but the code as written will not run against MySQL, SQLite, or other engines.
 
@@ -97,6 +170,9 @@ isolate_database = lambda do |base:, index:|
   db_config = base.connection_pool.db_config
   template  = db_config.database
   isolated  = "#{template}_mutant_worker_#{index}"
+
+  # PostgreSQL cuts off longer names, and the code below would drop the original
+  raise "The database name #{isolated} is too long" if isolated.bytesize > 63
 
   with_root_connection.call(db_config) do |connection|
     quoted_template = PG::Connection.quote_ident(template)
@@ -141,7 +217,7 @@ The actual per-worker database setup happens in the *worker-start* hooks. The ot
 
 The `mutant test` case is worth calling out explicitly: this same hook file lets you run `mutant test` as a drop-in parallel test runner (no mutations), with the same per-worker database isolation — provided you registered `test_worker_process_start`. See [Test Runner](/docs/test-runner.md) for that workflow.
 
-## Database Isolation for Parallel Workers (SQLite)
+### Database Isolation for Parallel Workers (SQLite)
 
 > **SQLite-specific.** SQLite database files should not be shared by parallel workers. The recipe below uses a test database file prepared before mutant starts, then copies that file for each worker process.
 
@@ -179,9 +255,10 @@ isolate_database = lambda do |base:, index:|
 
   FileUtils.mkdir_p(worker_database_dir)
 
-  name     = File.basename(template, '.*')
+  name     = template.gsub(/\W+/, '_')
   isolated = File.join(worker_database_dir, "#{name}_mutant_worker_#{index}.sqlite3")
-  FileUtils.cp(template, isolated)
+  FileUtils.rm_f([isolated, "#{isolated}-wal", "#{isolated}-shm"])
+  SQLite3::Database.new(template) { |database| database.execute('VACUUM INTO ?', [isolated]) }
 
   base.establish_connection(connection_config.merge(database: isolated))
 end
@@ -214,11 +291,13 @@ What this does:
 
 This recipe assumes the test database lives at the path Active Record reports for each base class (`bin/rails db:test:prepare` writes it there). Applications with multiple SQLite databases list each abstract base class in `base_records`; every one is copied and reconnected separately.
 
-## Verified example
+### Verified Example
 
-A complete, runnable version of this setup lives in [`rails_example/`](/rails_example) at the repository root: a minimal Rails app, the two hook recipes above (`config/mutant/hooks_postgresql.rb` and `config/mutant/hooks_sqlite.rb`), and a single `Gemfile` parameterized by `RAILS_VERSION`. CI runs it for Rails 7.2, 8.0 and 8.1 against both databases via `manager ruby rails-verify` (PostgreSQL is provisioned on demand by the [`pg-ephemeral`](https://rubygems.org/gems/pg-ephemeral) gem). The fenced recipes above are kept byte-identical to those files by a guard spec, so what you copy from here is exactly what is tested.
+[`rails_example`](/rails_example) contains the two recipes above in `config/mutant/hooks_postgresql.rb` and
+`config/mutant/hooks_sqlite.rb`, and the configuration for them in `config/mutant_custom_hooks.yml`. CI runs
+them like the plugin, and a spec keeps the recipes above identical to those files.
 
-## Other Databases
+### Other Databases
 
 The hook event structure (`setup_integration_post` for the initial disconnect, `test_worker_process_start` / `mutation_worker_process_start` for per-worker setup) applies to any database. What changes is how the worker-specific database is created and selected:
 
@@ -255,4 +334,5 @@ bundle exec mutant environment irb
 bundle exec mutant environment subject list MyNamespace*
 ```
 
-If `subject list` returns nothing for a namespace you know exists, the eager-load hook is almost certainly missing or not running.
+If `subject list` returns nothing for a namespace you know exists, check that `config/mutant.yml` lists
+the `rails` plugin, or a hook file that loads all classes.

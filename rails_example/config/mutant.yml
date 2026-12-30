@@ -1,14 +1,8 @@
 ---
 usage: opensource
 
-requires:
-  - ./config/environment
-
-environment_variables:
-  RAILS_ENV: test
+plugins:
+  - rails
 
 integration:
   name: rspec
-
-hooks:
-  - config/mutant/hooks.rb
