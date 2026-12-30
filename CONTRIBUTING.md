@@ -38,12 +38,14 @@ Mutant is tested on CI across the following dimensions:
   * rspectre: Detection of unused test setup in the unit specs
   * rubocop: Style and lint checks
 
-Not every combination runs, which leaves 174 test jobs per commit:
+Not every combination runs, which leaves 90 test jobs for a pull request and 174 for a push to `main`:
 
 * aarch64-apple-darwin only runs rspec unit, quick-start-verify and rspec integration-misc, on the
   oldest and the newest Ruby version, as few macOS jobs can run at once.
 * rspectre and rubocop only run on x86_64-unknown-linux-gnu, as their results do not depend on the
   target.
+* Pull requests only run the slow suites on x86_64-unknown-linux-gnu: mutant run, mutant test and all
+  integration tests except rspec integration-misc. The push to `main` runs them on every Linux target.
 
 A push to a pull request cancels the run of its previous commit.
 
