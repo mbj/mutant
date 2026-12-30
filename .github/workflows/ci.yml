@@ -23,6 +23,7 @@ jobs:
     name: Detect Changes
     runs-on: ubuntu-latest
     outputs:
+      exclude: ${{ steps.exclude.outputs.exclude }}
       test: ${{ steps.detect.outputs.test }}
     steps:
     - uses: actions/checkout@v7
@@ -43,6 +44,33 @@ jobs:
         else
           echo 'test=true' >> "$GITHUB_OUTPUT"
         fi
+    # The combinations that the Ruby tests leave out. Few jobs run at once, so
+    # pull requests only run the slow suites on x86_64-unknown-linux-gnu. The
+    # push to main runs them on every Linux target.
+    - id: exclude
+      env:
+        PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+      run: |
+        exclude=$(jq --null-input --compact-output --argjson pull_request "$PULL_REQUEST" '
+          "aarch64-apple-darwin" as $macos |
+          ["aarch64-unknown-linux-gnu", "aarch64-unknown-linux-musl", "x86_64-unknown-linux-musl"] as $linux |
+          ["rspectre", "rubocop"] as $lint |
+          [
+            "mutant run -- --zombie --since HEAD~1",
+            "mutant test",
+            "rspec integration generation",
+            "rspec integration minitest",
+            "rspec integration rspec",
+            "rspec integration test-unit",
+            "rspec integration tldr"
+          ] as $slow |
+          [
+            { target: $macos, ruby: ("ruby-3.4", "ruby-4.0") },
+            { target: $macos, execution: ($lint + $slow)[] },
+            { target: $linux[], execution: ($lint + (if $pull_request then $slow else [] end))[] }
+          ]
+        ')
+        echo "exclude=$exclude" >> "$GITHUB_OUTPUT"
   rust-build:
     name: Rust Build (${{ matrix.target }})
     needs: changes
@@ -90,7 +118,7 @@ jobs:
         path: target/${{ matrix.target }}/release/manager
   ruby-tests:
     name: Ruby Tests
-    needs: rust-build
+    needs: [changes, rust-build]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -116,27 +144,7 @@ jobs:
           - rspec unit
           - rspectre
           - rubocop
-        exclude:
-          # Few macOS jobs run at once. Only run the checks there that depend on
-          # the platform, on the oldest and the newest Ruby.
-          - { target: aarch64-apple-darwin, ruby: ruby-3.4 }
-          - { target: aarch64-apple-darwin, ruby: ruby-4.0 }
-          - { target: aarch64-apple-darwin, execution: mutant run -- --zombie --since HEAD~1 }
-          - { target: aarch64-apple-darwin, execution: mutant test }
-          - { target: aarch64-apple-darwin, execution: rspec integration generation }
-          - { target: aarch64-apple-darwin, execution: rspec integration minitest }
-          - { target: aarch64-apple-darwin, execution: rspec integration rspec }
-          - { target: aarch64-apple-darwin, execution: rspec integration test-unit }
-          - { target: aarch64-apple-darwin, execution: rspec integration tldr }
-          # The result of these does not depend on the platform.
-          - { target: aarch64-apple-darwin, execution: rspectre }
-          - { target: aarch64-unknown-linux-musl, execution: rspectre }
-          - { target: aarch64-unknown-linux-gnu, execution: rspectre }
-          - { target: x86_64-unknown-linux-musl, execution: rspectre }
-          - { target: aarch64-apple-darwin, execution: rubocop }
-          - { target: aarch64-unknown-linux-musl, execution: rubocop }
-          - { target: aarch64-unknown-linux-gnu, execution: rubocop }
-          - { target: x86_64-unknown-linux-musl, execution: rubocop }
+        exclude: ${{ fromJSON(needs.changes.outputs.exclude) }}
         include:
           - target: aarch64-apple-darwin
             os: macos-15
