@@ -56,7 +56,8 @@ module Mutant
       env.record(:bootstrap) do
         Mutant
           .traverse(:verify.to_proc, env.config.matcher.diffs)
-          .bind { setup_env(env) }
+          .bind { load_hooks(env) }
+          .bind(&method(:setup_env))
       end
     end
 
@@ -67,18 +68,17 @@ module Mutant
     # @return [Either<String, Env>]
     def self.call_test(env)
       env.record(:bootstrap) do
-        env = load_hooks(env).tap(&method(:infect))
-        setup_integration(
-          env:               env,
-          mutations:         [],
-          selected_subjects: []
-        )
+        load_hooks(env).bind do |env_with_hooks|
+          infect(env_with_hooks)
+
+          setup_integration(env: env_with_hooks, mutations: [], selected_subjects: [])
+        end
       end
     end
 
     # rubocop:disable Metrics/MethodLength
     def self.setup_env(env)
-      env = load_hooks(env)
+      env = env
         .tap(&method(:infect))
         .with(matchable_scopes: matchable_scopes(env))
 
@@ -86,19 +86,29 @@ module Mutant
         Matcher.expand(env:).call(env)
       end
 
-      mutable_subjects, skipped_subjects = mutable_subjects(env, subject_select(env, matched_subjects))
-
-      setup_integration(
-        env:               env.with(skipped_subjects:),
-        mutations:         mutable_subjects.flat_map(&:mutations),
-        selected_subjects: mutable_subjects
-      ).fmap { |setup| add_subjects_of_touched_tests(setup, matched_subjects) }
+      mutable_subjects(env, subject_select(env, matched_subjects))
+        .bind { |mutable, skipped| setup_subjects(env, mutable, skipped) }
+        .bind { |setup| add_subjects_of_touched_tests(setup, matched_subjects) }
     end
     private_class_method :setup_env
 
+    def self.setup_subjects(env, selected_subjects, skipped_subjects)
+      setup_integration(
+        env:               env.with(skipped_subjects:),
+        mutations:         selected_subjects.flat_map(&:mutations),
+        selected_subjects:
+      )
+    end
+    private_class_method :setup_subjects
+
+    # Partition into the subjects that mutant can mutate, and the ones to skip
+    #
+    # @return [Either<String, Array(Array<Subject>, Array<Subject>)>]
     def self.mutable_subjects(env, subjects)
       env.record(:mutation_generate) do
-        subjects.partition { |subject| generate_mutations(env.world, subject) }
+        Mutant
+          .traverse(->(subject) { generate_mutations(env.world, subject) }, subjects)
+          .fmap { |results| subjects.partition.with_index { |_subject, index| results.fetch(index) } }
       end
     end
     private_class_method :mutable_subjects
@@ -108,15 +118,18 @@ module Mutant
     def self.add_subjects_of_touched_tests(env, changed_subjects)
       tests = touched_tests(env)
 
-      return env if tests.empty?
+      return Either::Right.new(env) if tests.empty?
 
       env.record(__method__) do
-        selected   = subject_select(env, subjects_of(env, tests, changed_subjects))
-        _, skipped = mutable_subjects(env, selected - env.skipped_subjects)
-        skipped   += env.skipped_subjects
-        subjects   = selected - skipped
+        selected = subject_select(env, subjects_of(env, tests, changed_subjects))
 
-        env.with(mutations: subjects.flat_map(&:mutations), skipped_subjects: skipped, subjects:)
+        mutable_subjects(env, selected - env.skipped_subjects).fmap do |subjects, skipped|
+          env.with(
+            mutations:        subjects.flat_map(&:mutations),
+            skipped_subjects: skipped + env.skipped_subjects,
+            subjects:
+          )
+        end
       end
     end
     private_class_method :add_subjects_of_touched_tests
@@ -164,8 +177,15 @@ module Mutant
     end
     private_class_method :written_for?
 
+    # Generate the mutations of a subject
+    #
+    # @return [Either<String, Boolean>]
+    #   the error of a hook, or if mutant generated the mutations
     def self.generate_mutations(world, subject)
       subject.mutations
+      Either::Right.new(true)
+    rescue Hooks::MutateNodeError => error
+      Either::Left.new(error.message)
     rescue ScriptError, StandardError, SystemStackError => exception
       world.stderr.puts(
         GENERATION_EXCEPTION_FORMAT % {
@@ -175,6 +195,7 @@ module Mutant
           subject:   subject.identification
         }
       )
+      Either::Right.new(false)
     end
     private_class_method :generate_mutations
 
@@ -237,7 +258,9 @@ module Mutant
     # rubocop:enable Metrics/MethodLength
     def self.load_hooks(env)
       env.record(__method__) do
-        env.with(hooks: Hooks.load_config(env.config))
+        Hooks
+          .load_config(config: env.config, kernel: env.world.kernel)
+          .fmap { |hooks| env.with(hooks:) }
       end
     end
     private_class_method :load_hooks
@@ -315,7 +338,9 @@ module Mutant
 
     # rubocop:disable Metrics/MethodLength
     def self.expression(reporter, expression_parser, raw_scope)
-      name = scope_name(reporter, raw_scope) or return
+      name = scope_name(reporter, raw_scope)
+
+      return unless name
 
       unless name.instance_of?(String)
         semantics_warning(

@@ -12,7 +12,7 @@ module Mutant
       include AbstractType, Unparser::Constants
       include AST::NamedChildren, AST::NodePredicates, AST::Sexp, AST::Nodes
 
-      include anima.add(:attribute_readers, :config, :local_variables)
+      include anima.add(:attribute_readers, :config, :local_variables, :subject)
 
       TAUTOLOGY = ->(_input) { true }
 
@@ -29,15 +29,18 @@ module Mutant
       # @param local_variables [AST::LocalVariables]
       # @param node [Parser::AST::Node]
       # @param parent [nil,Mutant::Mutator::Node]
+      # @param subject [nil,Mutant::Subject] the subject that hooks receive
       #
       # @return [Set<Parser::AST::Node>]
+      # rubocop:disable Metrics/MethodLength
       # rubocop:disable Metrics/ParameterLists
       def self.mutate(
         attribute_readers:,
         config:,
         node:,
         local_variables: AST::LocalVariables.new(node),
-        parent: nil
+        parent: nil,
+        subject: nil
       )
         config.ignore_patterns.each do |pattern|
           return Set.new if pattern.match?(node)
@@ -48,9 +51,11 @@ module Mutant
           config:,
           input:             node,
           local_variables:,
-          parent:
-        )
+          parent:,
+          subject:
+        ) | config.hooks.mutate_node(node:, subject:)
       end
+      # rubocop:enable Metrics/MethodLength
       # rubocop:enable Metrics/ParameterLists
 
       def self.handle(*types)
@@ -86,7 +91,7 @@ module Mutant
       alias_method :dup_node, :dup_input
 
       def mutate(node:, parent: nil)
-        self.class.mutate(attribute_readers:, config:, local_variables:, node:, parent:)
+        self.class.mutate(attribute_readers:, config:, local_variables:, node:, parent:, subject:)
       end
 
       def mutate_child(index, &block)
@@ -150,7 +155,8 @@ module Mutant
           config:,
           input:,
           local_variables:,
-          parent:            nil
+          parent:            nil,
+          subject:
         ).each(&method(:emit))
       end
 

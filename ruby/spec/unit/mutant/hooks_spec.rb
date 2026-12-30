@@ -141,6 +141,76 @@ RSpec.describe Mutant::Hooks do
     end
   end
 
+  describe '#mutate_node' do
+    let(:mutation) { s(:self)                                                         }
+    let(:node)     { s(:true)                                                         }
+    let(:subject)  { instance_double(Mutant::Subject, identification: 'some-subject') }
+
+    def hooks(*blocks)
+      blocks.reduce(described_class::Builder.new) { |builder, block| builder.register(:mutate_node, &block) }.to_hooks
+    end
+
+    def apply(*blocks)
+      hooks(*blocks).mutate_node(node:, subject:)
+    end
+
+    def error(*blocks)
+      apply(*blocks)
+    rescue described_class::MutateNodeError => error
+      error.message
+    end
+
+    def message(block, reason)
+      <<~MESSAGE
+        A `mutate_node` hook failed: #{reason}
+
+        Hook:    #{block.inspect}
+        Subject: some-subject
+        Node:    s(:true)
+      MESSAGE
+    end
+
+    it 'returns the mutations of all hooks' do
+      expect(apply(->(**) { [mutation] }, ->(**) { [] }, ->(**) { [s(:false)] })).to eql([mutation, s(:false)])
+    end
+
+    it 'passes the node and the subject' do
+      payloads = []
+      apply(->(**payload) { payloads << payload; [] })
+
+      expect(payloads).to eql([{ node:, subject: }])
+    end
+
+    it 'fails when a hook returns the node' do
+      block = ->(**) { [mutation, s(:true)] }
+
+      expect(error(block)).to eql(message(block, 'it returned the node itself, which is not a mutation'))
+    end
+
+    it 'fails when a hook does not return an array' do
+      block = ->(**) {}
+
+      expect(error(block)).to eql(message(block, 'it returned nil instead of an array of nodes'))
+    end
+
+    it 'fails when a hook returns something else than nodes' do
+      block = ->(**) { [mutation, :foo] }
+
+      expect(error(block)).to eql(message(block, 'it returned [s(:self), :foo] instead of an array of nodes'))
+    end
+
+    [KeyError, LoadError].each do |exception|
+      it "fails when a hook raises a #{exception}" do
+        lines = Array.new(21) { |index| "line-#{index}" }
+        block = ->(**) { fail exception, 'some-message', lines }
+
+        expect(error(block)).to eql(
+          message(block, ["it raised #{exception}: some-message", *lines.first(20)].join("\n"))
+        )
+      end
+    end
+  end
+
   describe '.load_pathname' do
     def apply
       described_class.load_pathname(pathname)
@@ -167,32 +237,86 @@ RSpec.describe Mutant::Hooks do
 
   describe '.load_config' do
     def apply
-      described_class.load_config(config)
+      described_class.load_config(config:, kernel:)
     end
 
-    let(:config) do
-      Mutant::Config::DEFAULT.with(hooks: [hook_path_a, hook_path_b])
+    let(:config)  { Mutant::Config::DEFAULT.with(hooks: paths, plugins:)                 }
+    let(:kernel)  { class_double(Kernel, require: true)                                  }
+    let(:paths)   { %w[example-a.rb example-b.rb].map { |name| hook_path(name) }         }
+    let(:plugins) { []                                                                   }
+
+    def hook_path(name)
+      instance_double(Pathname, read: source, to_s: name)
     end
 
-    let(:hook_path_a) do
-      instance_double(Pathname, read: source, to_s: 'example-a.rb')
-    end
-
-    let(:hook_path_b) do
-      instance_double(Pathname, read: source, to_s: 'example-b.rb')
+    def events
+      [].tap { |events| apply.from_right.run(:mutation_insert_pre, mutation: events) }
     end
 
     it 'loads hooks in sequence' do
-      yields = []
+      expect(events).to eql([['example-a.rb', 2], ['example-b.rb', 2]])
+    end
 
-      apply.run(:mutation_insert_pre, mutation: yields)
+    it 'loads no plugin' do
+      apply
 
-      expect(yields).to eql(
-        [
-          ['example-a.rb', 2],
-          ['example-b.rb', 2]
-        ]
-      )
+      expect(kernel).to_not have_received(:require)
+    end
+
+    context 'with plugins' do
+      let(:plugins) { %w[foo-bar foo_foo] }
+
+      def plugin(name)
+        Module.new do
+          define_singleton_method(:register) do |hooks|
+            hooks.register(:mutation_insert_pre) { |mutation:| mutation << name }
+          end
+        end
+      end
+
+      before do
+        stub_const('Mutant::Plugin::FooBar', plugin('foo-bar'))
+        stub_const('Mutant::Plugin::FooFoo', plugin('foo_foo'))
+      end
+
+      it 'registers the plugins in sequence, before the hook files' do
+        expect(events).to eql(['foo-bar', 'foo_foo', ['example-a.rb', 2], ['example-b.rb', 2]])
+      end
+
+      it 'requires the plugins' do
+        apply
+
+        expect(kernel).to have_received(:require).with('mutant/plugin/foo-bar').ordered
+        expect(kernel).to have_received(:require).with('mutant/plugin/foo_foo').ordered
+      end
+    end
+
+    context 'when the gem of a plugin is not installed' do
+      let(:exception) { LoadError.new('some-load-error') }
+      let(:plugins)   { %w[foo]                          }
+
+      before { allow(kernel).to receive(:require).and_raise(exception) }
+
+      it 'returns an error' do
+        expect(apply).to eql(left(<<~MESSAGE))
+          Unable to load plugin mutant-foo:
+          #{exception.inspect}
+          You may have to install the gem mutant-foo!
+        MESSAGE
+      end
+    end
+
+    context 'when a plugin does not define its module' do
+      let(:plugins) { %w[kernel] }
+
+      it 'returns an error, and does not take a toplevel constant for it' do
+        expect(apply.from_left).to match(<<~'MESSAGE'.then { |text| /\A#{text}\z/ })
+          Unable to load plugin mutant-kernel:
+          #<NameError: .*>
+          This is a bug in the plugin you have to report\.
+          The plugin is supposed to define Mutant::Plugin::Kernel!
+        MESSAGE
+      end
     end
   end
 end

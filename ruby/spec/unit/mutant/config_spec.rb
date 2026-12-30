@@ -210,6 +210,12 @@ RSpec.describe Mutant::Config do
       include_examples 'array concat'
     end
 
+    context 'merging plugins' do
+      let(:key) { :plugins }
+
+      include_examples 'array concat'
+    end
+
     context 'merging requires' do
       let(:key) { :requires }
 
@@ -448,7 +454,8 @@ RSpec.describe Mutant::Config do
       let(:path) { 'shared/mutant.yml' }
 
       let(:shared_mutant_yml) do
-        instance_double(Pathname, 'shared/mutant.yml', read: 'requires: [shared]', to_s: 'shared/mutant.yml')
+        instance_double(Pathname, 'shared/mutant.yml', read: "plugins: [rails]\nrequires: [shared]",
+                                                       to_s: 'shared/mutant.yml')
       end
 
       let(:paths) { super().merge('shared/mutant.yml' => shared_mutant_yml) }
@@ -465,6 +472,7 @@ RSpec.describe Mutant::Config do
             cli_config.with(
               jobs:     nprocessors,
               mutation: Mutant::Mutation::Config::DEFAULT,
+              plugins:  %w[rails],
               requires: %w[shared]
             )
           )

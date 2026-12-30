@@ -143,7 +143,7 @@ module Mutant
         def subject_config
           Subject::Config.parse(
             comments: ast.comments(matched_view),
-            mutation: env.config.mutation
+            mutation: env.config.mutation.with(hooks: env.hooks)
           )
         end
 

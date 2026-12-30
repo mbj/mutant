@@ -43,8 +43,7 @@ module Mutant
       def self.mutate(expression)
         REGISTRY
           .lookup(expression.class)
-          .map { |mutator| mutator.call(input: expression, parent: nil) }
-          .reduce(&:merge)
+          .reduce(Set.new) { |mutations, mutator| mutations.merge(mutator.call(input: expression, parent: nil)) }
       end
 
    private
@@ -103,7 +102,9 @@ module Mutant
         end
 
         def emit_replacement
-          new_text = MAP[input.quantifier.text] or return
+          new_text = MAP[input.quantifier.text]
+
+          return unless new_text
 
           emit(mk_dup.tap { |new| new.quantifier.text = new_text })
         end

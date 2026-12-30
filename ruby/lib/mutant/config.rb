@@ -21,6 +21,7 @@ module Mutant
       :jobs,
       :matcher,
       :mutation,
+      :plugins,
       :reporter,
       :requires,
       :selection,
@@ -93,6 +94,7 @@ module Mutant
         jobs:                  other.jobs || jobs,
         matcher:               matcher.merge(other.matcher),
         mutation:              mutation.merge(other.mutation),
+        plugins:               plugins + other.plugins,
         requires:              requires + other.requires,
         selection:             selection.merge(other.selection),
         usage:                 other.usage.merge(usage)
@@ -315,6 +317,10 @@ module Mutant
           Transform::Hash::Key.new(
             transform: Mutation::Config::TRANSFORM,
             value:     'mutation'
+          ),
+          Transform::Hash::Key.new(
+            transform: Transform::STRING_ARRAY,
+            value:     'plugins'
           ),
           Transform::Hash::Key.new(
             transform: Transform::STRING_ARRAY,

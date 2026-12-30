@@ -392,3 +392,17 @@ hooks:
 ```
 
 For complete documentation on available hooks and usage examples, see the [Hooks documentation](/docs/hooks.md).
+
+#### `plugins`
+
+Names of the plugins to load. A plugin is a gem that registers hooks, so you do not need a hook file for it.
+The name `rails` stands for the gem `mutant-rails`, which has to be in your `Gemfile`.
+
+```yml
+---
+plugins:
+  - rails
+  - sql
+```
+
+To write your own, see [Plugins](/docs/hooks.md#plugins).

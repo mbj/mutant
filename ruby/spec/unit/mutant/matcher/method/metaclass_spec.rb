@@ -24,6 +24,7 @@ RSpec.describe Mutant::Matcher::Method::Metaclass, '#call' do
     instance_double(
       Mutant::Env,
       config: Mutant::Config::DEFAULT,
+      hooks:  Mutant::Hooks.empty,
       parser: Fixtures::TEST_ENV.parser,
       world:
     )

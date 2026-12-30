@@ -21,7 +21,7 @@ aggregate.each do |mutator, examples|
 end
 
 RSpec.describe Mutant::Mutator::Node do
-  describe '.handle' do
+  describe '.handle', mutant_expression: %w[Mutant::Mutator::Node.handle Mutant::Mutator::Node.mutate] do
     subject do
       Class.new(described_class) do
         const_set(:REGISTRY, Mutant::Registry.new(->(_) { fail }))
@@ -46,7 +46,10 @@ RSpec.describe Mutant::Mutator::Node do
     end
   end
 
-  describe 'internal DSL' do
+  describe 'internal DSL', mutant_expression: %w[
+    Mutant::Mutator::Node.define_named_child
+    Mutant::Mutator::Node#emit_child_update
+  ] do
     let(:klass) do
       Class.new(described_class) do
         children(:left, :right)
@@ -68,7 +71,8 @@ RSpec.describe Mutant::Mutator::Node do
         config:            Mutant::Mutation::Config::DEFAULT,
         input:             s(:and, s(:true), s(:true)),
         local_variables:   Set.new,
-        parent:            nil
+        parent:            nil,
+        subject:           nil
       )
     end
 

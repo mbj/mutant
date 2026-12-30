@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe Mutant::Bootstrap do
-  let(:hooks)                { instance_double(Mutant::Hooks)         }
+  let(:hooks)                { instance_double(Mutant::Hooks, mutate_node: []) }
   let(:integration)          { instance_double(Mutant::Integration)   }
   let(:integration_result)   { Mutant::Either::Right.new(integration) }
   let(:kernel)               { fake_kernel.new                        }
@@ -150,7 +150,7 @@ RSpec.describe Mutant::Bootstrap do
       allow(world).to receive(:record).and_yield
       allow(hooks).to receive_messages(run: undefined)
       allow(load_path).to receive_messages(:<< => undefined)
-      allow(Mutant::Hooks).to receive_messages(load_config: hooks)
+      allow(Mutant::Hooks).to receive_messages(load_config: right(hooks))
       allow(Mutant::Integration).to receive_messages(setup: integration_result)
       allow(integration).to receive_messages(available_tests:)
 
@@ -162,6 +162,16 @@ RSpec.describe Mutant::Bootstrap do
 
     it 'adds no subjects when no tests were touched' do
       expect(subject_names(apply.from_right)).to eql([])
+    end
+
+    context 'when a hook fails for a changed subject' do
+      let(:changed_line) { TestApp::Literal.instance_method(:command).source_location.last }
+
+      before { allow(hooks).to receive(:mutate_node).and_raise(Mutant::Hooks::MutateNodeError, 'some-message') }
+
+      it 'returns the error' do
+        expect(apply).to eql(left('some-message'))
+      end
     end
 
     context 'when a test was touched' do
@@ -258,6 +268,14 @@ RSpec.describe Mutant::Bootstrap do
         end
       end
 
+      context 'when a hook fails for the subject' do
+        before { allow(hooks).to receive(:mutate_node).and_raise(Mutant::Hooks::MutateNodeError, 'some-message') }
+
+        it 'returns the error' do
+          expect(apply).to eql(left('some-message'))
+        end
+      end
+
       context 'when generating the mutations of the subject raises an exception' do
         before do
           allow(world).to receive_messages(stderr: instance_double(IO, puts: nil))
@@ -312,6 +330,20 @@ RSpec.describe Mutant::Bootstrap do
     end
   end
 
+  describe 'with a plugin that does not load' do
+    before do
+      allow(world).to receive(:record).and_yield
+      allow(Mutant::Hooks).to receive_messages(load_config: left('some-message'))
+    end
+
+    it 'returns the error' do
+      env = Mutant::Env.empty(world, config)
+
+      expect(described_class.call(env)).to eql(left('some-message'))
+      expect(described_class.call_test(env)).to eql(left('some-message'))
+    end
+  end
+
   describe '#call' do
     let(:env_with_scopes) { env_initial }
     let(:match_warnings)  { []          }
@@ -340,8 +372,8 @@ RSpec.describe Mutant::Bootstrap do
         {
           receiver:  Mutant::Hooks,
           selector:  :load_config,
-          arguments: [config],
-          reaction:  { return: hooks }
+          arguments: [{ config:, kernel: }],
+          reaction:  { return: right(hooks) }
         },
         {
           receiver:  world,
@@ -638,7 +670,7 @@ RSpec.describe Mutant::Bootstrap do
 
             Mutant::Matcher::Scope
               .new(scope:)
-              .call(Mutant::Env.empty(world, config)).last
+              .call(Mutant::Env.empty(world, config).with(hooks:)).last
           end
 
           let(:start_expressions) { [last_subject.expression] }
@@ -795,8 +827,8 @@ RSpec.describe Mutant::Bootstrap do
           {
             receiver:  Mutant::Hooks,
             selector:  :load_config,
-            arguments: [config],
-            reaction:  { return: hooks }
+            arguments: [{ config:, kernel: }],
+            reaction:  { return: right(hooks) }
           },
           {
             receiver:  world,
@@ -909,8 +941,8 @@ RSpec.describe Mutant::Bootstrap do
         {
           receiver:  Mutant::Hooks,
           selector:  :load_config,
-          arguments: [config],
-          reaction:  { return: hooks }
+          arguments: [{ config:, kernel: }],
+          reaction:  { return: right(hooks) }
         },
         {
           receiver:  world,

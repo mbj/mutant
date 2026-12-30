@@ -29,7 +29,9 @@ module Mutant
           end
 
           def mutate_body
-            string = Regexp.regexp_body(input) or return
+            string = Regexp.regexp_body(input)
+
+            return unless string
 
             Regexp
               .mutate(::Regexp::Parser.parse(string, options: parser_options))

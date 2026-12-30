@@ -26,6 +26,7 @@ RSpec.describe Mutant::Matcher::Method::Instance, '#call' do
     instance_double(
       Mutant::Env,
       config:,
+      hooks:  Mutant::Hooks.empty,
       parser: Fixtures::TEST_ENV.parser,
       world:
     )
@@ -462,6 +463,13 @@ RSpec.describe Mutant::Matcher::Method::Instance, '#call' do
     it_behaves_like 'a method matcher' do
       it 'returns disabled inline config' do
         expect(mutation_subject.config.inline_disable).to be(true)
+      end
+
+      it 'passes the hooks to the mutation config' do
+        hooks = Mutant::Hooks::Builder.new.register(:mutate_node, &:itself).to_hooks
+        allow(env).to receive_messages(hooks:)
+
+        expect(mutation_subject.config.mutation).to eql(config.mutation.with(hooks:))
       end
     end
   end

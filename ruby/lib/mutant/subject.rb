@@ -24,7 +24,8 @@ module Mutant
       Mutator::Node.mutate(
         attribute_readers:,
         config:            config.mutation,
-        node:
+        node:,
+        subject:           self
       ).each do |mutant|
         Mutation::Evil
           .from_node(subject: self, node: wrap_node(mutant))
