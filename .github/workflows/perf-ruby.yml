@@ -79,7 +79,7 @@ jobs:
           fi
           echo "labels=$labels" >> "$GITHUB_OUTPUT"
       # (And whatever else your tests need set up: packages, services.)
-      - uses: ruby/setup-ruby@v1.349.0
+      - uses: ruby/setup-ruby@v1.351.0
         id: ruby
         with:
           working-directory: ruby
@@ -147,7 +147,7 @@ jobs:
         with:
           name: duel-report
           path: ${{ runner.temp }}/report
-      - uses: ruby/setup-ruby@v1.349.0
+      - uses: ruby/setup-ruby@v1.351.0
         if: steps.report.outcome == 'success'
         with:
           ruby-version: ruby
@@ -186,7 +186,7 @@ jobs:
     permissions:
       contents: write # to move the branch
     steps:
-      - uses: ruby/setup-ruby@v1.349.0
+      - uses: ruby/setup-ruby@v1.351.0
         with:
           ruby-version: ruby
       # Duel's own code, from RubyGems (none of the push's).
@@ -229,7 +229,7 @@ jobs:
     permissions:
       contents: write # to move the badge's branch
     steps:
-      - uses: ruby/setup-ruby@v1.349.0
+      - uses: ruby/setup-ruby@v1.351.0
         with:
           ruby-version: ruby
       # Duel's own code, from RubyGems (none of the push's).
