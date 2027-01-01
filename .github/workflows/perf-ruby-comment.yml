@@ -55,7 +55,7 @@ jobs:
           path: ${{ runner.temp }}/report
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-      - uses: ruby/setup-ruby@v1.349.0
+      - uses: ruby/setup-ruby@v1.351.0
         if: steps.report.outcome == 'success'
         with:
           ruby-version: ruby
